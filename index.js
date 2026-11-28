@@ -165,7 +165,7 @@ async function getArticles() {
     
         const archiveList = document.querySelector(".archive-list");
         const sampleCard = archiveList.querySelector(".archive-card");
-        const SearchResult = document.querySelector(".Search-result");
+        const SearchResult = document.querySelector(".Search-results");
 
         
         function showArchive(articleList) {
@@ -345,7 +345,7 @@ sortSeries();
             
           });
           if (ArticlesSearchData.length === 0) {
-            ?.append(SearchResult);
+            archiveList.append(SearchResult);
             SearchResult.hidden = false;
           }
         
