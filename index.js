@@ -306,11 +306,13 @@ sortSeries();
        }
 
  const options = {
-      keys: ["title", "body", "credits"]
-      threshold: 0.3
-      ignoreLocation: true
+      keys: ["title", "body", "credits"],
+      threshold: 0.3,
+      ignoreLocation: true,
       includeScore: true
  };
+
+const fuse = new Fuse(articles, options);       
 
 const searchElement = document.querySelector(".search");
 
@@ -324,7 +326,9 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        const fuse = new Fuse(articles, options);
+        const results = fuse.search(searchDate);
+
+        console.log(results);
     }
 });
      
