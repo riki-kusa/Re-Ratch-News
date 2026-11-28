@@ -321,7 +321,7 @@ sortSeries();
 
           articles.forEach(function(article) {
 
-             const Alltext = article.title + article.body + article.credits;
+             const Alltext = article.title + article.body + article.credits + article.author;
 
              const SearchNumber = Alltext.toLowerCase().split(searchDate);
 
