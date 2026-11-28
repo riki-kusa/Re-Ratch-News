@@ -305,58 +305,59 @@ sortSeries();
           return;
        }
 
-       const searchElement = document.querySelector(".search");
+const searchElement = document.querySelector(".search");
 
-       searchElement.addEventListener("keydown", function(event) {
-      
-        if (event.key === "Enter" && !event.isComposing) {
-           
-          const searchDate = searchElement.value.trim().toLowerCase();
-           
-          if (searchDate === "") {
-              return
-          }
+searchElement.addEventListener("keydown", function(event) {
 
-          const ArticlesSearchData = [];
+    if (event.key === "Enter" && !event.isComposing) {
 
-          articles.forEach(function(article) {
+        const searchDate = searchElement.value.trim().toLowerCase();
 
-             const Alltext = article.title + article.body + article.credits + article.author;
+        if (searchDate === "") {
+            return;
+        }
 
-             const SearchNumber = Alltext.toLowerCase().split(searchDate);
+        const ArticlesSearchData = [];
 
-             const SearchVolume = SearchNumber.length - 1;
+        articles.forEach(function(article) {
 
-             const ArticleData = {
-               title: article.title,
-               id: article.id,
-               body: article.body,
-               author: article.author,
-               image: article.image,
-               sharedAt: article.sharedAt,
-               score: SearchVolume
-             };
+            const Alltext = article.title + article.body + article.credits + article.author;
 
-             if (SearchVolume　> 0) {
+            const SearchNumber = Alltext.toLowerCase().split(searchDate);
+
+            const SearchVolume = SearchNumber.length - 1;
+
+            const ArticleData = {
+                title: article.title,
+                id: article.id,
+                body: article.body,
+                author: article.author,
+                image: article.image,
+                sharedAt: article.sharedAt,
+                score: SearchVolume
+            };
+
+            if (SearchVolume > 0) {
                 ArticlesSearchData.push(ArticleData);
-             } else {
-                return
-             }
-            
-          });
-          if (ArticlesSearchData.length === 0) {
+            } else {
+                return;
+            }
+
+        });
+
+        ArticlesSearchData.sort(function(a, b) {
+            return b.score - a.score;
+        });
+
+        showArchive(ArticlesSearchData);
+
+        if (ArticlesSearchData.length === 0) {
             archiveList.append(SearchResult);
             SearchResult.hidden = false;
-          }
-        
-          ArticlesSearchData.sort(function(a, b) {
-            return b.score - a.score;
-          });
-
-          showArchive(ArticlesSearchData);
-        
         }
-       });
+
+    }
+});
      
         
         const archiveTabs = document.querySelectorAll(".archive-tab");
