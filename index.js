@@ -305,6 +305,13 @@ sortSeries();
           return;
        }
 
+ const options = {
+      keys: ["title", "body", "credits"]
+      threshold: 0.3
+      ignoreLocation: true
+      includeScore: true
+ };
+
 const searchElement = document.querySelector(".search");
 
 searchElement.addEventListener("keydown", function(event) {
@@ -317,11 +324,7 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        const options = {
-            keys: ["title", "body", "author", "credits"]
-        };
-
-        const fuse = new Fuse(, options);
+        const fuse = new Fuse(articles, options);
     }
 });
      
