@@ -328,9 +328,17 @@ searchElement.addEventListener("keydown", function(event) {
 
         const results = fuse.search(searchDate);
 
-        const newArray = results.map(function(element) {
+        const newArray = results.map(function(result) {
           return result.item;
         });
+
+        showArchive(newArray);
+
+        if (newArray === 0) {
+            archiveList.push(SearchResult);
+            SearchResult.hidden = false;
+        }
+        
     }
 });
      
