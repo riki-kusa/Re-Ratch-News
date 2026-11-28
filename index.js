@@ -334,8 +334,8 @@ searchElement.addEventListener("keydown", function(event) {
 
         showArchive(newArray);
 
-        if (newArray === 0) {
-            archiveList.push(SearchResult);
+        if (newArray.length === 0) {
+            archiveList.append()(SearchResult);
             SearchResult.hidden = false;
         }
         
