@@ -158,26 +158,40 @@ header {
 }
 
 .search {
-    width: 250px;
+    width: 200px;
     min-width: 0;
-    margin: 0 auto 8px;
+    margin: 0 0 8px auto;
     align-self: flex-end;
-    border: none;
-    border-bottom: 1px solid #555;
-    padding: 6px 8px 6px 26px;
-    background: url("./Lucide-icon/search.svg")
-    left 5px center / 14px no-repeat;
+
+    border: 1px solid transparent;
+    border-radius: 5px;
+
+    padding: 8px 12px 8px 32px;
+    font: inherit;
+    font-size: 14px;
+
+    background: #f2f2f2 url("./Lucide-icon/search.svg")
+                left 10px center / 15px no-repeat;
+
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.search:hover {
+    background-color: #ebebeb;
 }
 
 .search:focus {
     outline: none;
-    border-bottom-color: #950101;
+    border-color: #950101;
+    background-color: #ffffff;
 }
 
 .archive-tabs {
     display: flex;
     gap: 16px;
-    margin: 0 0 8px auto;
+    margin: 0 0 8px 0;
+    padding-left: 12px;
+    border-left: 1px solid #dddddd;
     flex-wrap: wrap;
 }
 
@@ -1020,6 +1034,8 @@ header {
     margin: 0 0 8px;
     gap: 16px;
     flex-wrap: wrap;
+    border-left: none;
+    padding-left: 0;
 }
 
 .archive-tab {
