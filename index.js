@@ -318,7 +318,7 @@ searchElement.addEventListener("keydown", function(event) {
         }
 
         const options = {
-          keys: ["title", "body", "author", "credits"]
+            keys: ["title", "body", "author", "credits"]
         };
 
         const fuse = new Fuse(, options);
