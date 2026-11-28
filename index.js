@@ -317,45 +317,11 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        const ArticlesSearchData = [];
+        const options = {
+          keys: ["title", "body", "author", "credits"]
+        };
 
-        articles.forEach(function(article) {
-
-            const Alltext = article.title + article.body + article.credits + article.author;
-
-            const SearchNumber = Alltext.toLowerCase().split(searchDate);
-
-            const SearchVolume = SearchNumber.length - 1;
-
-            const ArticleData = {
-                title: article.title,
-                id: article.id,
-                body: article.body,
-                author: article.author,
-                image: article.image,
-                sharedAt: article.sharedAt,
-                score: SearchVolume
-            };
-
-            if (SearchVolume > 0) {
-                ArticlesSearchData.push(ArticleData);
-            } else {
-                return;
-            }
-
-        });
-
-        ArticlesSearchData.sort(function(a, b) {
-            return b.score - a.score;
-        });
-
-        showArchive(ArticlesSearchData);
-
-        if (ArticlesSearchData.length === 0) {
-            archiveList.append(SearchResult);
-            SearchResult.hidden = false;
-        }
-
+        const fuse = new Fuse(, options);
     }
 });
      
