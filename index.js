@@ -328,7 +328,9 @@ searchElement.addEventListener("keydown", function(event) {
 
         const results = fuse.search(searchDate);
 
-        console.log(results);
+        const newArray = results.map(function(element) {
+          return result.item;
+        });
     }
 });
      
