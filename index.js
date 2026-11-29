@@ -329,17 +329,19 @@ searchElement.addEventListener("keydown", function(event) {
 
         const words = searchDate.split(/\s+/);
 
-        if (words.test(word)) {
+        const fields = [
+             { title: word },
+             { body: word },
+             { credits: word }
+        ];
+
+        if (/^[a-z0-9_-]+$/.test(word)) {
             fields.push({ author: "=" + word });
         }
 
         const conditions = words.map(function(word) {
             return {
-                $or: [
-                    { title: word },
-                    { body: word },
-                    { credits: word }
-                ]
+                $or: fields
             };
         });
         
