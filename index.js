@@ -307,9 +307,10 @@ sortSeries();
 
  const options = {
       keys: [
-          { name: 'title', weight: 2 },
+          { name: 'title', weight: 5 },
           { name: 'body', weight: 1 },
           { name: 'credits', weight: 1 },
+          { name: 'author', weight: 10 }
       ],
       threshold: 0.3,
       ignoreLocation: true,
