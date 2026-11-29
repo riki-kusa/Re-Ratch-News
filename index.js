@@ -310,7 +310,7 @@ sortSeries();
           { name: 'title', weight: 5 },
           { name: 'body', weight: 1 },
           { name: 'credits', weight: 1 },
-          { name: 'author', weight: 10 }
+          { name: 'author', weight: 1 }
       ],
       threshold: 0.3,
       ignoreLocation: true,
