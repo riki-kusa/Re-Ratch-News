@@ -309,7 +309,8 @@ sortSeries();
       keys: ["title", "body", "credits"],
       threshold: 0.3,
       ignoreLocation: true,
-      includeScore: true
+      includeScore: true,
+      useExtendedSearch: true
  };
 
 const fuse = new Fuse(articles, options);       
@@ -327,6 +328,10 @@ searchElement.addEventListener("keydown", function(event) {
         }
 
         const words = searchDate.split(/\s+/);
+
+        if (words.test(word)) {
+            fields.push({ author: "=" + word });
+        }
 
         const conditions = words.map(function(word) {
             return {
