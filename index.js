@@ -359,12 +359,21 @@ searchElement.addEventListener("keydown", function(event) {
           return result.item;
         });
 
-        showArchive(newArray);
+        archiveList.style.opacity = "0.3";
 
-        if (newArray.length === 0) {
-            archiveList.append(SearchResult);
-            SearchResult.hidden = false;
-        }
+        setTimeout(function() {
+
+           showArchive(newArray);
+
+           if (newArray.length === 0) {
+              archiveList.append(SearchResult);
+              SearchResult.hidden = false;
+           }
+
+            archiveList.style.opacity = "1";
+            
+        }, 900);
+    
         
     }
 });
