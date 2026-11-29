@@ -326,7 +326,13 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        const results = fuse.search(searchDate);
+        const results = fuse.search({
+            $and: [
+                { title:  },
+                { body:  },
+                {        }
+            ]
+        });
 
         const newArray = results.map(function(result) {
           return result.item;
@@ -335,7 +341,7 @@ searchElement.addEventListener("keydown", function(event) {
         showArchive(newArray);
 
         if (newArray.length === 0) {
-            archiveList.append()(SearchResult);
+            archiveList.append(SearchResult);
             SearchResult.hidden = false;
         }
         
