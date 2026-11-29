@@ -326,13 +326,22 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        const results = fuse.search({
-            $and: [
-                { title:  },
-                { body:  },
-                {        }
-            ]
+        const words = searchDate.split(/\s+/);
+
+        const conditions = words.map(function(word) {
+            return {
+                $or: [
+                    { title: word },
+                    { body: word },
+                    { credits: word }
+                ]
+            };
         });
+        
+        const results = fuse.search({
+            $and: conditions
+        });
+
 
         const newArray = results.map(function(result) {
           return result.item;
