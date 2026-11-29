@@ -372,7 +372,7 @@ searchElement.addEventListener("keydown", function(event) {
 
             archiveList.style.opacity = "1";
             
-        }, 　500);
+        }, 　300);
     
         
     }
