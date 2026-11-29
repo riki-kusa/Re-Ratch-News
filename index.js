@@ -306,7 +306,11 @@ sortSeries();
        }
 
  const options = {
-      keys: ["title", "body", "credits"],
+      keys: [
+          { name: 'title', weight: 2 },
+          { name: 'body', weight: 1 },
+          { name: 'credits', weight: 1 },
+      ],
       threshold: 0.3,
       ignoreLocation: true,
       includeScore: true,
@@ -329,20 +333,20 @@ searchElement.addEventListener("keydown", function(event) {
 
         const words = searchDate.split(/\s+/);
 
-        const fields = [
+        const conditions = words.map(function(word) {
+          const fields = [
              { title: word },
              { body: word },
              { credits: word }
-        ];
+          ];
 
-        if (/^[a-z0-9_-]+$/.test(word)) {
-            fields.push({ author: "=" + word });
-        }
+          if (/^[a-z0-9_-]+$/.test(word)) {
+              fields.push({ author: "=" + word });
+          }
 
-        const conditions = words.map(function(word) {
-            return {
-                $or: fields
-            };
+              return {
+                  $or: fields
+              };
         });
         
         const results = fuse.search({
