@@ -498,8 +498,25 @@ searchElement.addEventListener("keydown", function(event) {
 
    });
 
-    
+    const seriesGrid = document.querySelector(".series-grid");
+    const originalSeriesCard = seriesGrid.querySelector(".series-card");
 
+    seriesGrid.replaceChildren();
+    seriesList.forEach(function(item) {
+
+    const card = originalSeriesCard.cloneNode(true);
+
+    // シリーズ名を設定する
+
+    // 代表画像を設定する
+
+    // 記事数を設定する
+
+    // リンクを設定する
+
+    // seriesGridにカードを追加する
+
+});
 
 
 }
