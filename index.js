@@ -516,7 +516,7 @@ searchElement.addEventListener("keydown", function(event) {
 
     card.href = "/series/series.html?id=" + item.id;
 
-    // seriesGridにカードを追加する
+    seriesGrid.append(card);
 
 });
 
