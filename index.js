@@ -419,6 +419,11 @@ searchElement.addEventListener("keydown", function(event) {
     const response = await fetch("./articles.json");
     const articles = await response.json();
 
+    const series = groupSeries(articles);
+    const seriesList = getSeriesList(series);
+
+    console.log(seriesList);
+
     const latestArticles = articles.slice().sort(function(a, b) {
         return new Date(b.sharedAt) - new Date(a.sharedAt);
     });
