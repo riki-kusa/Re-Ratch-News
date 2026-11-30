@@ -9,14 +9,14 @@ h1 {
   line-height: 1.3;
   padding: 0.5em;/*文字周りの余白*/
   background: #fae7e7;/*背景色*/
-  border-left: solid 8px #ba0202;/*左線（実線 太さ 色）*/
+  border-left: solid 8px #950101;/*左線（実線 太さ 色）*/
 }
 
 h2 {
   margin-top: 20px;
   padding: 0.25em 0.5em;/*上下 左右の余白*/
   background: transparent;/*背景透明に*/
-  border-left: solid 5px #ba0202;/*左線*/
+  border-left: solid 5px #950101;/*左線*/
   color: #3B3B3B;
 }
 
@@ -133,7 +133,7 @@ h2 {
     line-height: 1;
     font-size: 2em;
     font-weight: bold;
-    color: #ba0202;
+    color: #950101;
     text-align: center;
     position: relative;
     min-height: 65px;
