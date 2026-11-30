@@ -479,7 +479,7 @@ searchElement.addEventListener("keydown", function(event) {
 
     popularGrid.replaceChildren();
 
-    popularArticles.slice(0, 3).forEach(function(item) {
+    popularArticles.slice(0, 10).forEach(function(item) {
 
       const card = originalPopularCard.cloneNode(true);
 
