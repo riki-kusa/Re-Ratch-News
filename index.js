@@ -512,9 +512,9 @@ searchElement.addEventListener("keydown", function(event) {
 
     setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
-    card.querySelector(".archive-desc").textContent = item.?;
+    card.querySelector(".archive-desc").textContent = item.count + "件の記事";;
 
-    card.href = "/series/series.html?id=" + item.id;
+    card.href = "/series/series.html?name=" + encodeURIComponent(item.name);;
 
     seriesGrid.append(card);
 
