@@ -514,7 +514,7 @@ searchElement.addEventListener("keydown", function(event) {
 
     card.querySelector(".archive-desc").textContent = item.count + "件の記事";;
 
-    card.href = "/series/series.html?name=" + encodeURIComponent(item.name);;
+    card.href = "series/series.html?name=" + encodeURIComponent(item.name);;
 
     seriesGrid.append(card);
 
