@@ -472,10 +472,10 @@ searchElement.addEventListener("keydown", function(event) {
         latestList.append(card);
     });
     
-    const popularGrid = document.querySelector(".popular-grid");
-    const originalPopularCard = popularGrid.querySelector(".popular-card");
+    const seriesGrid = document.querySelector(".series-grid");
+    const originalSeriesCard = seriesGrid.querySelector(".series-card");
     
-    popularGrid.replaceChildren();
+    seriesGrid.replaceChildren();
     
     popularArticles.slice(0, 3).forEach(function(item) {
     
@@ -493,10 +493,39 @@ searchElement.addEventListener("keydown", function(event) {
     
         card.href = "article/article.html?id=" + item.id;
     
+        seriesGrid.append(card);
+    
+    });
+
+    const popularGrid = document.querySelector(".popular-grid");
+    const originalPopularCard = popularGrid.querySelector(".popular-card");
+    
+    popularGrid.replaceChildren();
+    
+    popularArticles.slice(0, 3).forEach(function(item) {
+    
+        const card = originalCard.cloneNode(true);
+    
+        card.querySelector(".popular-title").textContent = item.name;
+        setArticleImage(card.querySelector("img"), item.image, "kari.png");
+    
+        const date = new Date(item.sharedAt).toLocaleDateString(
+            "ja-JP",
+            { timeZone: "Asia/Tokyo" }
+        );
+    
+        card.querySelector(".popular-date").textContent = date + " / " + item.author;
+    
+        card.href = "series/series.html?name=" + encodeURIComponent(item.name)
+    
         popularGrid.append(card);
     
     });
+
     
+
+
+
 }
 
 const maintenanceMode = false;
