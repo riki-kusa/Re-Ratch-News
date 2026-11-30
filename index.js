@@ -326,6 +326,8 @@ searchElement.addEventListener("keydown", function(event) {
 
     if (event.key === "Enter" && !event.isComposing) {
 
+        searchElement.blur(); 
+
         const searchDate = searchElement.value.trim().toLowerCase();
 
         if (searchDate === "") {
