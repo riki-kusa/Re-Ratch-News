@@ -508,13 +508,13 @@ searchElement.addEventListener("keydown", function(event) {
 
     const card = originalSeriesCard.cloneNode(true);
 
-    // シリーズ名を設定する
+    card.querySelector(".archive-title").textContent = item.name;
 
-    // 代表画像を設定する
+    setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
-    // 記事数を設定する
+    card.querySelector(".archive-desc").textContent = item.?;
 
-    // リンクを設定する
+    card.href = "/series/series.html?id=" + item.id;
 
     // seriesGridにカードを追加する
 
