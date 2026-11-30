@@ -327,7 +327,8 @@ header {
 
 }
 
-.popular {
+.popular,
+.series {
     margin-top: 48px;
 }
 
