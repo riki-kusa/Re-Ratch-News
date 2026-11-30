@@ -504,7 +504,7 @@ searchElement.addEventListener("keydown", function(event) {
 
 }
 
-const maintenanceMode = false;
+const maintenanceMode = true;
 
 const params = new URLSearchParams(location.search);
 
