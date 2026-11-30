@@ -901,6 +901,7 @@ body[data-page="series"] .archive-desc {
 
 .carousel {
     display: grid;
+    scrollbar-width: none;
     grid-auto-flow: column;
     grid-auto-columns: calc((100% - 50px) / 3);
     grid-template-columns: none;
