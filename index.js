@@ -66,8 +66,13 @@ function getSeriesList(series) {
 
 function moveCarousel(carousel, distance) {
 
-    const popularGrid = document.querySelector(".detail-popular");
-    const seriesGrid = document.querySelector(".detail-series");
+    const windowWidth = document.querySelector(".windowWidth");
+    const totalWidth = document.querySelector(".totalWidth");
+
+    Math.max(0, -200); // 0
+    Math.max(0, 500);  // 500
+    
+    carousel.scrollWidth - carousel.parentElement.clientWidth
     
     carousel.style.transform = "translateX(" + distance + "px)";
 
