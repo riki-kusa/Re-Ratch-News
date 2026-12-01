@@ -917,14 +917,11 @@ body[data-page="series"] .archive-desc {
     transition: transform 0.3s ease;
 }
 
-.popular-grid.carousel {
-    grid-template-columns: none;
-    grid-auto-columns: calc((100% - 50px) / 3);
-}
-
+.popular-grid.carousel,
 .series-grid.carousel {
     grid-template-columns: none;
-    grid-auto-columns: 300px;
+    grid-auto-columns: calc((100% - 50px) / 3);
+    column-gap: 25px;
 }
 
 
@@ -1126,10 +1123,7 @@ header {
     grid-template-columns: 1fr;
     margin-left: 0;
   }
-    
-.series-grid.carousel {
-    grid-auto-columns: 160px;
-}
+
     
   .popular-grid {
     grid-template-columns: 1fr;
