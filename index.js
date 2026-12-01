@@ -66,13 +66,10 @@ function getSeriesList(series) {
 
 function moveCarousel(carousel, distance) {
 
-    const windowWidth = document.querySelector(".windowWidth");
-    const totalWidth = document.querySelector(".totalWidth");
+    const windowWidth = carousel.parentElement.clientWidth
+    const totalWidth = carousel.scrollWidth
 
-    Math.max(0, -200); // 0
-    Math.max(0, 500);  // 500
-    
-    carousel.scrollWidth - carousel.parentElement.clientWidth
+    const maxDistance = Math.max(0, totalWidth - windowWidth);
     
     carousel.style.transform = "translateX(" + distance + "px)";
 
