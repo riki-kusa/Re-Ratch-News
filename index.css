@@ -923,7 +923,7 @@ body[data-page="series"] .archive-desc {
 }
 
 .series-grid.carousel {
-    grid-auto-columns: 240px;
+    grid-auto-columns: 300px;
 }
 
 
