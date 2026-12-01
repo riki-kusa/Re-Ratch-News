@@ -73,7 +73,9 @@ function moveCarousel(carousel, distance) {
     
     carousel.style.transform = "translateX(" + distance + "px)";
 
-    
+    const limitedDistance = Math.max(0, Math.min(totalWidth - windowWidth));
+
+    const transform = -transform;
 
 }
 
