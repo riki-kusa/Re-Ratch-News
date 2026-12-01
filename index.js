@@ -64,6 +64,17 @@ function getSeriesList(series) {
     return seriesList;
 }
 
+function moveCarousel(carousel, distance) {
+
+    const popularGrid = document.querySelector(".detail-popular");
+    const seriesGrid = document.querySelector(".detail-series");
+    
+    carousel.style.transform = "translateX(" + distance + "px)";
+
+    
+
+}
+
 async function getArticles() {
 
     if (document.body.dataset.page === "detail") {
