@@ -350,7 +350,7 @@ header {
 .popular-card img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: 8px;
 }
@@ -740,7 +740,7 @@ header {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 8 / 5;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
     border-radius: 8px;
     box-shadow:
