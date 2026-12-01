@@ -75,7 +75,7 @@ function moveCarousel(carousel, distance) {
 
     const limitedDistance = Math.max(0, Math.min(maxDistance, distance));
 
-    const transform = -transform;
+    const transform = -limitedDistance;
 
 }
 
