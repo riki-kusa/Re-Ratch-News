@@ -304,6 +304,29 @@ header {
     scrollbar-color: #aaaaaa transparent;
 }
 
+.latest-scroll::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: var(--latest-scrollbar-width, 0px);
+    bottom: 0;
+    height: 28px;
+
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        #ffffff
+    );
+
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.latest-scroll.has-more::after {
+    opacity: 1;
+}
+
 .latest-card {
   display: flex;
   align-items: center;
