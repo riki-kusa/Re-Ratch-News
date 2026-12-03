@@ -281,14 +281,27 @@ header {
   min-width: 0;
 }
 
+.latest .section-heading {
+    flex-shrink: 0;
+}
+
+.latest-scroll {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
 .latest-list {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  max-height: 400px;
-  overflow-y: auto;
-  margin-right: -1px;
-  padding-right: 1px;
+    position: absolute;
+    inset: 0 -1px 0 0;
+
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding-right: 1px;
+
+    scrollbar-width: thin;
+    scrollbar-color: #aaaaaa transparent;
 }
 
 .latest-card {
