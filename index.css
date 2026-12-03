@@ -966,50 +966,59 @@ body[data-page="series"] .archive-desc {
     column-gap: 25px;
 }
 
-.carousel-window button {
-    padding: 20px;
+.popular > .carousel-window {
+    overflow: visible;
+}
+
+.popular > .carousel-window > button {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
     z-index: 2;
-    border-radius: 50%;
 
-    width: 32px;
-    height: 32px;
-    background-size: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-    border: 1px solid #dddddd;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+
+    display: grid;
+    place-items: center;
+
+    border: 1px solid #e2e2e2;
     border-radius: 50%;
-    background-color: #ffffff;
-    background-position: center;
-    background-repeat: no-repeat;
+    background: #ffffff;
+    color: #444444;
+
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.09);
     cursor: pointer;
     transition: background-color 0.2s;
 }
 
-.carousel-window button:hover {
-    background-color: #eeeeee;
+.popular > .carousel-window > button:hover {
+    background-color: #f2f2f2;
 }
 
-.carousel-prev {
-    background-image: url("./Lucide-icon/arrow-left.svg");
-    left: 8px;
+.popular > .carousel-window > button::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
 }
 
-.carousel-next {
-    background-image: url("./Lucide-icon/arrow-right.svg");
-    right: 8px;
+.popular > .carousel-window > .carousel-prev {
+    left: -18px;
 }
 
-.popular > .carousel-window {
-    container-type: inline-size;
+.popular > .carousel-window > .carousel-next {
+    right: -18px;
 }
 
-.popular > .carousel-window > button {
-    top: calc(
-        clamp(250px, calc((100cqw - 75px) / 4), 320px)
-        * 0.375
-    );
+.carousel-prev::before {
+    transform: translateX(1px) rotate(-135deg);
+}
+
+.carousel-next::before {
+    transform: translateX(-1px) rotate(45deg);
 }
 
 
