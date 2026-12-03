@@ -287,6 +287,8 @@ header {
   flex: 1;
   max-height: 400px;
   overflow-y: auto;
+  margin-right: -12px;
+  padding-right: 12px;
 }
 
 .latest-card {
