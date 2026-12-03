@@ -1097,6 +1097,15 @@ header {
     white-space: nowrap;
 }
 
+.latest-scroll {
+    flex: none;
+}
+
+.latest-list {
+    position: static;
+    max-height: 400px;
+    margin-right: -1px;
+}
 
 
 
