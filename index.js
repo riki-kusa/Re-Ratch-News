@@ -474,7 +474,7 @@ searchElement.addEventListener("keydown", function(event) {
     
     latestList.replaceChildren();
     
-    latestArticles.slice(0, 4).forEach(function(item) {
+    latestArticles.slice(0, 12).forEach(function(item) {
         const card = originalCard.cloneNode(true);
     
         card.querySelector(".latest-title").textContent = item.title;
