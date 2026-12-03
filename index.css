@@ -1000,6 +1000,16 @@ body[data-page="series"] .archive-desc {
     right: 8px;
 }
 
+.popular > .carousel-window {
+    container-type: inline-size;
+}
+
+.popular > .carousel-window > button {
+    top: calc(
+        clamp(250px, calc((100cqw - 75px) / 4), 320px)
+        * 0.375
+    );
+}
 
 
 
