@@ -930,17 +930,21 @@ body[data-page="series"] .archive-desc {
 }
 
 .carousel-window button {
+    padding: 20px;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
     z-index: 2;
+    border-radius: 50%;
 }
 
 .carousel-prev {
+    background: url("./Lucide-icon/arrow-left.svg") center / contain no-repeat;
     left: 0;
 }
 
 .carousel-next {
+    background: url("./Lucide-icon/arrow-right.svg") center / contain no-repeat;
     right: 0;
 }
 
