@@ -906,6 +906,7 @@ body[data-page="series"] .archive-desc {
     width: 100%;
     min-width: 0;
     overflow: hidden;
+    position: relative;
 }
 
 .carousel-window > .carousel {
@@ -924,7 +925,20 @@ body[data-page="series"] .archive-desc {
     column-gap: 25px;
 }
 
+.carousel-window botton {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+}
 
+.carousel-prev {
+    left: 0;
+}
+
+.carousel-next {
+    right: 0;
+}
 
 
 
