@@ -925,7 +925,7 @@ body[data-page="series"] .archive-desc {
     column-gap: 25px;
 }
 
-.carousel-window botton {
+.carousel-window button {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
