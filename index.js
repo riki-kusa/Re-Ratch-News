@@ -488,6 +488,40 @@ searchElement.addEventListener("keydown", function(event) {
     
         latestList.append(card);
     });
+
+   const latestScroll = latestList.parentElement;
+
+function updateLatestScroll() {
+
+    const remaining =
+        latestList.scrollHeight -
+        latestList.clientHeight -
+        latestList.scrollTop;
+
+    latestScroll.classList.toggle(
+        "has-more",
+        remaining > 2
+    );
+
+       latestScroll.style.setProperty(
+           "--latest-scrollbar-width",
+          `${latestList.offsetWidth - latestList.clientWidth}px`
+       );
+    }
+
+    latestList.addEventListener("scroll", updateLatestScroll, {
+       passive: true 
+    });
+
+    const latestObserver = new ResizeObserver(updateLatestScroll);
+
+    latestObserver.observe(latestList);
+
+    latestList.querySelectorAll(".latest-card").forEach(function(card) {
+       latestObserver.observe(card);
+    });
+
+    updateLatestScroll();
     
     const popularGrid = document.querySelector(".popular-grid");
     const originalPopularCard = popularGrid.querySelector(".popular-card");
