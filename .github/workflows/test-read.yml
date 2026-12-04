@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: "22"
       - run: node scripts/update-stats.mjs
+      - run: npm install --no-save --package-lock=false sharp@0.35.6
       - name: Save updated articles
         run: |
           git add articles.json
