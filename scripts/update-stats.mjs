@@ -1,5 +1,72 @@
 import sharp from "sharp";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { createHash } from "node:crypto";
+await mkdir("./thumbnails", { recursive: true });
+
+async function updateThumbnail(article, project) {
+
+    const path = `./thumbnails/${article.id}.webp`;
+    const url = `/Re-Ratch-News/thumbnails/${article.id}.webp`;
+    const modified = project.history.modified;
+
+    try {
+
+        // 加工済み画像を再利用できるか確認
+        const exists = await access(path)
+            .then(() => true)
+            .catch(() => false);
+
+        if (
+            exists &&
+            typeof modified === "string" &&
+            article.imageSource === project.image &&
+            article.imageModified === modified &&
+            article.imageVersion
+        ) {
+            return url + "?v=" + article.imageVersion;
+        }
+
+        // 元画像を取得
+        const imageResponse = await fetch(project.image, {
+            signal: AbortSignal.timeout(15000)
+        });
+
+        if (!imageResponse.ok) {
+            throw new Error("画像取得失敗");
+        }
+
+        const imageData = await imageResponse.arrayBuffer();
+        const buffer = Buffer.from(imageData);
+
+        // 画像加工
+        const output = await sharp(buffer)
+            .resize({ width: 960 })
+            .sharpen({ sigma: 0.5 })
+            .webp({ lossless: true })
+            .toBuffer();
+
+        // ファイルを保存
+        await writeFile(path, output);
+
+        article.imageSource = project.image;
+        article.imageModified = modified;
+
+        article.imageVersion = createHash("sha256")
+            .update(output)
+            .digest("hex")
+            .slice(0, 16);
+
+        return url + "?v=" + article.imageVersion;
+
+    } catch (error) {
+
+        console.warn("画像処理失敗:", article.id, error.message);
+
+        return project.image;
+
+    }
+}
+
 
 const fileText = await readFile("./articles.json", "utf8");
 
@@ -96,13 +163,6 @@ for (const article of articles) {
     if (!response.ok) {
         throw new Error("API取得失敗: HTTP " + response.status);
     }
-
-    const imageData = await imageResponse.arrayBuffer();
-    const buffer = Buffer.from(imageData);
-    sharp(buffer)
-    .resize({ width: 960 })
-    .sharpen({ sigma: 0.5 })
-    .webp({ lossless: true })
     
     const project = await response.json();
 
@@ -124,7 +184,7 @@ for (const article of articles) {
     article.body = project.instructions;
     article.credits = project.description;
     article.author = project.author.username;
-    article.image = project.image;
+    article.image = await updateThumbnail(article, project);
     article.sharedAt = project.history.shared;
     article.views = project.stats.views;
 
