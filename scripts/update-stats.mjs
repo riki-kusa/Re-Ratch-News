@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access, readdir, unlink } from "node:fs/promises";
 import { createHash } from "node:crypto";
 await mkdir("./thumbnails", { recursive: true });
 
@@ -227,5 +227,31 @@ if (selected) {
 }
 
 const jsonText = JSON.stringify(articles, null, 4) + "\n";
+
+
+// 不要になったサムネイルを削除
+const files = await readdir("./thumbnails", {
+    withFileTypes: true
+});
+
+const activeImages = new Set(
+    articles.map(article => `${article.id}.webp`)
+);
+
+for (const file of files) {
+
+    if (!file.isFile() || !/^\d+\.webp$/.test(file.name)) {
+        continue;
+    }
+
+    if (!activeImages.has(file.name)) {
+
+        await unlink(`./thumbnails/${file.name}`);
+
+        console.log("不要な画像を削除:", file.name);
+
+    }
+}
+
 
 await writeFile("./articles.json", jsonText, "utf8");
