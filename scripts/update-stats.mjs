@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { readFile, writeFile } from "node:fs/promises";
 
 const fileText = await readFile("./articles.json", "utf8");
