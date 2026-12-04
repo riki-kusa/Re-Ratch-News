@@ -22,8 +22,9 @@ jobs:
       - name: Save updated articles
         run: |
           git add articles.json
+          git add -A -- thumbnails/
 
-          if git diff --cached --quiet -- articles.json; then
+          if git diff --cached --quiet; then
             echo "No changes to save"
           else
             git config user.name "github-actions[bot]"
