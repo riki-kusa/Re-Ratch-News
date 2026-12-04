@@ -97,6 +97,13 @@ for (const article of articles) {
         throw new Error("API取得失敗: HTTP " + response.status);
     }
 
+    const imageData = await imageResponse.arrayBuffer();
+    const buffer = Buffer.from(imageData);
+    sharp(buffer)
+    .resize({ width: 960 })
+    .sharpen({ sigma: 0.5 })
+    .webp({ lossless: true })
+    
     const project = await response.json();
 
     if (
