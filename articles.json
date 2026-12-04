@@ -4,24 +4,30 @@
         "title": "[ここがタイトル]Re:Ratch News投稿テンプレート",
         "body": "[ここに記事本文]\n(以下記入例、口調はである調、ですます調で統一する。周期新聞ではさらに下を参照)\n2026年8月2日、Re:Ratchは新しくあるイベントを開始した。\n\nこのイベントはプラットフォーマーの……\n\n…今後の期待が望まれる\n\n\n[以下周期新聞専用]\n今回広報チームが紹介する(チーム・スクラッチャー・組織・他)は、「」である。\n\n……\n\n以下はマークアップ一覧です。webサイト側と見比べて使ってみてください。\n\n# 見出し1\n## 見出し2\n### 見出し3\n#### 見出し4\n##### 見出し5\n###### 見出し6\n\n**太字**\n\n*斜線*\n\n~~取り消し線~~\n\n1. 箇条書き\n1. 上に同じく\n\n> 区画的な\n> 上に同じく\n\n---\n***\n(上のを使うと水平線を引けます)\n\n `コード`\n\n```\nconsole.log(“コードを書く用です”)\n```\n\n| 列1 | 列2 |\n| --- | --- |\n| 表です | 作るのは難しいかも |\n\n[URLボタン用の文です](URLを)",
         "author": "riki-kusa",
-        "image": "https://cdn2.scratch.mit.edu/get_image/project/1390883910_480x360.png",
+        "image": "/Re-Ratch-News/thumbnails/1390883910.webp?v=01e2da65c9481a44",
         "sharedAt": "2026-10-12T23:56:05.000Z",
         "credits": "[ここにクレジット]\n(以下記入例。参考にしたプロジェクトや資料、サムネイル画像などの出典・クレジットを記入してください)\n\n©Re:Ratch Federation 2026 広報チーム\nサムネイル画像: @no-name様\n情報出展: https://scratch.mit.edu/studios/51991760/\n(もし広報チームによる周期新聞の場合はここに、「広報チーム周期新聞と記載。」)\n\n※実際に記事を投稿するときは、この案内文と記入例を削除してください。",
         "favorites": 2,
         "loves": 2,
-        "views": 13
+        "views": 13,
+        "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1390883910_480x360.png",
+        "imageModified": "2026-11-26T02:49:13.000Z",
+        "imageVersion": "01e2da65c9481a44"
     },
     {
         "id": 1399301417,
         "title": "テスト用Re:Ratch News投稿1",
         "body": "[ここはテスト1です。][ここはテスト1です。]\n[ここはテスト1です。]\n[ここはテスト1です。]\n[ここはテスト1です。]\n**[ここはテスト1です。]**\n\n",
         "author": "riki-kusa",
-        "image": "https://cdn2.scratch.mit.edu/get_image/project/1399301417_480x360.png",
+        "image": "/Re-Ratch-News/thumbnails/1399301417.webp?v=a3b6e1aa347be7fb",
         "sharedAt": "2026-11-04T10:46:42.000Z",
         "credits": "[ここにクレジットです。テスト1です。]\n(テスト1)\n\n©Re:Ratch Federation 2026 広報チーム\nサムネイル画像: @aaaaaa様\n[SERIES: テスト新聞]\n情報出展: https://scratch.mit.edu/studios/51991760/\n(もし広報チームによる周期新聞の場合はここに、「広報チーム周期新聞と記載。」)\n",
         "favorites": 1,
         "loves": 0,
-        "views": 12
+        "views": 12,
+        "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1399301417_480x360.png",
+        "imageModified": "2026-11-26T04:37:59.000Z",
+        "imageVersion": "a3b6e1aa347be7fb"
     },
     {
         "id": 1378321094,
@@ -31,9 +37,12 @@
         "body": "連盟での新聞はチームやメンバーの活動を紹介および称賛することで(そのために事実を誇張・改変したり、取材で判明した重要な事実を意図的に隠したりしてはならない。)連盟を外部に認知させることやチームやメンバーの活動を参考にして自己を強化できるようにすることを目的としている。\n(もちろん新聞作りの根本はこれであるがscratchに関することで憲章の理念に反しないなら自由に新聞の内容を追加することも可能だ。)\n(人物・チームに不利益となる内容を書く場合、原則としてその本人にも説明・回答の機会を与える)\n\n注意: 本名、年齢、学校、居住地、メール、SNSその他の個人情報を取材及び記載しようとしてはならない\n\n新聞の作成方法\n1. まずチームか連盟メンバーか自由に決めたscratch内の何を取材するか決めます。それを決めたらどこや誰の取材を行うのか決めましょう。積極的に活動している方を選ぶのが新聞を書く上では楽になります。\n(ただし活動量だけでなく、新しい取り組みや独自性なども取材対象を決める良い材料になります)\n(同じ人物は極力避けた方がいいです。)\n(取材前に「自分は何を知りたいのか」「読者は何を知る必要があるのか」「誰がそれを最もよく知っているのか」を考え、メモするのをお勧めします)\n\n2. 相手について事前調査します。メンバーなら連盟でのコメントやプロフィール、作った作品を見てみましょう。チームならそのスタジオや作品でどんなことを行なっているのか、など大雑把でいいので見てみるのをお勧めします。\n\n3. 取材したいことを決めます。5問から10問程度用意してから挑むのをお勧めします。\n(これらすべてを聞かなければいけないわけではない)\n(そして「はい／いいえ」で終わる質問より、「なぜそうしたのですか？」「当時どのような状況でしたか？」「具体例はありますか？」という開かれた質問を多くします。)\n\n4.相手やチームに直接取材の許可を求め、取材場所(リンク)や時間帯を決めておきます。反応によってはチームやメンバーを変える必要がございます。\n\n5.用意した質問より「答え」を聞きましょう。想定していた通りにただ次の質問へ進むのではなく、「誰からどんな反対意見があったんですか？」「なぜ反対されたと思いますか？」と内容を掘ります。抽象的な発言を具体化できるように数字や日時、固有名詞などを定められるように聞いておきます。\n\n6.取りこぼしを拾う。\n「この件について、こちらが質問していないけれど重要だと思うことはありますか？」「ほかに話を聞くべき人物はいますか？」「確認できる資料はありますか？」と聞きます。\n\n7.最後にできる限りスタジオ履歴、作品、コメントなどを確認して取材結果と事実を照合しておきます。分析を書く場合には、その根拠を示しておいた方がいいでしょう。\n\n7.テンプレートに沿って記事を書くとき、「事実」「証言」「自分の分析」を分けることを心がける。\n\n8.確認して投稿する。確認事項は人名・ユーザー名／数字／日時／引用内容／リンク先／事実と意見が混ざっていないか／取材相手の発言を違う意味に変えていないか\n　である。\n",
         "credits": "注:これは周期ごとに組織的に出すものです。個人的なものではスタジオの方を参照してください",
         "author": "riki-kusa",
-        "image": "https://cdn2.scratch.mit.edu/get_image/project/1378321094_480x360.png",
+        "image": "/Re-Ratch-News/thumbnails/1378321094.webp?v=5698e3fe289b2a28",
         "sharedAt": "2026-09-10T01:43:14.000Z",
         "views": 19,
+        "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1378321094_480x360.png",
+        "imageModified": "2026-11-19T06:30:05.000Z",
+        "imageVersion": "5698e3fe289b2a28",
         "topicPeriod": 6930
     },
     {
@@ -44,9 +53,12 @@
         "body": "[RERATCH-EMBED]\n# [ここはテスト2です。]\n## [ここはテスト2です。]\n### [ここはテスト2です。]\n#### [ここはテスト2です。]\n##### [ここはテスト2です。]\n###### [ここはテスト2です。]\n\n**[ここはテスト2です。]**\n\n*[ここはテスト2です。]*\n\n~~[ここはテスト2です。]~~\n\n1. [ここはテスト2です。]\n1. [ここはテスト2です。]\n\n> [ここはテスト2です。]\n> [ここはテスト2です。]\n\n---\n***\n\n `コード`\n\n```\nconsole.log(“テスト”)\n```\n\n| 列1 | 列2 |\n| --- | --- |\n| あ | あ |\n\n[リンク](https://scratch.mit.edu/)",
         "credits": "***[ここにクレジットです。テスト2です。]***\n(テスト2)\n\n©Re:Ratch Federation 2026 広報チーム\nサムネイル画像: @iiiiiiiii様\n情報出展: https://scratch.mit.edu/studios/51991760/\n[SERIES: テスト新聞]\n(もし広報チームによる周期新聞の場合はここに、「広報チーム周期新聞と記載。」)\n",
         "author": "riki-kusa",
-        "image": "https://cdn2.scratch.mit.edu/get_image/project/1399302174_480x360.png",
+        "image": "/Re-Ratch-News/thumbnails/1399302174.webp?v=b752793482aa38c9",
         "sharedAt": "2026-11-04T10:47:28.000Z",
-        "views": 15
+        "views": 15,
+        "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1399302174_480x360.png",
+        "imageModified": "2026-11-24T05:01:05.000Z",
+        "imageVersion": "b752793482aa38c9"
     },
     {
         "id": 1319983230,
@@ -56,9 +68,12 @@
         "body": "[RERATCH-EMBED]\nハロースクラッチスクープ　第二号！！\n旗を押してスタート！\n前号\nhttps://scratch.mit.edu/projects/1307199866\n次号\nまだ出てないなあ\nまとめスタジオ\nhttps://scratch.mit.edu/studios/51623765\n漫画について\nhttps://scratch.mit.edu/studios/51623762\nこちらのスタジオに入れれください\nただし優先順位は\nmarionia〉marioniaメンバー〉フォロワー〉その他\nですのでご了承ください\nまた下ネタなど早めてください\n\n広告について\nhttps://scratch.mit.edu/studios/51623762\nこちらのスタジオに入れれください\nただし優先順位は\nmarionia〉marioniaメンバー〉フォロワー〉その他\nですのでご了承ください\nまたサムネを使わせていただきます。\nサムネ以外がいい場合は別途その画像がサムネになった\n作品を作ってください\nただし実際に公開されているものでお願いします。\nさらにできれば何らかの形で一言コメントを書いていただけるとありがたいです。\n\nmarioniaメンバー\nhttps://scratch.mit.edu/projects/1245811989/",
         "credits": "[SERIES: ハロースクラッチスクープ]\n「予約」とコメントしてくれた方には次号が出たときにお知らせします\n\nhttps://scratch.mit.edu/studios/51433331/\n混沌踊戦　公式スタジオ\n\nhttps://scratch.mit.edu/projects/1324617470/\nTIMEGAME参加シート\n\nホームページ！！\nhttps://akakuro.my.canva.site/hello-scratch-scoop-\n\n#雑誌＃スクラッチ＃ニュース＃漫画＃広告＃特集＃混沌踊戦",
         "author": "marionia",
-        "image": "https://cdn2.scratch.mit.edu/get_image/project/1319983230_480x360.png",
+        "image": "/Re-Ratch-News/thumbnails/1319983230.webp?v=f84a6a05ca8d4800",
         "sharedAt": "2026-06-13T01:34:13.000Z",
-        "views": 27
+        "views": 27,
+        "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1319983230_480x360.png",
+        "imageModified": "2026-11-27T00:26:04.000Z",
+        "imageVersion": "f84a6a05ca8d4800"
     },
     {
         "id": 1307199866,
@@ -68,8 +83,11 @@
         "body": "[RERATCH-EMBED]\n[SERIES: ハロースクラッチスクープ]\nハロースクラッチスクープ　第一号！！\n今回私marioniaが作る雑誌の名前は\n「ハロースクラッチスクープ」に決定しました！！\nぜひご愛読ください！！\n旗を押してスタート！\n次号\nhttps://scratch.mit.edu/projects/1319983230/\nまとめスタジオ\nhttps://scratch.mit.edu/studios/51623765\n漫画について\nhttps://scratch.mit.edu/studios/51623762\nこちらのスタジオに入れれください\nただし優先順位は\nmarionia〉marioniaメンバー〉フォロワー〉その他\nですのでご了承ください\nまた下ネタなど早めてください\n\n広告について\nhttps://scratch.mit.edu/studios/51623762\nこちらのスタジオに入れれください\nただし優先順位は\nmarionia〉marioniaメンバー〉フォロワー〉その他\nですのでご了承ください\nまたサムネを使わせていただきます。\nサムネ以外がいい場合は別途その画像がサムネになった\n作品を作ってください\nただし実際に公開されているものでお願いします。\nさらにできれば何らかの形で一言コメントを書いていただけるとありがたいです。\n\nmarioniaメンバー\nhttps://scratch.mit.edu/projects/1245811989/",
         "credits": "[SERIES: ハロースクラッチスクープ]\n二アッチ\nhttps://scratch.mit.edu/projects/1223439082/\n「予約」と言ってくれた方には次号が出たときにお知らせします。\nホームページ！！\nhttps://akakuro.my.canva.site/hello-scratch-scoop-\n\n#雑誌＃スクラッチ＃ニュース＃漫画＃広告＃特集",
         "author": "marionia",
-        "image": "https://cdn2.scratch.mit.edu/get_image/project/1307199866_480x360.png",
+        "image": "/Re-Ratch-News/thumbnails/1307199866.webp?v=19594bd9fe9bd965",
         "sharedAt": "2026-05-12T00:22:38.000Z",
-        "views": 22
+        "views": 22,
+        "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1307199866_480x360.png",
+        "imageModified": "2026-11-27T00:26:17.000Z",
+        "imageVersion": "19594bd9fe9bd965"
     }
 ]
