@@ -111,10 +111,13 @@ function setupCarousel(carousel) {
         
     });
 
+    let startX = 0;
+    let isDragging = false;
+
     carousel.addEventListener("pointerdown", function(event) {
-
-        let startX = event.clientX;
-
+        
+        carousel.style.transition = "none";
+        startX = event.clientX;
         isDragging =  true;
 
     });
@@ -124,10 +127,19 @@ function setupCarousel(carousel) {
         if (!isDragging) {
             return
         }
-
-        console.log(isDragging - event.clientX);
+        carousel.style.transition = "";
+        const difference = startX - event.clientX;
+        moveCarousel(carousel, position + difference);
 
     });
+    carousel.addEventListener("pointerup", function(event) {
+
+    isDragging = false;
+    carousel.style.transition = "";
+    moveCarousel(carousel, position);
+
+    });
+
 }
 
 
