@@ -86,12 +86,17 @@ function setupCarousel(carousel) {
     const next = shell.querySelector(".carousel-next");
     const prev = shell.querySelector(".carousel-prev");
     let position = 0;
-    const rowSpacing = getComputedStyle(carousel).columnGap;
+    const rowSpacing = parseFloat(getComputedStyle(carousel).columnGap);
 
-    Math.floor(//表示領域の横幅＋間隔//
-        / 275);
-    
-    ( * carousel.firstElementChild.offsetWidth + parseFloat(rowSpacing));
+    const windowWidth = carousel.parentElement.clientWidth;
+
+    const cardWidth = carousel.firstElementChild.offsetWidth;
+
+    const visibleCount = Math.max(1, Math.floor(
+        (windowWidth + rowSpacing) / (cardWidth + rowSpacing)
+    ));
+
+    const pageDistance = visibleCount *(cardWidth + rowSpacing);
 
     next.addEventListener("click", function() {
 
