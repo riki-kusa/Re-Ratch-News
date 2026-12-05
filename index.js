@@ -86,6 +86,12 @@ function setupCarousel(carousel) {
     const next = shell.querySelector(".carousel-next");
     const prev = shell.querySelector(".carousel-prev");
     let position = 0;
+    const rowSpacing = getComputedStyle(carousel).columnGap;
+
+    Math.floor(//表示領域の横幅＋間隔//
+        / 275);
+    
+    (4 * carousel.firstElementChild.offsetWidth + parseFloat(rowSpacing));
 
     next.addEventListener("click", function() {
 
