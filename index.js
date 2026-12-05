@@ -126,18 +126,30 @@ function setupCarousel(carousel) {
 
         if (!isDragging) {
             return
-        }
-        carousel.style.transition = "";
+        }        
         const difference = startX - event.clientX;
         moveCarousel(carousel, position + difference);
 
     });
     carousel.addEventListener("pointerup", function(event) {
 
-    isDragging = false;
-    carousel.style.transition = "";
-    moveCarousel(carousel, position);
-
+        isDragging = false;
+        carousel.style.transition = "";
+        moveCarousel(carousel, position);
+        const threshold = windowWidth * 0.2;
+        const difference = startX - event.clientX;
+        
+        if (difference >= threshold) {
+            moveCarousel(carousel, position + pageDistance);
+            return position
+            
+        } else if (difference <= -threshold) {
+            moveCarousel(position - pageDistance);
+            return position
+            
+        } else {
+            moveCarousel(position);
+        }
     });
 
 }
