@@ -100,17 +100,36 @@ function setupCarousel(carousel) {
 
     next.addEventListener("click", function() {
 
-        position = moveCarousel(carousel, position + 300);
+        position = moveCarousel(carousel, position + pageDistance);
         return position;
 
     });
     prev.addEventListener("click", function() {
 
-        position = moveCarousel(carousel, position - 300);
+        position = moveCarousel(carousel, position - pageDistance);
         return position;
         
     });
+
+    carousel.addEventListener("pointerdown", function(event) {
+
+        let startX = event.clientX;
+
+        isDragging =  true;
+
+    });
+    
+    carousel.addEventListener("pointermove", function(event) {
+
+        if (!isDragging) {
+            return
+        }
+
+        console.log(isDragging - event.clientX);
+
+    });
 }
+
 
 
 
