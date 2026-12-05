@@ -77,7 +77,31 @@ function moveCarousel(carousel, distance) {
 
     carousel.style.transform = "translateX(" + transform + "px)";
 
+    return limitedDistance;
+
 }
+function setupCarousel(carousel) {
+
+    const shell = carousel.parentElement.parentElement;
+    const next = shell.querySelector(".carousel-next");
+    const prev = shell.querySelector(".carousel-prev");
+    let position = 0;
+
+    next.addEventListener("click", function() {
+
+        moveCarousel(carousel, position + 300);
+        return position;
+
+    });
+    prev.addEventListener("click", function() {
+
+        moveCarousel(carousel, position - 300);
+        return position;
+        
+    });
+}
+
+
 
 async function getArticles() {
 
@@ -544,6 +568,9 @@ function updateLatestScroll() {
       card.querySelector(".popular-date").textContent = date + " / " + item.author;
 
       card.href = "article/article.html?id=" + item.id;
+
+      setupCarousel(popularGrid);
+      setupCarousel(seriesGrid);
 
       popularGrid.append(card);
 
