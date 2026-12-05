@@ -91,7 +91,7 @@ function setupCarousel(carousel) {
     Math.floor(//表示領域の横幅＋間隔//
         / 275);
     
-    (4 * carousel.firstElementChild.offsetWidth + parseFloat(rowSpacing));
+    ( * carousel.firstElementChild.offsetWidth + parseFloat(rowSpacing));
 
     next.addEventListener("click", function() {
 
