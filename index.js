@@ -593,11 +593,10 @@ function updateLatestScroll() {
 
 });
 
+    setupCarousel(popularGrid);
+    setupCarousel(seriesGrid);
 
 }
-
-setupCarousel(popularGrid);
-setupCarousel(seriesGrid);
 
 const maintenanceMode = true;
 
