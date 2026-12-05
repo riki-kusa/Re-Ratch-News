@@ -40,7 +40,7 @@ async function updateThumbnail(article, project) {
 
         // 画像加工
         const output = await sharp(buffer)
-            .resize({ width: 960 })
+            .resize({ width: 1100 })
             .sharpen({ sigma: 0.5 })
             .webp({ lossless: true })
             .toBuffer();
