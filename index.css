@@ -974,11 +974,11 @@ body[data-page="series"] .archive-desc {
     column-gap: 25px;
 }
 
-.popular > .carousel-window {
+.popular > .carousel-shell {
     overflow: visible;
 }
 
-.popular > .carousel-window > button {
+.popular > .carousel-shell > button {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -1001,11 +1001,11 @@ body[data-page="series"] .archive-desc {
     transition: background-color 0.2s;
 }
 
-.popular > .carousel-window > button:hover {
+.popular > .carousel-shell > button:hover {
     background-color: #f2f2f2;
 }
 
-.popular > .carousel-window > button::before {
+.popular > .carousel-shell > button::before {
     content: "";
     width: 9px;
     height: 9px;
@@ -1013,11 +1013,11 @@ body[data-page="series"] .archive-desc {
     border-right: 2px solid currentColor;
 }
 
-.popular > .carousel-window > .carousel-prev {
+.popular > .carousel-shell > .carousel-prev {
     left: -18px;
 }
 
-.popular > .carousel-window > .carousel-next {
+.popular > .carousel-shell > .carousel-next {
     right: -18px;
 }
 
