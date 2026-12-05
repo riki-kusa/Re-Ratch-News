@@ -89,13 +89,13 @@ function setupCarousel(carousel) {
 
     next.addEventListener("click", function() {
 
-        moveCarousel(carousel, position + 300);
+        position = moveCarousel(carousel, position + 300);
         return position;
 
     });
     prev.addEventListener("click", function() {
 
-        moveCarousel(carousel, position - 300);
+        position = moveCarousel(carousel, position - 300);
         return position;
         
     });
@@ -569,9 +569,6 @@ function updateLatestScroll() {
 
       card.href = "article/article.html?id=" + item.id;
 
-      setupCarousel(popularGrid);
-      setupCarousel(seriesGrid);
-
       popularGrid.append(card);
 
    });
@@ -598,6 +595,9 @@ function updateLatestScroll() {
 
 
 }
+
+setupCarousel(popularGrid);
+setupCarousel(seriesGrid);
 
 const maintenanceMode = true;
 
