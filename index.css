@@ -976,6 +976,7 @@ body[data-page="series"] .archive-desc {
 
 .popular > .carousel-shell {
     overflow: visible;
+    position: relative;
 }
 
 .popular > .carousel-shell > button {
