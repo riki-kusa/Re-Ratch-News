@@ -113,12 +113,15 @@ function setupCarousel(carousel) {
 
     let startX = 0;
     let isDragging = false;
+    let suppressClick = false;
+    
 
     carousel.addEventListener("pointerdown", function(event) {
         
         carousel.style.transition = "none";
         startX = event.clientX;
         isDragging =  true;
+        suppressClick = false;
 
     });
     
@@ -129,28 +132,48 @@ function setupCarousel(carousel) {
         }        
         const difference = startX - event.clientX;
         moveCarousel(carousel, position + difference);
+        
+        if(Math.abs(difference) > 8) {
+            suppressClick = true;
+        }
 
     });
     carousel.addEventListener("pointerup", function(event) {
 
+         if (!isDragging) {
+            return
+        }               
         isDragging = false;
         carousel.style.transition = "";
-        moveCarousel(carousel, position);
         const threshold = windowWidth * 0.2;
         const difference = startX - event.clientX;
         
         if (difference >= threshold) {
             moveCarousel(carousel, position + pageDistance);
-            return position
+            return moveCarousel
             
         } else if (difference <= -threshold) {
-            moveCarousel(position - pageDistance);
-            return position
+            moveCarousel(carousel, position - pageDistance);
+            return moveCarousel
             
         } else {
             moveCarousel(position);
         }
     });
+    carousel.addEventListener("pointercancel", function(event) {
+
+       isDragging = false;
+       carousel.style.transition = "";
+       moveCarousel(carousel, position);
+
+    });
+    carousel.addEventListener("click", function(event) {
+
+        if (suppressClick) {
+            preventDefault();
+        }
+
+});
 
 }
 
