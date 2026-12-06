@@ -85,6 +85,11 @@ function setupCarousel(carousel) {
     const shell = carousel.parentElement.parentElement;
     const next = shell.querySelector(".carousel-next");
     const prev = shell.querySelector(".carousel-prev");
+    if (carousel.firstElementChild === null) {
+        prev.hidden;
+        next.hidden;
+        return
+    }
     let position = 0;
     const rowSpacing = parseFloat(getComputedStyle(carousel).columnGap);
 
@@ -100,8 +105,10 @@ function setupCarousel(carousel) {
 
     function updateArrows() {
 
-        const maxDistance = Math.max(0, totalWidth - windowWidth);
-
+        const maxDistance = Math.max(0,
+        carousel.scrollWidth - carousel.parentElement.clientWidth
+        );
+        
         prev.hidden = position <= 0;
 
         next.hidden = position >= maxDistance;
@@ -111,13 +118,13 @@ function setupCarousel(carousel) {
     next.addEventListener("click", function() {
 
         position = moveCarousel(carousel, position + pageDistance);
-        return position;
+        updateArrows();
 
     });
     prev.addEventListener("click", function() {
 
         position = moveCarousel(carousel, position - pageDistance);
-        return position;
+        updateArrows();
         
     });
 
@@ -183,7 +190,8 @@ function setupCarousel(carousel) {
         if (suppressClick) {
             event.preventDefault();
         }
-
+        updateArrows();
+        
 });
 
 }
