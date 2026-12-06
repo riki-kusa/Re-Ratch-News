@@ -215,7 +215,7 @@ function setupCarousel(carousel) {
         isDragging = false;
         carousel.style.transition = "";
 
-        const threshold = windowWidth * 0.2;
+        const threshold = Math.min(windowWidth * 0.1, 80);
         const difference = startX - event.clientX;
 
         if (difference >= threshold) {
