@@ -86,22 +86,36 @@ function setupCarousel(carousel) {
     const next = shell.querySelector(".carousel-next");
     const prev = shell.querySelector(".carousel-prev");
     if (carousel.firstElementChild === null) {
-        prev.hidden;
-        next.hidden;
+        prev.hidden = true;
+        next.hidden = true;
         return
     }
     let position = 0;
-    const rowSpacing = parseFloat(getComputedStyle(carousel).columnGap);
+    let windowWidth = 0;
+    let pageDistance = 0;
+    
+    function updateSize() {
 
-    const windowWidth = carousel.parentElement.clientWidth;
+        const rowSpacing = parseFloat(getComputedStyle(carousel).columnGap);
 
-    const cardWidth = carousel.firstElementChild.offsetWidth;
+        windowWidth = carousel.parentElement.clientWidth;
 
-    const visibleCount = Math.max(1, Math.floor(
-        (windowWidth + rowSpacing) / (cardWidth + rowSpacing)
-    ));
+        const cardWidth = carousel.firstElementChild.offsetWidth;
 
-    const pageDistance = visibleCount *(cardWidth + rowSpacing);
+        const visibleCount = Math.max(1, Math.floor(
+             (windowWidth + rowSpacing) / (cardWidth + rowSpacing)
+        ));
+
+        pageDistance = visibleCount *(cardWidth + rowSpacing);
+
+    }
+    updateSize();
+
+    window.addEventListener("resize", function() {
+
+        updateSize();
+
+    });
 
     function updateArrows() {
 
@@ -176,6 +190,7 @@ function setupCarousel(carousel) {
         } else {
            moveCarousel(carousel, position);
         }
+        updateArrows();
 
 });
     carousel.addEventListener("pointercancel", function(event) {
@@ -190,10 +205,10 @@ function setupCarousel(carousel) {
         if (suppressClick) {
             event.preventDefault();
         }
-        updateArrows();
-        
-});
 
+        
+    });
+    updateArrows();
 }
 
 
