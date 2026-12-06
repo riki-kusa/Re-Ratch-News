@@ -140,26 +140,27 @@ function setupCarousel(carousel) {
     });
     carousel.addEventListener("pointerup", function(event) {
 
-         if (!isDragging) {
-            return
-        }               
+        if (!isDragging) {
+            return;
+        }
+
         isDragging = false;
         carousel.style.transition = "";
+
         const threshold = windowWidth * 0.2;
         const difference = startX - event.clientX;
-        
+
         if (difference >= threshold) {
-            moveCarousel(carousel, position + pageDistance);
-            return moveCarousel
-            
+           position = moveCarousel(carousel, position + pageDistance);
+
         } else if (difference <= -threshold) {
-            moveCarousel(carousel, position - pageDistance);
-            return moveCarousel
-            
+           position = moveCarousel(carousel, position - pageDistance);
+
         } else {
-            moveCarousel(position);
+           moveCarousel(carousel, position);
         }
-    });
+
+});
     carousel.addEventListener("pointercancel", function(event) {
 
        isDragging = false;
@@ -170,7 +171,7 @@ function setupCarousel(carousel) {
     carousel.addEventListener("click", function(event) {
 
         if (suppressClick) {
-            preventDefault();
+            event.preventDefault();
         }
 
 });
