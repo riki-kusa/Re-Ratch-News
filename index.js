@@ -117,19 +117,22 @@ function setupCarousel(carousel) {
         const oldWidth = windowWidth;
         updateSize();
         if (oldWidth !== windowWidth) {
-            position = moveCarousel(carousel, 0);
-            updateArrows();
+           page = 0; 
+           position = moveCarousel(carousel, 0);
+           updateArrows();
         }
         
     });
 
     function changePage(direction) {
 
-    const maxDistance = ;
+    const maxDistance = Math.max(0,
+        carousel.scrollWidth - carousel.parentElement.clientWidth
+    );
 
     const maxPage = Math.ceil(maxDistance / pageDistance);
 
-    page = Math.max(0, (page + direction));
+    page = Math.max(0, Math.min(maxPage, page + direction));
 
     position = moveCarousel(carousel, page * pageDistance)
 
@@ -153,21 +156,30 @@ function setupCarousel(carousel) {
 
         position = moveCarousel(carousel, position + pageDistance);
         updateArrows();
+        changePage(1);
 
     });
     prev.addEventListener("click", function() {
 
         position = moveCarousel(carousel, position - pageDistance);
         updateArrows();
+        changePage(-1);
         
     });
 
     let startX = 0;
     let isDragging = false;
     let suppressClick = false;
+    let activePointerId = null;
     
 
     carousel.addEventListener("pointerdown", function(event) {
+
+        if (isDragging) {
+            return
+        }
+        
+        activePointerId = event.pointerId;
 
         event.target.setPointerCapture(event.pointerId);
         
@@ -179,6 +191,12 @@ function setupCarousel(carousel) {
     });
     
     carousel.addEventListener("pointermove", function(event) {
+
+        if (event.pointerId !== activePointerId) {
+            return
+        }
+        
+        activePointerId = event.pointerId;
 
         if (!isDragging) {
             return
@@ -192,7 +210,13 @@ function setupCarousel(carousel) {
 
     });
     carousel.addEventListener("pointerup", function(event) {
-
+        
+        if (event.pointerId !== activePointerId) {
+            return
+        }
+        
+        activePointerId = null;
+        
         if (!isDragging) {
             return;
         }
@@ -205,10 +229,12 @@ function setupCarousel(carousel) {
 
         if (difference >= threshold) {
            position = moveCarousel(carousel, position + pageDistance);
+           changePage(1);
 
         } else if (difference <= -threshold) {
            position = moveCarousel(carousel, position - pageDistance);
-
+           changePage(-1);
+            
         } else {
            moveCarousel(carousel, position);
         }
@@ -216,6 +242,12 @@ function setupCarousel(carousel) {
 
 });
     carousel.addEventListener("pointercancel", function(event) {
+
+        if (event.pointerId !== activePointerId) {
+            return
+        }
+        
+        activePointerId = null;        
 
        isDragging = false;
        carousel.style.transition = "";
