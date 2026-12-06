@@ -98,6 +98,16 @@ function setupCarousel(carousel) {
 
     const pageDistance = visibleCount *(cardWidth + rowSpacing);
 
+    function updateArrows() {
+
+        const maxDistance = Math.max(0, totalWidth - windowWidth);
+
+        prev.hidden = position <= 0;
+
+        next.hidden = position >= maxDistance;
+
+    }
+
     next.addEventListener("click", function() {
 
         position = moveCarousel(carousel, position + pageDistance);
