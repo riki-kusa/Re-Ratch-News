@@ -153,19 +153,12 @@ function setupCarousel(carousel) {
     }
 
     next.addEventListener("click", function() {
-
-        position = moveCarousel(carousel, position + pageDistance);
-        updateArrows();
         changePage(1);
+     });
 
-    });
-    prev.addEventListener("click", function() {
-
-        position = moveCarousel(carousel, position - pageDistance);
-        updateArrows();
-        changePage(-1);
-        
-    });
+     prev.addEventListener("click", function() {
+         changePage(-1);
+     });
 
     let startX = 0;
     let isDragging = false;
@@ -196,8 +189,6 @@ function setupCarousel(carousel) {
             return
         }
         
-        activePointerId = event.pointerId;
-
         if (!isDragging) {
             return
         }        
@@ -228,11 +219,9 @@ function setupCarousel(carousel) {
         const difference = startX - event.clientX;
 
         if (difference >= threshold) {
-           position = moveCarousel(carousel, position + pageDistance);
            changePage(1);
 
         } else if (difference <= -threshold) {
-           position = moveCarousel(carousel, position - pageDistance);
            changePage(-1);
             
         } else {
