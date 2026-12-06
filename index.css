@@ -1003,6 +1003,10 @@ body[data-page="series"] .archive-desc {
     transition: background-color 0.2s;
 }
 
+.carousel-shell > button[hidden] {
+    display: none;
+}
+
 .carousel-shell > button:hover {
     background-color: #f2f2f2;
 }
