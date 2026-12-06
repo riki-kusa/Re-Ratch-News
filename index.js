@@ -113,8 +113,13 @@ function setupCarousel(carousel) {
 
     window.addEventListener("resize", function() {
 
+        const oldWidth = windowWidth;
         updateSize();
-
+        if (oldWidth !== windowWidth) {
+            position = moveCarousel(carousel, 0);
+            updateArrows();
+        }
+        
     });
 
     function updateArrows() {
