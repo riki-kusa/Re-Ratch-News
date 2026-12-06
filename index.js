@@ -90,6 +90,7 @@ function setupCarousel(carousel) {
         next.hidden = true;
         return
     }
+    let page = 0;
     let position = 0;
     let windowWidth = 0;
     let pageDistance = 0;
@@ -121,6 +122,20 @@ function setupCarousel(carousel) {
         }
         
     });
+
+    function changePage(direction) {
+
+    const maxDistance = ;
+
+    const maxPage = Math.ceil(maxDistance / pageDistance);
+
+    page = Math.max(0, (page + direction));
+
+    position = moveCarousel(carousel, page * pageDistance)
+
+    updateArrows();
+
+    }
 
     function updateArrows() {
 
