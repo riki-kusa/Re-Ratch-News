@@ -153,6 +153,8 @@ function setupCarousel(carousel) {
     
 
     carousel.addEventListener("pointerdown", function(event) {
+
+        event.target.setPointerCapture(event.pointerId);
         
         carousel.style.transition = "none";
         startX = event.clientX;
@@ -212,6 +214,11 @@ function setupCarousel(carousel) {
         }
 
         
+    });
+    carousel.addEventListener("dragstart", function(event) {
+
+        event.preventDefault()
+
     });
     updateArrows();
 }
