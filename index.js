@@ -621,12 +621,18 @@ searchElement.addEventListener("keydown", function(event) {
             button.addEventListener("click", function() {
 
                 history.pushState(null, "", "?mode=" + button.dataset.mode);
-                selectArchiveMode(button.dataset.mode);
+                selectArchiveMode();
 
             });
         
         });
         selectArchiveMode();
+
+        window.addEventListener("popstate", function() {
+
+           selectArchiveMode()
+
+        });
         
         return;
     }
