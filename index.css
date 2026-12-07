@@ -1165,6 +1165,15 @@ header {
     margin: 0;
 }
 
+header:has(.login) {
+    padding-top: 60px;
+}
+
+.login {
+    top: 15px;
+    right: var(--page-gutter);
+}
+
 /* メニュー全体 */
 .menu {
     display: flex;
