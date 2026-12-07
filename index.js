@@ -590,20 +590,34 @@ searchElement.addEventListener("keydown", function(event) {
                     tab.setAttribute("aria-pressed", "true");
                 } else {
                     tab.classList.remove("is-active");
-                    tab.setAttribute("aria-pressed", "true");
+                    tab.setAttribute("aria-pressed", "false");
                 }
 
             });
 
             if (mode === "latest") {
-                showArchive(latestArticles);
+                showArchive(sortedArticles);
             } else if (mode === "popular") {
                 showArchive(popularArticles);
             } else if (mode === "series") {
-                showArchive(seriesArticles);
+                showArchive(seriesList);
             }
 
          }
+        function getArchiveModeFromURL() {
+
+            const params = new URLSearchParams(location.search);
+            const requestedMode = params.get("mode");
+
+            if (["latest", "popular", "series"].includes(requestedMode)) {
+                selectArchiveMode(requestedMode);
+            } else {
+                selectArchiveMode("latest");
+            }
+
+            
+            
+        }
 
 
         archiveTabs.forEach(function(button) {
