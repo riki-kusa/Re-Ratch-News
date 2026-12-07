@@ -33,12 +33,16 @@
 
         <div class="login is-logged-in">
             <div class="login-icon" ></div>
-            <button class="login-button">riki-kusa</button>
-            <select id="login-dropdown" name="login-plan" required>
-               <option value="profile">プロフィール</option>
-               <option value="setting" selected>アカウント設定</option>
-               <option value="Log-out">ログアウト</option>
-            </select>
+
+            <details class="account-menu">
+                <summary class="account-button">riki-kusa</summary>
+                <div class="account-dropdown">
+                    <option value="profile">プロフィール</option>
+                    <option value="setting" selected>アカウント設定</option>
+                    <option value="Log-out">ログアウト</option>
+                </div>
+            </details>
+
         </div>
 
         
