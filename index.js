@@ -781,8 +781,21 @@ function updateLatestScroll() {
     setupCarousel(seriesGrid);
 
 }
+const accountMenu = document.querySelector(".account-menu");
 
+if (accountMenu) {
+
+    document.addEventListener("click", function(event) {
+
+        if (!accountMenu.contains(event.target)) {
+            accountMenu.open = false;
+        }
+
+    });
+
+}
 const maintenanceMode = true;
+
 
 const params = new URLSearchParams(location.search);
 
