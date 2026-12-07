@@ -267,17 +267,37 @@ header {
     pointer-events: none;
 }
 
+
 .news-visual {
+    position: relative;
+    isolation: isolate;
     overflow: hidden;
     border-radius: 8px;
     aspect-ratio: 2.4 / 1;
 }
 
+.news-visual::before {
+    content: "";
+    position: absolute;
+    inset: -30px;
+    z-index: -1;
+
+    background-image: var(--topic-image, none);
+    background-size: cover;
+    background-position: center;
+
+    filter: blur(30px);
+}
+
 .news-image {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
+    height: 100%;
+
+    object-fit: contain;
+    object-position: center;
 
     transition: transform 0.35s ease;
 }
