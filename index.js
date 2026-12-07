@@ -583,6 +583,15 @@ searchElement.addEventListener("keydown", function(event) {
 
         function selectArchiveMode(mode) {
 
+            const params = new URLSearchParams(location.search);
+            const requestedMode = params.get("mode");
+
+            if (["latest", "popular", "series"].includes(requestedMode)) {
+                made = requestedMode;
+            } else {
+                made = "latest";
+            }
+
             archiveTabs.forEach(function(tab) {
 
                 if (tab.dataset.mode === mode) {
@@ -604,20 +613,6 @@ searchElement.addEventListener("keydown", function(event) {
             }
 
          }
-        function getArchiveModeFromURL() {
-
-            const params = new URLSearchParams(location.search);
-            const requestedMode = params.get("mode");
-
-            if (["latest", "popular", "series"].includes(requestedMode)) {
-                selectArchiveMode(requestedMode);
-            } else {
-                selectArchiveMode("latest");
-            }
-
-            
-            
-        }
 
 
         archiveTabs.forEach(function(button) {
