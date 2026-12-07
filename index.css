@@ -275,16 +275,22 @@ header {
 .news-image {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
+
+    transition: transform 0.35s ease;
+}
+
+.news-card:hover .news-image {
+    transform: scale(1.04);
 }
 
 .news-info {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 16px 8px 8px;
-    text-align: left;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 10px 4px 2px;
 }
 
 .news-subtitle {
@@ -294,11 +300,13 @@ header {
 }
 
 .news-title {
+    grid-column: 1 / -1;
+    grid-row: 1;
+
     color: #222222;
-    font-size: 26px;
-    line-height: 1.5;
+    font-size: 24px;
+    line-height: 1.4;
     overflow-wrap: anywhere;
-    transition: color 0.2s ease;
 }
 
 .news-author {
@@ -307,9 +315,6 @@ header {
     overflow-wrap: anywhere;
 }
 
-.news-card:hover .news-title {
-    color: #950101;
-}
 
 .news-card:focus-visible {
     outline: 2px solid #950101;
@@ -1089,8 +1094,9 @@ body[data-page="series"] .archive-desc {
 /* スマホ用トピック */
 
 .news-info {
-    padding: 16px;
-    gap: 10px;
+    padding: 8px 2px 2px;
+    column-gap: 10px;
+    row-gap: 4px;
 }
 
 .news-title {
