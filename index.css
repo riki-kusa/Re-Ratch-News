@@ -239,13 +239,32 @@ header {
 
 
 .news-card {
+    --topic-bg: rgb(86, 82, 112);
+
     display: block;
     width: 100%;
+    padding: 14px;
+    border-radius: 24px;
     overflow: hidden;
-    border-radius: 12px;
-    background-color: #f4f5f6;
-    color: #222222;
-    transition: background-color 0.2s ease;
+
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.04),
+            rgba(0, 0, 0, 0.08)
+        ),
+        var(--topic-bg);
+
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+
+    color: white;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.news-visual {
+    overflow: hidden;
+    border-radius: 16px;
 }
 
 .news-image {
@@ -253,53 +272,34 @@ header {
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    transition: opacity 0.2s ease;
 }
 
 .news-info {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px 24px;
+    padding: 24px 14px 12px;
+    text-align: center;
 }
 
 .news-subtitle {
-    color: #666666;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 1.6;
+    opacity: 0.92;
+    margin-bottom: 10px;
 }
 
 .news-title {
-    color: #222222;
     font-size: 26px;
     line-height: 1.5;
-    overflow-wrap: anywhere;
-    transition: color 0.2s ease;
-}
-
-.news-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    margin-bottom: 10px;
+    color: white;
 }
 
 .news-author {
-    color: #666666;
     font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
-.news-arrow {
-    display: block;
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-    transition: transform 0.2s ease;
+    opacity: 0.88;
 }
 
 .news-card:hover {
-    background-color: #eeeeee;
+    transform: translateY(-1px);
 }
 
 .news-card:hover .news-title {
@@ -1083,49 +1083,6 @@ body[data-page="series"] .archive-desc {
 
 :root {
     --page-gutter: 20px;
-}
-
-
-/* スマホ用トピック */
-.news-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  aspect-ratio: auto;
-  overflow: visible;
-  gap: 8px;
-}
-
-/* 画像 */
-.news-image {
-  position: static;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-/* 画像上のグラデーションを解除 */
-.news-card::after {
-  display: none;
-}
-
-/* 日付・投稿者 */
-.news-subtitle {
-  position: static;
-  color: #777777;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* トピックのタイトル */
-.news-title {
-  position: static;
-  color: #222222;
-  font-size: 20px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
 /* スマホ用トピック */
