@@ -669,6 +669,7 @@ searchElement.addEventListener("keydown", function(event) {
 
     const linkElement = document.querySelector(".topic .news-card");
     linkElement.href = "article/article.html?id=" + article.id;
+    linkElement.style.setProperty("--topic-image", `url("${article.image}")`);
 
     const sharedDate = new Date(article.sharedAt).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
     const subtitleElement = document.querySelector(".topic .news-subtitle");
