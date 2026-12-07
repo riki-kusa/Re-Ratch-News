@@ -587,42 +587,31 @@ searchElement.addEventListener("keydown", function(event) {
 
                 if (tab.dataset.mode === mode) {
                     tab.classList.add("is-active");
+                    tab.setAttribute("aria-pressed", "true");
                 } else {
                     tab.classList.remove("is-active");
+                    tab.setAttribute("aria-pressed", "true");
                 }
 
             });
 
+            if (mode === "latest") {
+                showArchive(latestArticles);
+            } else if (mode === "popular") {
+                showArchive(popularArticles);
+            } else if (mode === "series") {
+                showArchive(seriesArticles);
+            }
+
          }
 
-        }
 
         archiveTabs.forEach(function(button) {
-        
+
             button.addEventListener("click", function() {
-        
-                archiveTabs.forEach(function(tab) {
-                    tab.classList.remove("is-active");
-                    tab.setAttribute("aria-pressed", "false");
-                });
-        
-                button.classList.add("is-active");
-                button.setAttribute("aria-pressed", "true");
-        
-                if (button.dataset.mode === "latest") {
 
-                  showArchive(sortedArticles);
+                selectArchiveMode(button.dataset.mode);
 
-                } else if (button.dataset.mode === "popular") {
-
-                  showArchive(popularArticles);
-
-                } else if (button.dataset.mode === "series") {
-
-                  showSeries(seriesList);
-
-                }
-        
             });
         
         });
