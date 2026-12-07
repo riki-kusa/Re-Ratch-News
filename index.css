@@ -237,55 +237,84 @@ header {
     outline-offset: 3px;
 }
 
+
 .news-card {
-    position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 8px;
-}
-
-.news-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-      to bottom,
-      transparent 50%,
-      rgba(0, 0, 0, 0.548) 100%
-  );
-  pointer-events: none;
+    border-radius: 12px;
+    background-color: #f4f5f6;
+    color: #222222;
+    transition: background-color 0.2s ease;
 }
 
 .news-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    transition: opacity 0.2s ease;
+}
+
+.news-info {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 24px;
 }
 
 .news-subtitle {
-  position: absolute;
-  z-index: 1;
-  bottom: 55px;
-  left: 25px;
-  right: 20px;
-  color: white;
-  font-size: 16px;
- 
+    color: #666666;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 .news-title {
-    position: absolute;
-    z-index: 1;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
-    color: white;
-    font-size: 28px;
-   
+    color: #222222;
+    font-size: 26px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease;
 }
+
+.news-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.news-author {
+    color: #666666;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.news-arrow {
+    display: block;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.news-card:hover {
+    background-color: #eeeeee;
+}
+
+.news-card:hover .news-title {
+    color: #950101;
+}
+
+.news-card:hover .news-arrow {
+    transform: translateX(4px);
+}
+
+.news-card:focus-visible {
+    outline: 2px solid #950101;
+    outline-offset: 3px;
+}
+
 
 .latest {
   display: flex;
@@ -425,10 +454,6 @@ header {
   color: #950101;
   opacity: 0.7;
 
-}
-
-.topic:hover{
-  opacity: 0.8;
 }
 
 .Search-results {
@@ -1103,6 +1128,27 @@ body[data-page="series"] .archive-desc {
   overflow-wrap: anywhere;
 }
 
+/* スマホ用トピック */
+
+.news-info {
+    padding: 16px;
+    gap: 10px;
+}
+
+.news-title {
+    font-size: 20px;
+}
+
+.news-subtitle,
+.news-author {
+    font-size: 12px;
+}
+
+.news-arrow {
+    width: 20px;
+    height: 20px;
+}
+
 
     
 /* スマホ用ヘッダー */
@@ -1160,6 +1206,8 @@ header {
     max-height: 400px;
     margin-right: -16px;
 }
+
+
 
 
 
