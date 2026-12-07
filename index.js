@@ -1,4 +1,5 @@
 
+
 function setArticleImage(img, url, fallback) {
 
     img.onerror = function() {
@@ -671,7 +672,9 @@ searchElement.addEventListener("keydown", function(event) {
 
     const sharedDate = new Date(article.sharedAt).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
     const subtitleElement = document.querySelector(".topic .news-subtitle");
-    subtitleElement.textContent = sharedDate + " / " + article.author;
+    const authorElement = document.querySelector(".topic .news-author");
+    subtitleElement.textContent = sharedDate;
+    authorElement.textContent = article.author;
 
     const latestList = document.querySelector(".latest-list");
     const originalCard = latestList.querySelector(".latest-card");
