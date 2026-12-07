@@ -80,7 +80,7 @@ header {
 
 .login {
     position: absolute;
-    top: 20px;
+    top: 30px;
     right: max(
         var(--page-gutter),
         calc((100% - 1500px) / 2 + var(--page-gutter))
@@ -88,8 +88,8 @@ header {
 }
 
 .login-button {
-    padding: 8px 18px;
-    min-height: 36px;
+    padding: 5px 18px;
+    min-height: 32px;
 
     background-color: #ffffff;
     color: #950101;
