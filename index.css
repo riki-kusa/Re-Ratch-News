@@ -78,6 +78,17 @@ header {
     height: 85px;
 }
 
+.login {
+    position: absolute;
+    top: 20px;
+    right: max(
+        var(--page-gutter),
+        calc((100% - 1500px) / 2 + var(--page-gutter))
+    );
+}
+
+
+
 .menu {
     display: flex;
     transform: translateY(-20px);
