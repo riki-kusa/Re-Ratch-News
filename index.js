@@ -433,7 +433,6 @@ async function getArticles() {
          });
        }
             
-        showArchive(sortedArticles);
 
         if (document.body.dataset.page === "series") {
 
@@ -581,15 +580,17 @@ searchElement.addEventListener("keydown", function(event) {
         
         const archiveTabs = document.querySelectorAll(".archive-tab");
 
-        function selectArchiveMode(mode) {
+        function selectArchiveMode() {
 
             const params = new URLSearchParams(location.search);
             const requestedMode = params.get("mode");
 
+            let mode;
+
             if (["latest", "popular", "series"].includes(requestedMode)) {
-                made = requestedMode;
+                mode = requestedMode;
             } else {
-                made = "latest";
+                mode = "latest";
             }
 
             archiveTabs.forEach(function(tab) {
@@ -609,7 +610,7 @@ searchElement.addEventListener("keydown", function(event) {
             } else if (mode === "popular") {
                 showArchive(popularArticles);
             } else if (mode === "series") {
-                showArchive(seriesList);
+                showSeries(seriesList);
             }
 
          }
@@ -619,13 +620,13 @@ searchElement.addEventListener("keydown", function(event) {
 
             button.addEventListener("click", function() {
 
+                history.pushState(null, "", "?mode=" + button.dataset.mode);
                 selectArchiveMode(button.dataset.mode);
 
             });
         
         });
-
-        
+        selectArchiveMode();
         
         return;
     }
