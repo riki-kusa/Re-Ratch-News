@@ -105,6 +105,10 @@ header {
         color 0.2s;
 }
 
+.login-button:before {
+    background: url("./Lucide-icon/log-in.svg") center / contain no-repeat;
+}
+
 .login-button:hover {
     background-color: #950101;
     color: #ffffff;
