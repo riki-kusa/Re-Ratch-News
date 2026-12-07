@@ -32,19 +32,32 @@
         </nav>
 
         <div class="login is-logged-in">
-            <div class="login-icon" ></div>
 
-            <details class="account-menu">
-                <button type="button" class="post-button">記事を投稿</button>
-                <summary class="account-button">riki-kusa</summary>
+           <button type="button" class="post-button">記事を投稿</button>
+
+           <details class="account-menu">
+
+                <summary class="account-button">
+                    <span class="login-icon">R</span>
+                    <span class="account-name">riki-kusa</span>
+                </summary>
+
                 <div class="account-dropdown">
-                    <option value="profile">プロフィール</option>
-                    <option value="setting" selected>アカウント設定</option>
-                    <option value="Log-out">ログアウト</option>
-                </div>
-            </details>
+                    <button type="button">マイページ</button>
+                    <button type="button">自分の記事</button>
+                    <button type="button">保存した記事</button>
+                    <button type="button">アカウント設定</button>
 
-        </div>
+                    <hr>
+
+                    <button type="button" class="logout-button">
+                       ログアウト
+                    </button>
+                </div>
+
+           </details>
+
+     </div>
 
         
     </header>
