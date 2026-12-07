@@ -581,6 +581,22 @@ searchElement.addEventListener("keydown", function(event) {
         
         const archiveTabs = document.querySelectorAll(".archive-tab");
 
+        function selectArchiveMode(mode) {
+
+            archiveTabs.forEach(function(tab) {
+
+                if (tab.dataset.mode === mode) {
+                    tab.classList.add("is-active");
+                } else {
+                    tab.classList.remove("is-active");
+                }
+
+            });
+
+         }
+
+        }
+
         archiveTabs.forEach(function(button) {
         
             button.addEventListener("click", function() {
