@@ -4,15 +4,15 @@
         "title": "[ここがタイトル]Re:Ratch News投稿テンプレート",
         "body": "[ここに記事本文]\n(以下記入例、口調はである調、ですます調で統一する。周期新聞ではさらに下を参照)\n2026年8月2日、Re:Ratchは新しくあるイベントを開始した。\n\nこのイベントはプラットフォーマーの……\n\n…今後の期待が望まれる\n\n\n[以下周期新聞専用]\n今回広報チームが紹介する(チーム・スクラッチャー・組織・他)は、「」である。\n\n……\n\n以下はマークアップ一覧です。webサイト側と見比べて使ってみてください。\n\n# 見出し1\n## 見出し2\n### 見出し3\n#### 見出し4\n##### 見出し5\n###### 見出し6\n\n**太字**\n\n*斜線*\n\n~~取り消し線~~\n\n1. 箇条書き\n1. 上に同じく\n\n> 区画的な\n> 上に同じく\n\n---\n***\n(上のを使うと水平線を引けます)\n\n `コード`\n\n```\nconsole.log(“コードを書く用です”)\n```\n\n| 列1 | 列2 |\n| --- | --- |\n| 表です | 作るのは難しいかも |\n\n[URLボタン用の文です](URLを)",
         "author": "riki-kusa",
-        "image": "/Re-Ratch-News/thumbnails/1390883910.webp?v=01e2da65c9481a44",
+        "image": "/Re-Ratch-News/thumbnails/1390883910.webp?v=9c8add6a4a23adc2",
         "sharedAt": "2026-10-12T23:56:05.000Z",
         "credits": "[ここにクレジット]\n(以下記入例。参考にしたプロジェクトや資料、サムネイル画像などの出典・クレジットを記入してください)\n\n©Re:Ratch Federation 2026 広報チーム\nサムネイル画像: @no-name様\n情報出展: https://scratch.mit.edu/studios/51991760/\n(もし広報チームによる周期新聞の場合はここに、「広報チーム周期新聞と記載。」)\n\n※実際に記事を投稿するときは、この案内文と記入例を削除してください。",
         "favorites": 2,
         "loves": 2,
         "views": 13,
         "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1390883910_480x360.png",
-        "imageModified": "2026-11-26T02:49:13.000Z",
-        "imageVersion": "01e2da65c9481a44",
+        "imageModified": "2026-12-07T03:45:07.000Z",
+        "imageVersion": "9c8add6a4a23adc2",
         "topicPeriod": 6931
     },
     {
