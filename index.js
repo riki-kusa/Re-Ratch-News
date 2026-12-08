@@ -714,11 +714,29 @@ function setupModal(buttonSelector, modalSelector) {
         setTimeout(function() {
             modal.close();
             modal.classList.remove("is-closing");
-        }, 150);
+        }, 100);
 
     }
 
     closeButton.addEventListener("click", closeModal);
+    
+    modal.addEventListener("click", function(event) {
+
+    const rect = modal.getBoundingClientRect();
+
+    if (
+        event.target === modal &&
+        (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+        )
+    ) {
+        closeModal();
+    }
+
+    });
 
     modal.addEventListener("cancel", function(event) {
         event.preventDefault();
