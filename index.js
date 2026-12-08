@@ -808,7 +808,9 @@ function updateLatestScroll() {
     setupCarousel(seriesGrid);
 
 }
-const accountMenu = document.querySelector(".account-menu");
+const headerMenus = document.querySelectorAll(
+    ".account-menu, .notification-menu"
+);
 
 if (accountMenu) {
 
