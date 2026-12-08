@@ -404,6 +404,16 @@ header {
     background-color: #ffffff;
 }
 
+.header-search {
+    width: clamp(180px, 25vw, 350px);
+    min-width: 0;
+}
+
+.header-search .search {
+    width: 100%;
+    margin: 0;
+}
+
 .archive-tabs {
     display: flex;
     gap: 16px;
