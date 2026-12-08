@@ -93,7 +93,11 @@ function setupCarousel(carousel) {
         align: "start",
         loop: false,
         slidesToScroll: "auto",
-        containScroll: "trimSnaps"
+        containScroll: "trimSnaps",
+
+        watchDrag: function(api) {
+            return api.canScrollPrev() || api.canScrollNext();
+        }
     });
 
     next.addEventListener("click", function() {
