@@ -718,7 +718,8 @@ function setupModal(buttonSelector, modalSelector) {
 
     }
 
-    closeButton.addEventListener("click", closeModal);
+    modal.querySelector(".modal-finish")
+    ?.addEventListener("click", closeModal);
     
     modal.addEventListener("click", function(event) {
 
