@@ -595,6 +595,8 @@ searchElement.addEventListener("keydown", function(event) {
         const archiveTabs = document.querySelectorAll(".archive-tab");
 
         function selectArchiveMode() {
+            clearTimeout(searchTimer);
+            archiveList.style.opacity = "1";
 
             const params = new URLSearchParams(location.search);
             const requestedMode = params.get("mode");
