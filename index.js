@@ -681,25 +681,34 @@ document.addEventListener("click", function(event) {
     });
 
 
-    const loginButton = document.querySelector(".login-button");
-    const loginModal = document.querySelector(".login-modal");
-    const postButton = document.querySelector(".post-button");
-    const postModal = document.querySelector(".post-modal");
-    const modalClose = document.querySelector(".modal-close");
-
-    if (loginButton && loginModal) {
-        loginButton.addEventListener("click", function() {
-            loginModal.showModal();
-        });
-        postButton.addEventListener("click", function() {
-            postModal.showModal();
-        });
-        modalClose.addEventListener("click", function() {
-            loginModal.close()();
-        });	
-    }
-
 });
+
+const loginButton = document.querySelector(".login-button");
+const loginModal = document.querySelector(".login-modal");
+const postButton = document.querySelector(".post-button");
+const postModal = document.querySelector(".post-modal");
+const loginClose = document.querySelector(".login-modal .modal-close");
+const postClose = document.querySelector(".post-modal .modal-close");
+
+if (loginButton && loginModal) {
+    loginButton.addEventListener("click", function() {
+        loginModal.showModal();
+    });
+    loginClose.addEventListener("click", function() {
+        loginModal.close();
+    });	
+}
+
+if (postButton && postModal) {
+    postButton.addEventListener("click", function() {
+        postModal.showModal();
+    });
+    postClose.addEventListener("click", function() {
+        postModal.close();
+    });	
+}
+
+
 const maintenanceMode = true;
 
 
