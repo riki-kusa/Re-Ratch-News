@@ -812,17 +812,17 @@ const headerMenus = document.querySelectorAll(
     ".account-menu, .notification-menu"
 );
 
-if (accountMenu) {
+document.addEventListener("click", function(event) {
 
-    document.addEventListener("click", function(event) {
+    headerMenus.forEach(function(menu) {
 
-        if (!accountMenu.contains(event.target)) {
-            accountMenu.open = false;
+        if (!menu.contains(event.target)) {
+            menu.open = false;
         }
 
     });
 
-}
+});
 const maintenanceMode = true;
 
 
