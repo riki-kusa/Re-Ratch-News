@@ -969,26 +969,46 @@ header {
   border-bottom: 1px solid #ddd;
 }
 
-.detail-body h1:not(.detail-title) {
-  line-height: 1.3;
-  padding: 0.5em;/*文字周りの余白*/
-  background: #fae7e7;/*背景色*/
-  border-left: solid 8px #950101;/*左線（実線 太さ 色）*/
-
+/* 見出し1 */
+.detail-body h1 {
+    font-size: 26px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #950101;
+    margin-top: 1.6em;
 }
 
+/* 見出し2 */
 .detail-body h2 {
-  padding: 0.25em 0.5em;/*上下 左右の余白*/
-  background: transparent;/*背景透明に*/
-  border-left: solid 5px #950101;/*左線*/
+    font-size: 22px;
+    padding-left: 10px;
+    border-left: 3px solid #950101;
+    margin-top: 1.4em;
 }
- 
-.detail-body h2,
-.detail-body h3,
-.detail-body h4,
-.detail-body h5,
+
+/* 見出し3 */
+.detail-body h3 {
+    font-size: 19px;
+    margin-top: 1.2em;
+}
+
+/* 見出し4 */
+.detail-body h4 {
+    font-size: 17px;
+}
+
+/* 見出し5 */
+.detail-body h5 {
+    font-size: 16px;
+}
+
+/* 見出し6 */
 .detail-body h6 {
-    color: #3B3B3B;
+    font-size: 15px;
+    color: #666666;
+}
+
+.detail-body > :first-child {
+    margin-top: 0;
 }
 
 .detail-body a {
@@ -1651,6 +1671,17 @@ header:has(.login) {
     font-size: 15px;
     line-height: 1.9;
   }
+.detail-body h1 {
+    font-size: 22px;
+}
+
+.detail-body h2 {
+    font-size: 19px;
+}
+
+.detail-body h3 {
+    font-size: 17px;
+}
 
 
 .series-grid {
