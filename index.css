@@ -1734,6 +1734,30 @@ body[data-page="series"] .archive-desc {
     }
 }
 
+.login-complete {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 24px 0;
+}
+
+.login-complete-icon {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+}
+
+.login-complete-name {
+    font-size: 20px;
+}
+
+.login-complete p {
+    font-size: 14px;
+    color: #777777;
+}
+
+
+
 
 
 
