@@ -1330,8 +1330,7 @@ body[data-page="series"] .archive-desc {
     grid-auto-flow: column;
     grid-template-rows: auto;
     align-items: start;
-    transform: translateX(0px);
-    transition: transform 0.3s ease;
+    touch-action: pan-y pinch-zoom;
 }
 
 .popular-grid.carousel,
