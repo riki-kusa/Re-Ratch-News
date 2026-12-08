@@ -161,6 +161,7 @@ header {
 
 .notification-menu {
     position: relative;
+    margin-right: -8px;
 }
 
 .notification-button {
