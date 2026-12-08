@@ -516,29 +516,43 @@ header {
     width: 100%;
     margin: 0;
 
+    appearance: none;
+    -webkit-appearance: none;
+    box-shadow: none;
+
     border: none;
     border-bottom: 1px solid #999999;
     border-radius: 0;
 
     padding: 7px 8px 7px 26px;
+    color: #333333;
 
-    background: transparent
-        url("./Lucide-icon/search.svg")
-        left 3px center / 16px no-repeat;
+    background-color: transparent;
+    background-image: url("./Lucide-icon/search.svg");
+    background-position: left 3px center;
+    background-size: 16px;
+    background-repeat: no-repeat;
 
     transition: border-color 0.3s ease;
 }
 
 .header-search .search:hover {
     background-color: transparent;
-    border-color: #555555;
+    border-bottom-color: #555555;
 }
 
 .header-search .search:focus {
     outline: none;
+    box-shadow: none;
     background-color: transparent;
-    border-color: #950101;
+    border-bottom-color: #950101;
 }
+
+.header-search .search::placeholder {
+    color: #888888;
+    opacity: 1;
+}
+
 .archive-tabs {
     display: flex;
     gap: 16px;
@@ -969,46 +983,45 @@ header {
   border-bottom: 1px solid #ddd;
 }
 
-/* 見出し1 */
-.detail-body h1 {
-    font-size: 26px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid #950101;
-    margin-top: 1.6em;
+.detail-body h1,
+.detail-body h2,
+.detail-body h3,
+.detail-body h4,
+.detail-body h5,
+.detail-body h6 {
+    line-height: 1.4;
 }
 
-/* 見出し2 */
+.detail-body h1 {
+    font-size: 26px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #950101;
+    margin-top: 24px;
+}
+
 .detail-body h2 {
     font-size: 22px;
     padding-left: 10px;
     border-left: 3px solid #950101;
-    margin-top: 1.4em;
+    margin-top: 20px;
 }
 
-/* 見出し3 */
 .detail-body h3 {
     font-size: 19px;
-    margin-top: 1.2em;
+    margin-top: 16px;
 }
 
-/* 見出し4 */
 .detail-body h4 {
     font-size: 17px;
 }
 
-/* 見出し5 */
 .detail-body h5 {
     font-size: 16px;
 }
 
-/* 見出し6 */
 .detail-body h6 {
     font-size: 15px;
     color: #666666;
-}
-
-.detail-body > :first-child {
-    margin-top: 0;
 }
 
 .detail-body a {
@@ -1456,6 +1469,10 @@ body[data-page="series"] .archive-desc {
 
 .detail-body > * + * {
     margin-top: 1em;
+}
+
+.detail-body > :is(h1, h2, h3, h4, h5, h6) + :not(h1, h2, h3, h4, h5, h6) {
+    margin-top: 8px;
 }
 
 .topic,
