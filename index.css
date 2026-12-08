@@ -503,50 +503,44 @@ header {
 }
 
 .header-search {
-    position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
 
-    width: clamp(180px, 25vw, 350px);
+    border-bottom: 1px solid #999;
+    transition: border-color 0.2s;
 }
 
-.header-search .search {
-    display: block;
-    width: 100%;
-    margin: 0;
+.header-search::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
 
-    appearance: none;
-    -webkit-appearance: none;
-    box-shadow: none;
-
-    border: none;
-    border-bottom: 1px solid #999999;
-    border-radius: 0;
-
-    padding: 7px 8px 7px 26px;
-    color: #333333;
-
-    background-color: transparent;
-    background-image: url("./Lucide-icon/search.svg");
-    background-position: left 3px center;
-    background-size: 16px;
-    background-repeat: no-repeat;
-
-    transition: border-color 0.3s ease;
+    background: #666;
+    -webkit-mask: url("./Lucide-icon/search.svg") center / contain no-repeat;
+    mask: url("./Lucide-icon/search.svg") center / contain no-repeat;
 }
 
-.header-search .search:hover {
-    background-color: transparent;
-    border-bottom-color: #555555;
-}
-
+.header-search .search,
+.header-search .search:hover,
 .header-search .search:focus {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 4px;
+
+    background: transparent;
+    border: none;
     outline: none;
     box-shadow: none;
-    background-color: transparent;
-    border-bottom-color: #950101;
+    color: #333;
 }
+
+.header-search:focus-within {
+    border-color: #950101;
+}
+
 
 .header-search .search::placeholder {
     color: #888888;
@@ -983,45 +977,49 @@ header {
   border-bottom: 1px solid #ddd;
 }
 
-.detail-body h1,
-.detail-body h2,
-.detail-body h3,
-.detail-body h4,
-.detail-body h5,
-.detail-body h6 {
-    line-height: 1.4;
+.detail-body :is(h1, h2, h3, h4, h5, h6) {
+    line-height: 1.35;
+    font-weight: 700;
 }
 
 .detail-body h1 {
-    font-size: 26px;
-    padding-bottom: 5px;
-    border-bottom: 2px solid #950101;
+    font-size: clamp(26px, 2.6vw, 32px);
     margin-top: 24px;
+    padding-bottom: 5px;
 }
 
 .detail-body h2 {
-    font-size: 22px;
-    padding-left: 10px;
-    border-left: 3px solid #950101;
+    font-size: clamp(23px, 2.2vw, 26px);
     margin-top: 20px;
 }
 
 .detail-body h3 {
-    font-size: 19px;
+    font-size: clamp(20px, 1.9vw, 22px);
     margin-top: 16px;
 }
 
 .detail-body h4 {
-    font-size: 17px;
+    font-size: 18px;
+    margin-top: 16px;
 }
 
 .detail-body h5 {
     font-size: 16px;
+    margin-top: 14px;
 }
 
 .detail-body h6 {
     font-size: 15px;
-    color: #666666;
+    margin-top: 12px;
+}
+
+.detail-body > :is(h1, h2, h3, h4, h5, h6)
++ :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 10px;
+}
+
+.detail-body > :first-child {
+    margin-top: 0;
 }
 
 .detail-body a {
@@ -1838,4 +1836,56 @@ header:has(.login) {
         font-size: 15px;
     }
 }
+@media (min-width: 1000px) {
 
+    body[data-page="home"] header {
+        display: grid;
+        grid-template-columns:
+            minmax(0, 299px)
+            minmax(0, 1fr)
+            auto;
+
+        grid-template-areas:
+            "logo . login"
+            "logo search menu";
+
+        column-gap: 20px;
+        row-gap: 12px;
+        align-items: center;
+        padding-top: 18px;
+        padding-bottom: 12px;
+    }
+
+    body[data-page="home"] .header-icon {
+        grid-area: logo;
+    }
+
+    body[data-page="home"] .header-icon img {
+        display: block;
+        margin: 0;
+        max-width: 100%;
+        height: auto;
+        width: 299px;
+    }
+
+    body[data-page="home"] .header-search {
+        grid-area: search;
+        position: static;
+        transform: none;
+        width: 100%;
+        max-width: 300px;
+        justify-self: center;
+    }
+
+    body[data-page="home"] .login {
+        grid-area: login;
+        position: static;
+        justify-self: end;
+    }
+
+    body[data-page="home"] .menu {
+        grid-area: menu;
+        transform: none;
+        justify-self: end;
+    }
+}
