@@ -1765,6 +1765,12 @@ body[data-page="series"] .archive-desc {
     padding: 24px 0;
 }
 
+.login-success-icon {
+    display: block;
+    width: 44px;
+    height: 44px;
+}
+
 .login-complete-icon {
     width: 76px;
     height: 76px;
@@ -1778,6 +1784,38 @@ body[data-page="series"] .archive-desc {
 .login-complete p {
     font-size: 14px;
     color: #777777;
+}
+
+.authentication-error:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+
+    color: #DC3545;
+    font-size: 13px;
+}
+
+.authentication-error img {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.post-preview {
+    align-content: center;
+    gap: 10px;
+}
+
+.post-preview::before {
+    content: "";
+    width: 30px;
+    height: 30px;
+
+    background-color: #999999;
+
+    mask: url("./Lucide-icon/file-text.svg")
+        center / contain no-repeat;
 }
 
 
