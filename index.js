@@ -683,30 +683,99 @@ document.addEventListener("click", function(event) {
 
 });
 
-const loginButton = document.querySelector(".login-button");
-const loginModal = document.querySelector(".login-modal");
-const postButton = document.querySelector(".post-button");
-const postModal = document.querySelector(".post-modal");
-const loginClose = document.querySelector(".login-modal .modal-close");
-const postClose = document.querySelector(".post-modal .modal-close");
 
-if (loginButton && loginModal) {
-    loginButton.addEventListener("click", function() {
-        loginModal.showModal();
+function setupModal(buttonSelector, modalSelector) {
+
+    const button = document.querySelector(buttonSelector);
+    const modal = document.querySelector(modalSelector);
+
+    if (!button || !modal) {
+        return;
+    }
+
+    const closeButton = modal.querySelector(".modal-close");
+
+    button.addEventListener("click", function() {
+
+        if (!modal.open) {
+            modal.showModal();
+        }
+
     });
-    loginClose.addEventListener("click", function() {
-        loginModal.close();
-    });	
+
+    function closeModal() {
+
+        if (modal.classList.contains("is-closing")) {
+            return;
+        }
+
+        modal.classList.add("is-closing");
+
+        setTimeout(function() {
+            modal.close();
+            modal.classList.remove("is-closing");
+        }, 150);
+
+    }
+
+    closeButton.addEventListener("click", closeModal);
+
+    modal.addEventListener("cancel", function(event) {
+        event.preventDefault();
+        closeModal();
+    });
+
 }
 
-if (postButton && postModal) {
-    postButton.addEventListener("click", function() {
-        postModal.showModal();
+setupModal(".login-button", ".login-modal");
+setupModal(".post-button", ".post-modal");
+
+
+const loginForm = document.querySelector(".login-form");
+const loginStepOne = document.querySelector(".login-step-one");
+const loginStepTwo = document.querySelector(".login-step-two");
+const loginBack = document.querySelector(".modal-back");
+
+if (loginForm && loginStepOne && loginStepTwo && loginBack) {
+
+    loginForm.addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        const username =
+            document.querySelector("#scratch-username").value.trim();
+
+        if (!username) {
+            return;
+        }
+
+        document.querySelector(".authentication-user")
+            .textContent = username;
+
+        loginStepOne.hidden = true;
+        loginStepTwo.hidden = false;
+
     });
-    postClose.addEventListener("click", function() {
-        postModal.close();
-    });	
+
+    loginBack.addEventListener("click", function() {
+
+        loginStepOne.hidden = false;
+        loginStepTwo.hidden = true;
+
+    });
+
+    document.querySelector(".copy-code")
+        .addEventListener("click", async function() {
+            try {
+                await navigator.clipboard.writeText("RRT-123456");
+                this.textContent = "コピーしました";
+            } catch {
+                this.textContent = "コピーできませんでした";
+            }
+        });
+
 }
+
 
 
 const maintenanceMode = true;
