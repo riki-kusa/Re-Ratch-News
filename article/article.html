@@ -33,39 +33,149 @@
     </header>
     
     
-    <main>
-    
-        <article class="article-detail">
-            <h1 class="detail-title"></h1>
-            <p class="detail-meta"></p>
-            <p class="detail-series" hidden>
-              所属シリーズ：<a class="detail-series-link"></a>
-            </p>
-        
-            <img class="detail-image" alt="記事のサムネイル">
+   
+<main>
 
-            <div class="embed-container">
-                
-              <iframe
+    <nav class="detail-breadcrumb" aria-label="パンくずリスト">
+        <a href="/Re-Ratch-News/">ホーム</a>
+        <span>/</span>
+        <a href="/Re-Ratch-News/articles/articles.html">記事一覧</a>
+        <span>/</span>
+        <span>記事詳細</span>
+    </nav>
+
+    <article class="article-detail">
+
+        <div class="detail-category" hidden></div>
+
+        <h1 class="detail-title"></h1>
+
+        <div class="detail-author-area">
+
+            <a class="detail-author" href="#">
+
+                <span class="detail-author-icon"></span>
+
+                <div class="detail-author-info">
+                    <span class="detail-author-name"></span>
+                    <p class="detail-meta"></p>
+                </div>
+
+            </a>
+
+            <button type="button"
+                class="detail-action detail-follow" disabled>
+                フォロー
+            </button>
+
+            <button type="button"
+                class="detail-action detail-update" hidden>
+                記事を更新
+            </button>
+
+        </div>
+
+        <div class="detail-actions">
+
+            <button type="button"
+                class="detail-action detail-like" disabled>
+                高評価
+            </button>
+
+            <button type="button"
+                class="detail-action detail-save" disabled>
+                記事を保存
+            </button>
+
+            <button type="button"
+                class="detail-action detail-copy">
+                リンクをコピー
+            </button>
+
+            <button type="button"
+                class="detail-action detail-report" disabled>
+                報告する
+            </button>
+
+        </div>
+
+        <p class="detail-series" hidden>
+            所属シリーズ：
+            <a class="detail-series-link"></a>
+        </p>
+
+        <img class="detail-image"
+            alt="記事のサムネイル">
+
+        <div class="embed-container">
+
+            <iframe
                 class="detail-embed"
                 title="Scratchプロジェクト"
                 allowfullscreen
                 hidden>
-              </iframe>
-            </div>
-        
-            <div class="detail-body"></div>
-        
-            <h2>出典・クレジット</h2>
-            <div class="detail-credits"></div>
-        
-            <p>
-                <a class="detail-original" href="#">
-                    Scratchで元の記事を見る
-                </a>
-            </p>
-        </article>
+            </iframe>
 
-    </main>
+        </div>
+
+        <div class="detail-body"></div>
+
+        <h2 class="detail-credits-heading">
+            出典・クレジット
+        </h2>
+
+        <div class="detail-credits"></div>
+
+        <p>
+            <a class="detail-original" href="#">
+                Scratchで元の記事を見る ↗
+            </a>
+        </p>
+
+        <section class="detail-comments">
+
+            <div class="section-heading">
+                <h2>コメント</h2>
+                <span>COMMENTS</span>
+            </div>
+
+            <textarea
+                class="comment-input"
+                placeholder="記事についての感想や質問を書く"
+                aria-label="コメント"
+                disabled></textarea>
+
+            <div class="comment-actions">
+                <button type="button"
+                    class="comment-submit" disabled>
+                    コメントを投稿
+                </button>
+            </div>
+
+        </section>
+
+        <section class="detail-related" hidden>
+
+            <div class="section-heading">
+                <h2>同じシリーズの記事</h2>
+                <span>SERIES</span>
+            </div>
+
+            <div class="detail-related-grid">
+
+                <a class="detail-related-card" href="">
+                    <img alt="記事のサムネイル">
+                    <h3></h3>
+                    <p></p>
+                </a>
+
+            </div>
+
+        </section>
+
+    </article>
+
+</main>
+
     
     </body>
