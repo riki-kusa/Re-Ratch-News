@@ -193,9 +193,46 @@ async function getArticles() {
           foundArticle.credits.replace(/\[SERIES:\s*([^\]]+)\]/g, "")
         );
 
-        const metaElement = document.querySelector(".detail-meta");
-        const sharedDate = new Date(foundArticle.sharedAt).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
-        metaElement.textContent = sharedDate + " / 投稿者：" + foundArticle.author;
+const metaElement = document.querySelector(".detail-meta");
+
+const sharedDate = new Date(foundArticle.sharedAt)
+    .toLocaleDateString("ja-JP", {
+        timeZone: "Asia/Tokyo"
+    });
+
+metaElement.textContent = sharedDate + " 公開";
+
+if (typeof foundArticle.views === "number") {
+    metaElement.textContent +=
+        " / Scratch閲覧数：" + foundArticle.views;
+}
+
+document.querySelector(".detail-author-name")
+    .textContent = foundArticle.author;
+
+document.querySelector(".detail-author").href =
+    "https://scratch.mit.edu/users/" +
+    encodeURIComponent(foundArticle.author) + "/";
+
+        const copyButton = document.querySelector(".detail-copy");
+
+copyButton.addEventListener("click", async function() {
+
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set("id", foundArticle.id);
+
+    try {
+        await navigator.clipboard.writeText(url.href);
+        copyButton.textContent = "コピーしました";
+    } catch {
+        copyButton.textContent = "コピーに失敗しました";
+    }
+
+    setTimeout(function() {
+        copyButton.textContent = "リンクをコピー";
+    }, 1500);
+
+});
 
         const linkElement = document.querySelector(".detail-original");
         linkElement.href = "https://scratch.mit.edu/projects/" + foundArticle.id;
