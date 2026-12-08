@@ -504,7 +504,7 @@ header {
 
 .header-search {
     position: absolute;
-    top: 18px;
+    top: 12px;
     left: 50%;
     transform: translateX(-50%);
 
