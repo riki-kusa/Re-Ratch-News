@@ -584,7 +584,7 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        history.pushState("?search=" + encodeURIComponent(searchDate));
+        history.pushState(null, "", "?search=" + encodeURIComponent(searchDate));
 
         selectArchiveMode();
         
@@ -597,13 +597,19 @@ searchElement.addEventListener("keydown", function(event) {
         function selectArchiveMode() {
 
             const params = new URLSearchParams(location.search);
+            const requestedMode = params.get("mode");
+            const requestedSearch = params.get("search");
+
             if (requestedSearch !== null && requestedSearch.trim() !== "") {
+
                 searchElement.value = requestedSearch;
-            } else {
-                const requestedMode = params.get("mode");
-                const requestedSearch = params.get("search");
+
+                showSearchResults(requestedSearch.trim().toLowerCase());
+
+                return;
             }
-            
+
+            searchElement.value = "";
 
             let mode;
 
