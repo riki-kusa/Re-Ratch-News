@@ -129,6 +129,56 @@
                     </div>
                 </section>
     </main>
+
+    <dialog class="site-modal login-modal">
+
+        <button type="button" class="modal-close"
+        aria-label="閉じる">×</button>
+
+        <h2>ログイン</h2>
+        <p class="modal-description">
+           Scratchアカウントで続ける
+        </p>
+
+        <label for="scratch-username">Scratchユーザー名</label>
+
+        <input type="text"
+        id="scratch-username"
+        placeholder="ユーザー名を入力"
+        autocomplete="username">
+
+        <button type="button" class="modal-primary">
+           認証へ進む
+        </button>
+
+        <p class="modal-note">
+           Scratchのパスワードは必要ありません。
+        </p>
+
+    </dialog>
+
+    
+    <dialog class="site-modal post-modal">
+
+        <button type="button" class="modal-close"
+        aria-label="閉じる">×</button>
+
+        <h2>記事を投稿</h2>
+        <p class="modal-description">
+            Scratchで制作した記事を掲載する
+        </p>
+
+        <label for="project-url">プロジェクトURL</label>
+
+        <input type="url"
+        id="project-url"
+        placeholder="https://scratch.mit.edu/projects/...">
+
+        <button type="button" class="modal-primary">
+            記事を投稿する
+        </button>
+
+    </dialog>
     
     
 
