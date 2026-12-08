@@ -151,6 +151,10 @@ header {
     outline-offset: 3px;
 }
 
+.login > [hidden] {
+    display: none;
+}
+
 .notification-menu {
     position: relative;
 }
