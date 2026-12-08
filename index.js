@@ -563,7 +563,12 @@ searchElement.addEventListener("keydown", function(event) {
 
         setTimeout(function() {
 
-           showArchive(newArray);
+           showArchive(newArray)
+
+           archiveTabs.forEach((tab) => {
+              tab.classList.remove("is-active");
+              tab.setAttribute("aria-pressed", "false");
+           });
 
            if (newArray.length === 0) {
               archiveList.append(SearchResult);
