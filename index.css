@@ -161,19 +161,22 @@ header {
 
 .notification-menu {
     position: relative;
-    margin-right: -8px;
+    padding-left: 12px;
+    border-left: 1px solid #dddddd;
 }
 
 .notification-button {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
 
-    border-radius: 5px;
+    width: 36px;
+    height: 36px;
+
+    border-radius: 50%;
     list-style: none;
     cursor: pointer;
     color: #444444;
+    transition: background-color 0.2s;
 }
 
 .notification-button::-webkit-details-marker {
