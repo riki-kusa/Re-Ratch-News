@@ -37,6 +37,7 @@
         </nav>
 
         <div class="login">
+
             <form class="header-search"
             action="articles/articles.html"
             method="get">
@@ -49,9 +50,50 @@
                enterkeyhint="search"
                required>
             </form>
-            <div class="login-icon" hidden></div>
-            <button class="login-button">ログイン</button>           
-        </div>
+
+            <button type="button" class="post-button" hidden>記事を投稿</button>
+
+            <details class="notification-menu" hidden>
+
+            <summary class="notification-button"
+                 aria-label="通知">
+            </summary>
+
+            <div class="notification-dropdown">
+                <h3>通知</h3>
+                <p>新しい通知はありません</p>
+            </div>
+
+            </details>
+
+            <details class="account-menu" hidden>
+
+            <summary class="account-button">
+                <span class="login-icon">R</span>
+                <span class="account-name">riki-kusa</span>
+            </summary>
+
+            <div class="account-dropdown">
+
+                <button type="button" class="profile-link">プロフィール</button>
+
+                <button type="button" class="my-articles-link">自分の記事</button>
+
+                <button type="button" class="saved-articles-link">保存した記事</button>
+
+                <button type="button" class="settings-link">アカウント設定</button>
+
+                <hr>
+
+                <button type="button" class="logout-button">ログアウト</button>
+
+            </div>
+
+        </details>
+
+        <button type="button" class="login-button">ログイン</button>
+
+    </div>
 
         
     </header>
