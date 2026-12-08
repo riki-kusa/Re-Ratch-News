@@ -502,22 +502,30 @@ header {
     background-color: #ffffff;
 }
 
+/* トップページの検索欄：フォーム全体を中央に配置 */
 .header-search {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(180px, 24vw, 300px);
+    height: 32px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 3px;
     display: flex;
     align-items: center;
     gap: 8px;
-
-    border-bottom: 1px solid #999;
-    transition: border-color 0.2s;
+    border-bottom: 1px solid #999999;
+    transition: border-color 0.2s ease;
 }
 
 .header-search::before {
     content: "";
-    width: 17px;
-    height: 17px;
-    flex: 0 0 17px;
-
-    background: #666;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    background-color: #666666;
     -webkit-mask: url("./Lucide-icon/search.svg") center / contain no-repeat;
     mask: url("./Lucide-icon/search.svg") center / contain no-repeat;
 }
@@ -525,26 +533,42 @@ header {
 .header-search .search,
 .header-search .search:hover,
 .header-search .search:focus {
-    flex: 1;
+    display: block;
+    flex: 1 1 0;
+    align-self: stretch;
+    width: 0;
     min-width: 0;
-    height: 34px;
-    padding: 0 4px;
-
+    height: auto;
+    margin: 0;
+    padding: 0 4px 0 0;
+    appearance: none;
+    -webkit-appearance: none;
     background: transparent;
     border: none;
+    border-radius: 0;
     outline: none;
     box-shadow: none;
-    color: #333;
+    color: #333333;
+    font-size: 14px;
+    line-height: normal;
+}
+
+.header-search:hover {
+    border-bottom-color: #555555;
 }
 
 .header-search:focus-within {
-    border-color: #950101;
+    border-bottom-color: #950101;
 }
 
-
 .header-search .search::placeholder {
-    color: #888888;
+    color: #777777;
     opacity: 1;
+}
+
+.header-search .search:-webkit-autofill {
+    -webkit-text-fill-color: #333333;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
 }
 
 .archive-tabs {
@@ -977,45 +1001,66 @@ header {
   border-bottom: 1px solid #ddd;
 }
 
-.detail-body :is(h1, h2, h3, h4, h5, h6) {
+/* 記事本文の見出し（本文の行間とは分離する） */
+.detail-body h1,
+.detail-body h2,
+.detail-body h3,
+.detail-body h4,
+.detail-body h5,
+.detail-body h6 {
     line-height: 1.35;
     font-weight: 700;
+    color: #222222;
 }
 
 .detail-body h1 {
-    font-size: clamp(26px, 2.6vw, 32px);
-    margin-top: 24px;
-    padding-bottom: 5px;
+    font-size: 32px;
+    margin-top: 26px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #950101;
 }
 
 .detail-body h2 {
-    font-size: clamp(23px, 2.2vw, 26px);
-    margin-top: 20px;
+    font-size: 26px;
+    margin-top: 22px;
+    padding-left: 10px;
+    border-left: 3px solid #950101;
 }
 
 .detail-body h3 {
-    font-size: clamp(20px, 1.9vw, 22px);
-    margin-top: 16px;
+    font-size: 22px;
+    margin-top: 18px;
 }
 
 .detail-body h4 {
-    font-size: 18px;
+    font-size: 19px;
     margin-top: 16px;
 }
 
 .detail-body h5 {
-    font-size: 16px;
+    font-size: 17px;
     margin-top: 14px;
 }
 
 .detail-body h6 {
     font-size: 15px;
     margin-top: 12px;
+    color: #666666;
+}
+
+/* 通常の段落間隔は維持し、見出しの前後だけを調整 */
+.detail-body > * + * {
+    margin-top: 1em;
 }
 
 .detail-body > :is(h1, h2, h3, h4, h5, h6)
 + :is(h1, h2, h3, h4, h5, h6) {
-    margin-top: 10px;
+    margin-top: 12px;
+}
+
+.detail-body > :is(h1, h2, h3, h4, h5, h6)
++ :not(h1, h2, h3, h4, h5, h6) {
+    margin-top: 8px;
 }
 
 .detail-body > :first-child {
@@ -1551,14 +1596,6 @@ body[data-page="series"] .archive-desc {
 
 
 
-.detail-body > * + * {
-    margin-top: 1em;
-}
-
-.detail-body > :is(h1, h2, h3, h4, h5, h6) + :not(h1, h2, h3, h4, h5, h6) {
-    margin-top: 8px;
-}
-
 .topic,
 .latest,
 .popular,
@@ -1628,7 +1665,14 @@ header:has(.login) {
     transform: none;
     width: 100%;
     max-width: 350px;
+    height: 36px;
     order: 3;
+}
+
+.header-search .search,
+.header-search .search:hover,
+.header-search .search:focus {
+    font-size: 16px;
 }
 
 /* メニュー全体 */
@@ -1773,15 +1817,15 @@ header:has(.login) {
     line-height: 1.9;
   }
 .detail-body h1 {
-    font-size: 22px;
+    font-size: 27px;
 }
 
 .detail-body h2 {
-    font-size: 19px;
+    font-size: 23px;
 }
 
 .detail-body h3 {
-    font-size: 17px;
+    font-size: 20px;
 }
 
 
@@ -1836,56 +1880,22 @@ header:has(.login) {
         font-size: 15px;
     }
 }
-@media (min-width: 1000px) {
-
-    body[data-page="home"] header {
-        display: grid;
-        grid-template-columns:
-            minmax(0, 299px)
-            minmax(0, 1fr)
-            auto;
-
-        grid-template-areas:
-            "logo . login"
-            "logo search menu";
-
-        column-gap: 20px;
-        row-gap: 12px;
-        align-items: center;
-        padding-top: 18px;
-        padding-bottom: 12px;
-    }
-
-    body[data-page="home"] .header-icon {
-        grid-area: logo;
-    }
-
+/* タブレット幅ではロゴと中央上部の検索欄の重なりを防止 */
+@media (min-width: 769px) and (max-width: 950px) {
     body[data-page="home"] .header-icon img {
-        display: block;
-        margin: 0;
-        max-width: 100%;
-        height: auto;
-        width: 299px;
-    }
-
-    body[data-page="home"] .header-search {
-        grid-area: search;
-        position: static;
-        transform: none;
-        width: 100%;
-        max-width: 300px;
-        justify-self: center;
-    }
-
-    body[data-page="home"] .login {
-        grid-area: login;
-        position: static;
-        justify-self: end;
-    }
-
-    body[data-page="home"] .menu {
-        grid-area: menu;
-        transform: none;
-        justify-self: end;
+        margin-top: 32px;
     }
 }
+
+/* ログイン後、検索欄と右上の操作群が重なる幅では検索欄を左上へ */
+@media (min-width: 769px) and (max-width: 1100px) {
+    body[data-page="home"] header:has(.login.is-logged-in) {
+        padding-top: 36px;
+    }
+
+    body[data-page="home"] header:has(.login.is-logged-in) .header-search {
+        left: var(--page-gutter);
+        transform: none;
+    }
+}
+
