@@ -1464,6 +1464,92 @@ body[data-page="series"] .archive-desc {
     transform: translateX(-1px) rotate(45deg);
 }
 
+.site-modal {
+    width: min(440px, 90vw);
+    max-height: 85vh;
+
+    margin: auto;
+    padding: 32px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #ffffff;
+    color: #222222;
+
+    position: fixed;
+    overflow-y: auto;
+}
+
+.site-modal::backdrop {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.site-modal h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.modal-description {
+    color: #777777;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.site-modal label {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.site-modal input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+    font-size: 16px;
+}
+
+.modal-primary {
+    width: 100%;
+    padding: 12px;
+    margin-top: 24px;
+    border: none;
+    border-radius: 5px;
+    background: #950101;
+    color: white;
+    cursor: pointer;
+}
+
+.modal-note {
+    margin-top: 16px;
+    color: #777777;
+    font-size: 12px;
+}
+
+.modal-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: #777777;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
