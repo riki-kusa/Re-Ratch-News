@@ -717,7 +717,8 @@ function setupModal(buttonSelector, modalSelector) {
         }, 100);
 
     }
-
+    closeButton.addEventListener("click", closeModal);
+    
     modal.querySelector(".modal-finish")
     ?.addEventListener("click", closeModal);
     
