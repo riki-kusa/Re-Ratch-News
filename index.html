@@ -37,20 +37,21 @@
             </ul>
         </nav>
 
+        <form class="header-search"
+        action="articles/articles.html"
+        method="get">
+
+           <input class="search"
+           type="text"
+           name="search"
+           placeholder="検索"
+           aria-label="記事を検索"
+           enterkeyhint="search"
+           required>
+
+        </form>
+
         <div class="login">
-
-            <form class="header-search"
-            action="articles/articles.html"
-            method="get">
-
-            <input class="search"
-               type="text"
-               name="search"
-               placeholder="検索"
-               aria-label="記事を検索"
-               enterkeyhint="search"
-               required>
-            </form>
 
             <button type="button" class="post-button" hidden>記事を投稿</button>
 
