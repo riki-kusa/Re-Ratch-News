@@ -1378,6 +1378,14 @@ header:has(.login) {
     top: 15px;
     right: var(--page-gutter);
 }
+header:has(.header-search) .login {
+    left: var(--page-gutter);
+}
+
+.header-search {
+    flex: 1;
+    width: auto;
+}
 
 /* メニュー全体 */
 .menu {
