@@ -65,201 +65,55 @@ function getSeriesList(series) {
     return seriesList;
 }
 
-function moveCarousel(carousel, distance) {
-
-    const windowWidth = carousel.parentElement.clientWidth
-    const totalWidth = carousel.scrollWidth
-
-    const maxDistance = Math.max(0, totalWidth - windowWidth);
-
-    const limitedDistance = Math.max(0, Math.min(maxDistance, distance));
-
-    const transform = -limitedDistance;
-
-    carousel.style.transform = "translateX(" + transform + "px)";
-
-    return limitedDistance;
-
-}
 function setupCarousel(carousel) {
 
-    const shell = carousel.parentElement.parentElement;
+    const viewport = carousel.parentElement;
+    const shell = viewport.parentElement;
+
     const next = shell.querySelector(".carousel-next");
     const prev = shell.querySelector(".carousel-prev");
-    if (carousel.firstElementChild === null) {
+
+    if (!carousel.firstElementChild) {
         prev.hidden = true;
         next.hidden = true;
-        return
+        return;
     }
-    let page = 0;
-    let position = 0;
-    let windowWidth = 0;
-    let pageDistance = 0;
-    
-    function updateSize() {
 
-        const rowSpacing = parseFloat(getComputedStyle(carousel).columnGap);
-
-        windowWidth = carousel.parentElement.clientWidth;
-
-        const cardWidth = carousel.firstElementChild.offsetWidth;
-
-        const visibleCount = Math.max(1, Math.floor(
-             (windowWidth + rowSpacing) / (cardWidth + rowSpacing)
-        ));
-
-        pageDistance = visibleCount *(cardWidth + rowSpacing);
-
+    // ライブラリの読み込みに失敗した場合
+    if (typeof EmblaCarousel !== "function") {
+        viewport.style.overflowX = "auto";
+        viewport.style.touchAction = "auto";
+        carousel.style.touchAction = "auto";
+        prev.hidden = true;
+        next.hidden = true;
+        return;
     }
-    updateSize();
 
-    window.addEventListener("resize", function() {
-
-        const oldWidth = windowWidth;
-        updateSize();
-        if (oldWidth !== windowWidth) {
-           page = 0; 
-           position = moveCarousel(carousel, 0);
-           updateArrows();
-        }
-        
+    const embla = EmblaCarousel(viewport, {
+        align: "start",
+        loop: false,
+        slidesToScroll: "auto",
+        containScroll: "trimSnaps"
     });
-
-    function changePage(direction) {
-
-    const maxDistance = Math.max(0,
-        carousel.scrollWidth - carousel.parentElement.clientWidth
-    );
-
-    const maxPage = Math.ceil(maxDistance / pageDistance);
-
-    page = Math.max(0, Math.min(maxPage, page + direction));
-
-    position = moveCarousel(carousel, page * pageDistance)
-
-    updateArrows();
-
-    }
-
-    function updateArrows() {
-
-        const maxDistance = Math.max(0,
-        carousel.scrollWidth - carousel.parentElement.clientWidth
-        );
-        
-        prev.hidden = position <= 0;
-
-        next.hidden = position >= maxDistance;
-
-    }
 
     next.addEventListener("click", function() {
-        changePage(1);
-     });
-
-     prev.addEventListener("click", function() {
-         changePage(-1);
-     });
-
-    let startX = 0;
-    let isDragging = false;
-    let suppressClick = false;
-    let activePointerId = null;
-    
-
-    carousel.addEventListener("pointerdown", function(event) {
-
-        if (isDragging) {
-            return
-        }
-        
-        activePointerId = event.pointerId;
-
-        event.target.setPointerCapture(event.pointerId);
-        
-        carousel.style.transition = "none";
-        startX = event.clientX;
-        isDragging =  true;
-        suppressClick = false;
-
+        embla.scrollNext();
     });
-    
-    carousel.addEventListener("pointermove", function(event) {
 
-        if (event.pointerId !== activePointerId) {
-            return
-        }
-        
-        if (!isDragging) {
-            return
-        }        
-        const difference = startX - event.clientX;
-        moveCarousel(carousel, position + difference);
-        
-        if(Math.abs(difference) > 8) {
-            suppressClick = true;
-        }
-
+    prev.addEventListener("click", function() {
+        embla.scrollPrev();
     });
-    carousel.addEventListener("pointerup", function(event) {
-        
-        if (event.pointerId !== activePointerId) {
-            return
-        }
-        
-        activePointerId = null;
-        
-        if (!isDragging) {
-            return;
-        }
 
-        isDragging = false;
-        carousel.style.transition = "";
+    function updateArrows() {
+        prev.hidden = !embla.canScrollPrev();
+        next.hidden = !embla.canScrollNext();
+    }
 
-        const threshold = Math.min(windowWidth * 0.1, 80);
-        const difference = startX - event.clientX;
+    embla.on("select", updateArrows);
+    embla.on("reInit", updateArrows);
 
-        if (difference >= threshold) {
-           changePage(1);
-
-        } else if (difference <= -threshold) {
-           changePage(-1);
-            
-        } else {
-           moveCarousel(carousel, position);
-        }
-        updateArrows();
-
-});
-    carousel.addEventListener("pointercancel", function(event) {
-
-        if (event.pointerId !== activePointerId) {
-            return
-        }
-        
-        activePointerId = null;        
-
-       isDragging = false;
-       carousel.style.transition = "";
-       moveCarousel(carousel, position);
-
-    });
-    carousel.addEventListener("click", function(event) {
-
-        if (suppressClick) {
-            event.preventDefault();
-        }
-
-        
-    });
-    carousel.addEventListener("dragstart", function(event) {
-
-        event.preventDefault()
-
-    });
     updateArrows();
 }
-
 
 
 
