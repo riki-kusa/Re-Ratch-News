@@ -520,19 +520,8 @@ const fuse = new Fuse(articles, options);
 
 const searchElement = document.querySelector(".search");
 
-searchElement.addEventListener("keydown", function(event) {
-
-    if (event.key === "Enter" && !event.isComposing) {
-
-        searchElement.blur(); 
-
-        const searchDate = searchElement.value.trim().toLowerCase();
-
-        if (searchDate === "") {
-            return;
-        }
-
-        const words = searchDate.split(/\s+/);
+function showSearchResults(searchDate) {
+    const words = searchDate.split(/\s+/);
 
         const conditions = words.map(function(word) {
           const fields = [
@@ -578,7 +567,22 @@ searchElement.addEventListener("keydown", function(event) {
             archiveList.style.opacity = "1";
             
         }, 　300);
-    
+
+}
+
+searchElement.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter" && !event.isComposing) {
+
+        searchElement.blur(); 
+
+        const searchDate = searchElement.value.trim().toLowerCase();
+
+        if (searchDate === "") {
+            return;
+        }
+
+        showSearchResults(searchDate);
         
     }
 });
