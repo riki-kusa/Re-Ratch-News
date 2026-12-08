@@ -202,11 +202,6 @@ const sharedDate = new Date(foundArticle.sharedAt)
 
 metaElement.textContent = sharedDate + " 公開";
 
-if (typeof foundArticle.views === "number") {
-    metaElement.textContent +=
-        " / Scratch閲覧数：" + foundArticle.views;
-}
-
 document.querySelector(".detail-author-name")
     .textContent = foundArticle.author;
 
