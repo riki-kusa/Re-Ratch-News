@@ -520,6 +520,8 @@ const fuse = new Fuse(articles, options);
 
 const searchElement = document.querySelector(".search");
 
+        let searchTimer;
+
 function showSearchResults(searchDate) {
     const words = searchDate.split(/\s+/);
 
@@ -550,7 +552,7 @@ function showSearchResults(searchDate) {
 
         archiveList.style.opacity = "0.3";
 
-        setTimeout(function() {
+        searchTimer = setTimeout(function() {
 
            showArchive(newArray)
 
@@ -582,7 +584,9 @@ searchElement.addEventListener("keydown", function(event) {
             return;
         }
 
-        showSearchResults(searchDate);
+        history.pushState("?search=" + encodeURIComponent(searchDate));
+
+        selectArchiveMode();
         
     }
 });
@@ -593,7 +597,13 @@ searchElement.addEventListener("keydown", function(event) {
         function selectArchiveMode() {
 
             const params = new URLSearchParams(location.search);
-            const requestedMode = params.get("mode");
+            if (requestedSearch !== null && requestedSearch.trim() !== "") {
+                searchElement.value = requestedSearch;
+            } else {
+                const requestedMode = params.get("mode");
+                const requestedSearch = params.get("search");
+            }
+            
 
             let mode;
 
