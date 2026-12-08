@@ -1581,8 +1581,158 @@ body[data-page="series"] .archive-desc {
     cursor: pointer;
 }
 
+.modal-brand {
+    color: #950101;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 28px;
+}
 
+.modal-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e5e5;
+    text-align: center;
+    font-size: 12px;
+    color: #777777;
+}
 
+.modal-primary {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.modal-primary:hover:not(:disabled) {
+    background: #780101;
+}
+
+.modal-primary:disabled,
+.modal-secondary:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.site-modal input:focus,
+.site-modal select:focus {
+    outline: 2px solid #950101;
+    outline-offset: 1px;
+}
+
+.authentication-user {
+    color: #777777;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.authentication-code {
+    background: #f5f5f5;
+    border-radius: 6px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.authentication-code p {
+    color: #777777;
+    font-size: 12px;
+}
+
+.authentication-code strong {
+    display: block;
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin: 12px 0;
+}
+
+.modal-secondary {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+    background: white;
+    color: #333333;
+    cursor: pointer;
+}
+
+.copy-code {
+    width: auto;
+    padding: 6px 18px;
+}
+
+.modal-back {
+    display: block;
+    margin: 18px auto 0;
+    border: none;
+    background: none;
+    color: #777777;
+    cursor: pointer;
+}
+
+.post-modal label:not(:first-of-type) {
+    margin-top: 20px;
+}
+
+.post-modal select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+    background: white;
+    color: #333333;
+    font-size: 14px;
+}
+
+.post-preview {
+    display: grid;
+    place-items: center;
+    min-height: 100px;
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px dashed #cccccc;
+    border-radius: 5px;
+    color: #999999;
+    font-size: 13px;
+}
+
+.site-modal[open] {
+    animation: modal-in 50ms ease-out both;
+}
+
+.site-modal[open]::backdrop {
+    animation: backdrop-in 50ms ease-out both;
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.site-modal[open].is-closing {
+    animation: modal-in 100ms ease-in reverse both;
+}
+
+.site-modal[open].is-closing::backdrop {
+    animation: backdrop-in 100ms ease-in reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-modal[open],
+    .site-modal[open]::backdrop {
+        animation-duration: 1ms;
+    }
+}
 
 
 
