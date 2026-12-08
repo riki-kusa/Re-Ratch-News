@@ -78,6 +78,10 @@ header {
     height: 85px;
 }
 
+.login > [hidden] {
+    display: none;
+}
+
 .login {
     position: absolute;
     top: 10px;
