@@ -151,6 +151,56 @@ header {
     outline-offset: 3px;
 }
 
+.notification-menu {
+    position: relative;
+}
+
+.notification-button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+
+    border-radius: 5px;
+    list-style: none;
+    cursor: pointer;
+    color: #444444;
+}
+
+.notification-button::-webkit-details-marker {
+    display: none;
+}
+
+.notification-button:hover {
+    background-color: #f2f2f2;
+}
+
+.notification-dropdown {
+    width: 300px;
+    max-width: calc(100vw - 40px);
+}
+
+.notification-dropdown h3 {
+    padding: 12px;
+    font-size: 16px;
+}
+
+.notification-dropdown p {
+    padding: 25px 10px;
+    text-align: center;
+    color: #777777;
+    font-size: 13px;
+}
+
+.notification-button::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+
+    background-color: currentColor;
+    mask: url("./Lucide-icon/bell.svg") center / contain no-repeat;
+}
+
 .account-button::after {
     content: "";
     width: 7px;
@@ -171,7 +221,8 @@ header {
     position: relative;
 }
 
-.account-dropdown {
+.account-dropdown,
+.notification-dropdown {
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
