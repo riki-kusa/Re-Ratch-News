@@ -31,14 +31,56 @@
             </ul>
         </nav>
 
-    <div class="login is-logged-in">
 
-        <button type="button" class="post-button">記事を投稿</button>
+<header>
 
-        <details class="notification-menu">
+    <div class="header-icon">
+        <a href="/Re-Ratch-News/">
+            <img src="/Re-Ratch-News/Re_Ratch-News.png"
+                 alt="Re:Ratch News">
+        </a>
+    </div>
+
+    <nav class="menu">
+
+        <ul class="main-menu">
+            <li>
+                <a href="/Re-Ratch-News/articles/articles.html">
+                    記事一覧
+                </a>
+            </li>
+        </ul>
+
+        <ul class="main-menu">
+            <li>
+                <a href="https://scratch.mit.edu/studios/52054890/"
+                   target="_blank" rel="noopener">
+                    記事投稿場所
+                </a>
+            </li>
+        </ul>
+
+        <ul class="main-menu">
+            <li>
+                <a href="https://scratch.mit.edu/projects/1378754524/"
+                   target="_blank" rel="noopener">
+                    Re:Ratchについて
+                </a>
+            </li>
+        </ul>
+
+    </nav>
+
+    <div class="login">
+
+        <button type="button" class="post-button" hidden>
+            記事を投稿
+        </button>
+
+        <details class="notification-menu" hidden>
 
             <summary class="notification-button"
-                 aria-label="通知">
+                     aria-label="通知">
             </summary>
 
             <div class="notification-dropdown">
@@ -48,7 +90,7 @@
 
         </details>
 
-        <details class="account-menu">
+        <details class="account-menu" hidden>
 
             <summary class="account-button">
                 <span class="login-icon">R</span>
@@ -57,25 +99,40 @@
 
             <div class="account-dropdown">
 
-                <button type="button" class="profile-link">プロフィール</button>
+                <button type="button" class="profile-link">
+                    プロフィール
+                </button>
 
-                <button type="button" class="my-articles-link">自分の記事</button>
+                <button type="button" class="my-articles-link">
+                    自分の記事
+                </button>
 
-                <button type="button" class="saved-articles-link">保存した記事</button>
+                <button type="button" class="saved-articles-link">
+                    保存した記事
+                </button>
 
-                <button type="button" class="settings-link">アカウント設定</button>
+                <button type="button" class="settings-link">
+                    アカウント設定
+                </button>
 
                 <hr>
 
-                <button type="button" class="logout-button">ログアウト</button>
+                <button type="button" class="logout-button">
+                    ログアウト
+                </button>
 
             </div>
 
         </details>
 
-        <button type="button" class="login-button" hidden>ログイン</button>
+        <button type="button" class="login-button">
+            ログイン
+        </button>
 
     </div>
+
+</header>
+
 
         
     </header>
