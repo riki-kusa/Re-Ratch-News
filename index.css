@@ -84,7 +84,7 @@ header {
 
 .login {
     position: absolute;
-    top: 10px;
+    top: 18px;
     right: max(
         var(--page-gutter),
         calc((100% - 1500px) / 2 + var(--page-gutter))
@@ -500,15 +500,42 @@ header {
 }
 
 .header-search {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+
     width: clamp(180px, 25vw, 350px);
-    min-width: 0;
 }
 
 .header-search .search {
+    display: block;
     width: 100%;
     margin: 0;
+
+    border: none;
+    border-bottom: 1px solid #999999;
+    border-radius: 0;
+
+    padding: 7px 8px 7px 26px;
+
+    background: transparent
+        url("./Lucide-icon/search.svg")
+        left 3px center / 16px no-repeat;
+
+    transition: border-color 0.3s ease;
 }
 
+.header-search .search:hover {
+    background-color: transparent;
+    border-color: #555555;
+}
+
+.header-search .search:focus {
+    outline: none;
+    background-color: transparent;
+    border-color: #950101;
+}
 .archive-tabs {
     display: flex;
     gap: 16px;
@@ -1472,13 +1499,12 @@ header:has(.login) {
     top: 15px;
     right: var(--page-gutter);
 }
-header:has(.header-search) .login {
-    left: var(--page-gutter);
-}
-
 .header-search {
-    flex: 1;
-    width: auto;
+    position: static;
+    transform: none;
+    width: 100%;
+    max-width: 350px;
+    order: 3;
 }
 
 /* メニュー全体 */
