@@ -120,6 +120,78 @@ function setupCarousel(carousel) {
 }
 
 
+function renderComment(comment, container, template,
+                       currentUser, articleAuthor) {
+
+    const item =
+        template.content.firstElementChild.cloneNode(true);
+
+    item.querySelector(".comment-author").textContent =
+        comment.author;
+
+    item.querySelector(".comment-author").href =
+        "https://scratch.mit.edu/users/" +
+        encodeURIComponent(comment.author) + "/";
+
+    item.querySelector(".comment-text").textContent =
+        comment.text;
+
+    item.querySelector(".comment-date").textContent =
+        comment.date || "";
+
+    item.querySelector(".comment-author-label").hidden =
+        comment.author !== articleAuthor;
+
+    const isOwnComment =
+        Boolean(currentUser) &&
+        currentUser === comment.author;
+
+    item.querySelector(".comment-delete").hidden =
+        !isOwnComment;
+
+    item.querySelector(".comment-report").hidden =
+        !currentUser || isOwnComment;
+
+    item.querySelector(".comment-menu").hidden =
+        !currentUser;
+
+    item.querySelector(".comment-reply").hidden =
+        !currentUser;
+
+    container.append(item);
+
+    const repliesContainer =
+        item.querySelector(".comment-replies");
+
+    (comment.replies || []).forEach(function(reply) {
+
+        renderComment(
+            reply,
+            repliesContainer,
+            template,
+            currentUser,
+            articleAuthor
+        );
+
+    });
+
+}
+
+document.addEventListener("click", function(event) {
+
+    document.querySelectorAll(".comment-menu[open]")
+        .forEach(function(menu) {
+
+            if (!menu.contains(event.target)) {
+                menu.open = false;
+            }
+
+        });
+
+});
+
+
+
 
 async function getArticles() {
 
@@ -297,6 +369,57 @@ copyButton.addEventListener("click", async function() {
 
         const linkElement = document.querySelector(".detail-original");
         linkElement.href = "https://scratch.mit.edu/projects/" + foundArticle.id;
+
+        if (params.get("comment-ui") === "1") {
+
+    const sampleComments = [
+        {
+            author: "SampleScratcher",
+            text: "とても参考になりました。",
+            date: "2時間前",
+            replies: [
+                {
+                    author: foundArticle.author,
+                    text: "ありがとうございます。",
+                    date: "1時間前",
+                    replies: [
+                        {
+                            author: "SampleScratcher",
+                            text: "次回も楽しみにしています！",
+                            date: "30分前",
+                            replies: []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            author: "PreviewUser",
+            text: "制作中の作品にも応用できそうです。",
+            date: "10分前",
+            replies: []
+        }
+    ];
+
+    const container =
+        document.querySelector(".comment-list");
+
+    const template =
+        document.querySelector("#comment-template");
+
+    sampleComments.forEach(function(comment) {
+
+        renderComment(
+            comment,
+            container,
+            template,
+            "PreviewUser",
+            foundArticle.author
+        );
+
+    });
+
+}
     
         return;
     }
