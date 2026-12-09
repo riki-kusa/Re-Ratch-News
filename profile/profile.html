@@ -6,7 +6,9 @@
     <title>Re:Ratch News</title>
     <link rel="stylesheet" href="../index.css">
     <script src="https://cdn.jsdelivr.net/npm/embla-carousel@8.6.0/embla-carousel.umd.js" defer></script>
+    <script src="profile.js" defer></script>
     <script src="../index.js" defer></script>
+    
 
     <link rel="icon" href="../Re.rogo.png" type="image/png">
     <link rel="canonical" href="https://riki-kusa.github.io/Re-Ratch-News/">
@@ -98,3 +100,283 @@
 
         
     </header>
+
+    
+<main class="profile-main">
+
+    <nav class="profile-breadcrumb">
+        <a href="/Re-Ratch-News/">ホーム</a>
+        <span>/</span>
+        <span>プロフィール</span>
+    </nav>
+
+    <section class="profile-overview">
+
+        <div class="profile-identity">
+
+            <span class="profile-avatar"></span>
+
+            <div class="profile-user-info">
+
+                <h1 class="profile-username"></h1>
+
+                <p class="profile-joined" hidden></p>
+
+                <a class="profile-scratch-link"
+                    target="_blank" rel="noopener">
+                    Scratchプロフィール ↗
+                </a>
+
+            </div>
+
+        </div>
+
+        <p class="profile-bio" hidden></p>
+
+        <div class="profile-stats">
+
+            <a data-profile-mode="articles">
+                <strong class="profile-article-count">0</strong>
+                <span>記事</span>
+            </a>
+
+            <a data-profile-mode="series">
+                <strong class="profile-series-count">0</strong>
+                <span>参加シリーズ</span>
+            </a>
+
+            <a data-profile-mode="following">
+                <strong class="profile-following-count">—</strong>
+                <span>フォロー中</span>
+            </a>
+
+            <a data-profile-mode="followers">
+                <strong class="profile-follower-count">—</strong>
+                <span>フォロワー</span>
+            </a>
+
+        </div>
+
+        <div class="profile-actions">
+
+            <button type="button"
+                class="detail-action profile-edit-button"
+                data-owner-only hidden>
+                プロフィールを編集
+            </button>
+
+            <button type="button"
+                class="detail-action detail-follow profile-follow-button"
+                disabled>
+                フォロー
+            </button>
+
+        </div>
+
+    </section>
+
+    <nav class="profile-tabs" aria-label="プロフィールの表示内容">
+
+        <a class="profile-tab" data-profile-mode="articles">
+            投稿記事
+        </a>
+
+        <a class="profile-tab" data-profile-mode="series">
+            参加シリーズ
+        </a>
+
+        <a class="profile-tab" data-profile-mode="following">
+            フォロー中
+        </a>
+
+        <a class="profile-tab" data-profile-mode="followers">
+            フォロワー
+        </a>
+
+        <a class="profile-tab"
+            data-profile-mode="saved"
+            data-owner-only hidden>
+            保存した記事
+        </a>
+
+        <a class="profile-tab"
+            data-profile-mode="liked"
+            data-owner-only hidden>
+            高評価した記事
+        </a>
+
+    </nav>
+
+    <section class="profile-content">
+
+        <div class="profile-content-heading">
+
+            <h2 class="profile-content-title">投稿記事</h2>
+
+            <span class="profile-private-label" hidden>
+                非公開
+            </span>
+
+            <select class="series-sort profile-sort"
+                aria-label="並び替え">
+
+                <option value="new">新しい順</option>
+                <option value="old">古い順</option>
+
+            </select>
+
+        </div>
+
+        <div class="profile-private-message" hidden>
+
+            <span class="profile-lock-icon"></span>
+
+            <h2>この情報は非公開です</h2>
+
+            <p>本人のみ閲覧することができます。</p>
+
+            <a class="detail-action profile-back-link"
+                data-profile-mode="articles">
+                投稿記事を見る
+            </a>
+
+        </div>
+
+        <p class="profile-empty" role="status" hidden></p>
+
+        <div class="profile-grid"></div>
+
+        <div class="profile-people"></div>
+
+    </section>
+
+    <!-- 記事カード -->
+
+    <template id="profile-article-template">
+
+        <div class="profile-article-item">
+
+            <a class="popular-card">
+
+                <img alt="記事のサムネイル">
+
+                <h3 class="popular-title"></h3>
+
+                <p class="popular-date"></p>
+
+            </a>
+
+            <details class="profile-card-menu"
+                data-owner-only hidden>
+
+                <summary aria-label="記事の操作">…</summary>
+
+                <div class="account-dropdown">
+
+                    <button type="button"
+                        class="profile-update-article" disabled>
+                        記事を更新
+                    </button>
+
+                    <button type="button"
+                        class="profile-delete-article" disabled>
+                        掲載を取り消す
+                    </button>
+
+                </div>
+
+            </details>
+
+        </div>
+
+    </template>
+
+    <!-- シリーズカード -->
+
+    <template id="profile-series-template">
+
+        <a class="archive-card series-card">
+
+            <div class="series-thumbnail">
+
+                <img alt="シリーズのサムネイル">
+
+                <p class="archive-desc"></p>
+
+            </div>
+
+            <div class="archive-info">
+
+                <h3 class="archive-title"></h3>
+
+                <p class="profile-series-info"></p>
+
+            </div>
+
+        </a>
+
+    </template>
+
+    <!-- フォロー・フォロワー -->
+
+    <template id="profile-person-template">
+
+        <a class="profile-person">
+
+            <span class="profile-person-avatar"></span>
+
+            <div class="profile-person-info">
+
+                <strong class="profile-person-name"></strong>
+
+                <p class="profile-person-count"></p>
+
+            </div>
+
+            <span class="profile-person-link">
+                プロフィール ›
+            </span>
+
+        </a>
+
+    </template>
+
+</main>
+
+
+<dialog class="site-modal profile-edit-modal">
+
+    <button type="button"
+        class="modal-close"
+        aria-label="閉じる"></button>
+
+    <h2>プロフィールを編集</h2>
+
+    <p class="modal-description">
+        公開プロフィールの情報を変更できます。
+    </p>
+
+    <form class="profile-edit-form">
+
+        <label for="profile-bio-input">
+            自己紹介
+        </label>
+
+        <textarea
+            id="profile-bio-input"
+            maxlength="200"
+            placeholder="自己紹介を入力してください"></textarea>
+
+        <p class="profile-bio-counter">0 / 200</p>
+
+        <button type="submit" class="modal-primary">
+            保存する
+        </button>
+
+    </form>
+
+</dialog>
+
+
+</body>
+
