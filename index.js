@@ -236,6 +236,18 @@ document.addEventListener("click", function(event) {
 
 async function getArticles() {
 
+    async function getArticles() {
+
+    if (document.body.dataset.page === "profile") {
+
+        await initProfilePage();
+
+        return;
+
+    }
+
+    // 以下は既存の処理
+
     if (document.body.dataset.page === "detail") {
 
         const params = new URLSearchParams(location.search);
