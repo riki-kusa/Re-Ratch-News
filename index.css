@@ -505,7 +505,7 @@ header {
 /* トップページの検索欄：フォーム全体を中央に配置 */
 .header-search {
     position: absolute;
-    top: 18px;
+    top: 10px;
     left: 50%;
     transform: translateX(-50%);
     width: clamp(180px, 24vw, 300px);
