@@ -2248,13 +2248,15 @@ body[data-page="detail"] .detail-profile-row {
 
 body[data-page="detail"]
 .detail-author-profile .detail-author-icon {
-    width: 48px;
-    height: 48px;
+    width: 60px;
+    height: 60px;
 }
 
 body[data-page="detail"]
 .detail-author-profile .detail-author-name {
-    font-size: 16px;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.5;
 }
 
 body[data-page="detail"] .detail-author-bio {
@@ -2265,19 +2267,22 @@ body[data-page="detail"] .detail-author-bio {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 
-    margin: 12px 0 0;
+    margin: 16px 0 0;
 }
 
-body[data-page="detail"] .detail-profile-more {
-    display: inline-block;
+.detail-profile-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.detail-profile-link-caption {
     color: #950101;
-    font-size: 13px;
-
-    padding: 8px 0;
-    margin-top: 4px;
+    font-size: 12px;
 }
 
-body[data-page="detail"] .detail-profile-more:hover {
+.detail-profile-link:hover .detail-profile-link-caption {
     text-decoration: underline;
 }
 
@@ -2345,8 +2350,9 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
 }
 
 .detail-comments .comment-list > .comment-item {
-    padding: 22px 0;
-    border-bottom: 1px solid #e5e5e5;
+    padding: 0;
+    border: none;
+    margin-bottom: 28px;
 }
 
 .detail-comments .comment-row {
@@ -2414,31 +2420,6 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
     overflow-wrap: anywhere;
 }
 
-.detail-comments .comment-replies:not(:empty) {
-    margin: 14px 0 0 18px;
-    padding-left: 18px;
-
-    border-left: 1px solid #dddddd;
-}
-
-.detail-comments .comment-replies > .comment-item {
-    padding: 12px 0;
-}
-
-/* 3段階目以降は横方向の移動を止める */
-
-.detail-comments
-.comment-replies .comment-replies
-.comment-replies:not(:empty) {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
-}
-
-.detail-comments .comment-replies .comment-avatar {
-    width: 30px;
-    height: 30px;
-}
 
 .detail-comments .comment-menu {
     position: relative;
@@ -2579,15 +2560,384 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
     border-color: #950101;
 }
 
+.detail-comments {
+    --avatar-size: 36px;
+    --reply-indent: 40px;
+    --reply-gap: 16px;
+    --thread-line: #d4d4d4;
+}
+
+.detail-comments .comment-row {
+    position: relative;
+    min-height: var(--avatar-size);
+}
+
+.detail-comments .comment-avatar {
+    position: relative;
+    z-index: 1;
+
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+}
+
+
+/* 親コメントのアイコンから下に伸びる線 */
+
+.detail-comments
+.comment-item:has(> .comment-replies > .comment-item)
+> .comment-row::before {
+
+    content: "";
+    position: absolute;
+
+    left: calc(var(--avatar-size) / 2);
+    top: calc(var(--avatar-size) / 2);
+    bottom: 0;
+
+    border-left: 1px solid var(--thread-line);
+    pointer-events: none;
+}
+
+
+/* 返信一覧の位置 */
+
+.detail-comments .comment-replies {
+    --branch-indent: var(--reply-indent);
+
+    list-style: none;
+    margin: 0 0 0 var(--branch-indent);
+    padding: 0;
+    border: none;
+}
+
+.detail-comments .comment-replies > .comment-item {
+    position: relative;
+    padding: var(--reply-gap) 0 0;
+}
+
+
+/* 後続の返信がある場合の縦線 */
+
+.detail-comments
+.comment-replies > .comment-item:not(:last-child)::before {
+
+    content: "";
+    position: absolute;
+
+    top: 0;
+    bottom: 0;
+
+    left: calc(
+        var(--avatar-size) / 2 - var(--branch-indent)
+    );
+
+    border-left: 1px solid var(--thread-line);
+    pointer-events: none;
+}
+
+
+/* 返信者のアイコンへ曲がる線 */
+
+.detail-comments
+.comment-replies > .comment-item::after {
+
+    content: "";
+    position: absolute;
+
+    top: 0;
+
+    left: calc(
+        var(--avatar-size) / 2 - var(--branch-indent)
+    );
+
+    width: var(--branch-indent);
+
+    height: calc(
+        var(--reply-gap) + var(--avatar-size) / 2
+    );
+
+    border-left: 1px solid var(--thread-line);
+    border-bottom: 1px solid var(--thread-line);
+
+    border-bottom-left-radius: 12px;
+
+    pointer-events: none;
+}
+
+
+/* 3段階目以降の横幅を確保 */
+
+.detail-comments
+.comment-replies .comment-replies .comment-replies {
+    --branch-indent: 0px;
+}
+
+.detail-comments
+.comment-replies .comment-replies .comment-replies
+> .comment-item::after {
+    border-bottom: none;
+    border-radius: 0;
+}
+.detail-comments {
+    --avatar-size: 36px;
+    --reply-indent: 40px;
+    --reply-gap: 16px;
+    --thread-line: #d4d4d4;
+}
+
+.detail-comments .comment-row {
+    position: relative;
+    min-height: var(--avatar-size);
+}
+
+.detail-comments .comment-avatar {
+    position: relative;
+    z-index: 1;
+
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+}
+
+
+/* 親コメントのアイコンから下に伸びる線 */
+
+.detail-comments
+.comment-item:has(> .comment-replies > .comment-item)
+> .comment-row::before {
+
+    content: "";
+    position: absolute;
+
+    left: calc(var(--avatar-size) / 2);
+    top: calc(var(--avatar-size) / 2);
+    bottom: 0;
+
+    border-left: 1px solid var(--thread-line);
+    pointer-events: none;
+}
+
+
+/* 返信一覧の位置 */
+
+.detail-comments .comment-replies {
+    --branch-indent: var(--reply-indent);
+
+    list-style: none;
+    margin: 0 0 0 var(--branch-indent);
+    padding: 0;
+    border: none;
+}
+
+.detail-comments .comment-replies > .comment-item {
+    position: relative;
+    padding: var(--reply-gap) 0 0;
+}
+
+
+/* 後続の返信がある場合の縦線 */
+
+.detail-comments
+.comment-replies > .comment-item:not(:last-child)::before {
+
+    content: "";
+    position: absolute;
+
+    top: 0;
+    bottom: 0;
+
+    left: calc(
+        var(--avatar-size) / 2 - var(--branch-indent)
+    );
+
+    border-left: 1px solid var(--thread-line);
+    pointer-events: none;
+}
+
+
+/* 返信者のアイコンへ曲がる線 */
+
+.detail-comments
+.comment-replies > .comment-item::after {
+
+    content: "";
+    position: absolute;
+
+    top: 0;
+
+    left: calc(
+        var(--avatar-size) / 2 - var(--branch-indent)
+    );
+
+    width: var(--branch-indent);
+
+    height: calc(
+        var(--reply-gap) + var(--avatar-size) / 2
+    );
+
+    border-left: 1px solid var(--thread-line);
+    border-bottom: 1px solid var(--thread-line);
+
+    border-bottom-left-radius: 12px;
+
+    pointer-events: none;
+}
+
+
+/* 3段階目以降の横幅を確保 */
+
+.detail-comments
+.comment-replies .comment-replies .comment-replies {
+    --branch-indent: 0px;
+}
+
+.detail-comments
+.comment-replies .comment-replies .comment-replies
+> .comment-item::after {
+    border-bottom: none;
+    border-radius: 0;
+}
+
+
+.detail-comments {
+    --avatar-size: 36px;
+    --reply-indent: 40px;
+    --reply-gap: 16px;
+    --thread-line: #d4d4d4;
+}
+
+.detail-comments .comment-row {
+    position: relative;
+    min-height: var(--avatar-size);
+}
+
+.detail-comments .comment-avatar {
+    position: relative;
+    z-index: 1;
+
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+}
+
+
+/* 親コメントのアイコンから下に伸びる線 */
+
+.detail-comments
+.comment-item:has(> .comment-replies > .comment-item)
+> .comment-row::before {
+
+    content: "";
+    position: absolute;
+
+    left: calc(var(--avatar-size) / 2);
+    top: calc(var(--avatar-size) / 2);
+    bottom: 0;
+
+    border-left: 1px solid var(--thread-line);
+    pointer-events: none;
+}
+
+
+/* 返信一覧の位置 */
+
+.detail-comments .comment-replies {
+    --branch-indent: var(--reply-indent);
+
+    list-style: none;
+    margin: 0 0 0 var(--branch-indent);
+    padding: 0;
+    border: none;
+}
+
+.detail-comments .comment-replies > .comment-item {
+    position: relative;
+    padding: var(--reply-gap) 0 0;
+}
+
+
+/* 後続の返信がある場合の縦線 */
+
+.detail-comments
+.comment-replies > .comment-item:not(:last-child)::before {
+
+    content: "";
+    position: absolute;
+
+    top: 0;
+    bottom: 0;
+
+    left: calc(
+        var(--avatar-size) / 2 - var(--branch-indent)
+    );
+
+    border-left: 1px solid var(--thread-line);
+    pointer-events: none;
+}
+
+
+/* 返信者のアイコンへ曲がる線 */
+
+.detail-comments
+.comment-replies > .comment-item::after {
+
+    content: "";
+    position: absolute;
+
+    top: 0;
+
+    left: calc(
+        var(--avatar-size) / 2 - var(--branch-indent)
+    );
+
+    width: var(--branch-indent);
+
+    height: calc(
+        var(--reply-gap) + var(--avatar-size) / 2
+    );
+
+    border-left: 1px solid var(--thread-line);
+    border-bottom: 1px solid var(--thread-line);
+
+    border-bottom-left-radius: 12px;
+
+    pointer-events: none;
+}
+
+
+/* 3段階目以降の横幅を確保 */
+
+.detail-comments
+.comment-replies .comment-replies .comment-replies {
+    --branch-indent: 0px;
+}
+
+.detail-comments
+.comment-replies .comment-replies .comment-replies
+> .comment-item::after {
+    border-bottom: none;
+    border-radius: 0;
+}
+
+
+/* スマートフォン */
+
 @media screen and (max-width: 768px) {
+
+    .detail-comments {
+        --avatar-size: 32px;
+        --reply-indent: 28px;
+        --reply-gap: 14px;
+    }
 
     .detail-comments .comment-row {
         gap: 8px;
     }
 
-    .detail-comments .comment-replies:not(:empty) {
-        margin-left: 8px;
-        padding-left: 12px;
+}
+
+@media screen and (max-width: 768px) {
+
+    .detail-comments .comment-row {
+        gap: 8px;
     }
 
 }
