@@ -372,6 +372,14 @@ copyButton.addEventListener("click", async function() {
 
         if (params.get("comment-ui") === "1") {
 
+            const authorBio =
+            document.querySelector(".detail-author-bio");
+
+            authorBio.textContent =
+            "表示例：Scratchでゲームや描画技術の研究をしています。";
+
+            authorBio.hidden = false;
+
     const sampleComments = [
         {
             author: "SampleScratcher",
