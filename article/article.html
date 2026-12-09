@@ -213,6 +213,90 @@
 
             </div>
 
+            
+<ol class="comment-list"></ol>
+
+<template id="comment-template">
+
+    <li class="comment-item">
+
+        <div class="comment-row">
+
+            <span class="comment-avatar"></span>
+
+            <div class="comment-content">
+
+                <div class="comment-header">
+
+                    <a class="comment-author"></a>
+
+                    <span class="comment-author-label" hidden>
+                        記事投稿者
+                    </span>
+
+                    <time class="comment-date"></time>
+
+                    <details class="comment-menu">
+
+                        <summary aria-label="コメントの操作">
+                            …
+                        </summary>
+
+                        <div class="comment-dropdown">
+
+                            <button type="button"
+                                class="comment-report" hidden disabled>
+                                報告する
+                            </button>
+
+                            <button type="button"
+                                class="comment-delete" hidden disabled>
+                                削除する
+                            </button>
+
+                        </div>
+
+                    </details>
+
+                </div>
+
+                <p class="comment-text"></p>
+
+                <details class="comment-reply">
+
+                    <summary>返信</summary>
+
+                    <div class="comment-reply-form">
+
+                        <textarea
+                            class="comment-reply-input"
+                            placeholder="返信を書く"
+                            aria-label="返信"></textarea>
+
+                        <div class="comment-actions">
+
+                            <button type="button"
+                                class="comment-submit" disabled>
+                                返信する
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </details>
+
+            </div>
+
+        </div>
+
+        <ol class="comment-replies"></ol>
+
+    </li>
+
+</template>
+
+
         </section>
 
         <section class="detail-related" hidden>
