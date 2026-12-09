@@ -221,6 +221,7 @@
             
 <ol class="comment-list"></ol>
 
+
 <template id="comment-template">
 
     <li class="comment-item">
@@ -241,6 +242,28 @@
 
                     <time class="comment-date"></time>
 
+                </div>
+
+                <p class="comment-text"></p>
+
+                <div class="comment-toolbar">
+
+                    <button type="button"
+                        class="comment-like"
+                        aria-label="コメントを高評価"
+                        aria-pressed="false"
+                        disabled>
+
+                        <span class="comment-like-count">0</span>
+
+                    </button>
+
+                    <button type="button"
+                        class="comment-reply"
+                        aria-expanded="false">
+                        返信
+                    </button>
+
                     <details class="comment-menu">
 
                         <summary aria-label="コメントの操作">
@@ -249,13 +272,17 @@
 
                         <div class="comment-dropdown">
 
+                            <p class="comment-menu-target"></p>
+
                             <button type="button"
-                                class="comment-report" hidden disabled>
+                                class="comment-report"
+                                hidden disabled>
                                 報告する
                             </button>
 
                             <button type="button"
-                                class="comment-delete" hidden disabled>
+                                class="comment-delete"
+                                hidden disabled>
                                 削除する
                             </button>
 
@@ -265,31 +292,23 @@
 
                 </div>
 
-                <p class="comment-text"></p>
+                <div class="comment-reply-form" hidden>
 
-                <details class="comment-reply">
+                    <textarea
+                        class="comment-reply-input"
+                        placeholder="返信を書く"
+                        aria-label="返信"></textarea>
 
-                    <summary>返信</summary>
+                    <div class="comment-actions">
 
-                    <div class="comment-reply-form">
-
-                        <textarea
-                            class="comment-reply-input"
-                            placeholder="返信を書く"
-                            aria-label="返信"></textarea>
-
-                        <div class="comment-actions">
-
-                            <button type="button"
-                                class="comment-submit" disabled>
-                                返信する
-                            </button>
-
-                        </div>
+                        <button type="button"
+                            class="comment-submit" disabled>
+                            返信する
+                        </button>
 
                     </div>
 
-                </details>
+                </div>
 
             </div>
 
