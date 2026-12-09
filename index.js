@@ -158,6 +158,47 @@ function renderComment(comment, container, template,
     item.querySelector(".comment-reply").hidden =
         !currentUser;
 
+    const replyButton =
+    item.querySelector(".comment-reply");
+
+const replyForm =
+    item.querySelector(".comment-reply-form");
+
+const replyInput =
+    item.querySelector(".comment-reply-input");
+
+replyInput.placeholder =
+    comment.author + " への返信";
+
+replyButton.addEventListener("click", function() {
+
+    replyForm.hidden = !replyForm.hidden;
+
+    replyButton.setAttribute(
+        "aria-expanded",
+        String(!replyForm.hidden)
+    );
+
+    if (!replyForm.hidden) {
+        replyInput.focus();
+    }
+
+});
+
+
+item.querySelector(".comment-menu-target")
+    .textContent = comment.author + " のコメント";
+
+item.querySelector(".comment-menu summary")
+    .setAttribute(
+        "aria-label",
+        comment.author + " のコメントの操作"
+    );
+
+
+item.querySelector(".comment-like-count")
+    .textContent = comment.likes ?? 0;
+
     container.append(item);
 
     const repliesContainer =
