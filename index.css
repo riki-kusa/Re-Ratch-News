@@ -2880,8 +2880,6 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
         var(--avatar-size) / 2 - var(--branch-indent)
     );
 
-    width: var(--branch-indent);
-
     height: calc(
         var(--reply-gap) + var(--avatar-size) / 2
     );
