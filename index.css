@@ -2115,6 +2115,204 @@ body[data-page="series"] .archive-desc {
 }
 
 
+/* 記事詳細ページのレイアウト */
+
+body[data-page="detail"] .article-detail {
+    max-width: 800px;
+    padding: 0;
+}
+
+body[data-page="detail"] .detail-breadcrumb {
+    max-width: 800px;
+    margin: 0 auto 30px;
+}
+
+
+/* 非表示要素 */
+
+body[data-page="detail"] .detail-series[hidden],
+body[data-page="detail"] .detail-author-bio[hidden],
+body[data-page="detail"] .detail-related[hidden] {
+    display: none;
+}
+
+
+/* 所属シリーズ */
+
+body[data-page="detail"] .detail-series:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+
+    margin: 0 0 24px;
+    padding: 10px 0 14px;
+
+    border: 0;
+    border-bottom: 1px solid #e5e5e5;
+    border-radius: 0;
+
+    background: transparent;
+    color: #777777;
+
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+body[data-page="detail"] .detail-series > span {
+    flex-shrink: 0;
+}
+
+body[data-page="detail"] .detail-series .detail-series-link {
+    min-width: 0;
+    color: #950101;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+
+/* サムネイル・埋め込み・原本リンク */
+
+body[data-page="detail"] .detail-media {
+    margin-bottom: 24px;
+}
+
+body[data-page="detail"] .detail-media .detail-image,
+body[data-page="detail"] .detail-media .detail-embed {
+    margin-bottom: 0;
+}
+
+body[data-page="detail"] .detail-source {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 12px;
+}
+
+body[data-page="detail"] .detail-source .detail-original {
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: right;
+}
+
+
+/* 記事下部の操作欄 */
+
+body[data-page="detail"] .detail-end-actions {
+    justify-content: flex-start;
+
+    margin: 0;
+    padding: 16px 0 20px;
+
+    border-top: 1px solid #e5e5e5;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+body[data-page="detail"] .detail-end-actions .detail-action {
+    min-width: 0;
+    min-height: 35px;
+    padding: 8px 13px;
+
+    font-size: 13px;
+    color: #444444;
+    border-color: #cccccc;
+}
+
+body[data-page="detail"]
+.detail-end-actions .detail-action:not(:disabled):hover {
+    color: #950101;
+    border-color: #950101;
+}
+
+
+/* 記事下部の投稿者プロフィール */
+
+body[data-page="detail"] .detail-author-profile {
+    margin-top: 28px;
+}
+
+body[data-page="detail"] .detail-profile-heading {
+    margin: 0 0 16px;
+
+    font-size: 13px;
+    font-weight: 500;
+    color: #777777;
+    letter-spacing: 0.04em;
+}
+
+body[data-page="detail"] .detail-profile-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+body[data-page="detail"]
+.detail-author-profile .detail-author-icon {
+    width: 48px;
+    height: 48px;
+}
+
+body[data-page="detail"]
+.detail-author-profile .detail-author-name {
+    font-size: 16px;
+}
+
+body[data-page="detail"] .detail-author-bio {
+    color: #444444;
+    font-size: 14px;
+    line-height: 1.9;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    margin: 12px 0 0;
+}
+
+body[data-page="detail"] .detail-profile-more {
+    display: inline-block;
+    color: #950101;
+    font-size: 13px;
+
+    padding: 8px 0;
+    margin-top: 4px;
+}
+
+body[data-page="detail"] .detail-profile-more:hover {
+    text-decoration: underline;
+}
+
+
+/* スマートフォン対応 */
+
+@media screen and (max-width: 768px) {
+
+    body[data-page="detail"] .detail-author-area {
+        flex-wrap: wrap;
+    }
+
+    body[data-page="detail"] .detail-actions {
+        gap: 8px;
+    }
+
+    body[data-page="detail"] .detail-action,
+    body[data-page="detail"] .detail-end-actions .detail-action {
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+
+    body[data-page="detail"] .detail-report {
+        margin-left: 0;
+    }
+
+    body[data-page="detail"] .detail-related-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+}
+
+
+
 
 
 
