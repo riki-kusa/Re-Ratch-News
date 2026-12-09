@@ -2289,32 +2289,7 @@ body[data-page="detail"] .detail-author-bio {
 
 /* スマートフォン対応 */
 
-@media screen and (max-width: 768px) {
 
-    body[data-page="detail"] .detail-author-area {
-        flex-wrap: wrap;
-    }
-
-    body[data-page="detail"] .detail-actions {
-        gap: 8px;
-    }
-
-    body[data-page="detail"] .detail-action,
-    body[data-page="detail"] .detail-end-actions .detail-action {
-        font-size: 12px;
-        padding: 8px 10px;
-    }
-
-    body[data-page="detail"] .detail-report {
-        margin-left: 0;
-    }
-
-    body[data-page="detail"] .detail-related-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-    }
-
-}
 body[data-page="detail"] .detail-owner-actions {
     display: flex;
     align-items: center;
@@ -2924,6 +2899,100 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
 }
 
 
+/* コメントごとの操作欄 */
+
+.detail-comments .comment-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 4px;
+}
+
+.detail-comments .comment-toolbar > button,
+.detail-comments .comment-toolbar
+.comment-menu > summary {
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    min-height: 30px;
+    padding: 5px 8px;
+
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+
+    font-size: 12px;
+    color: #666666;
+    cursor: pointer;
+}
+
+.detail-comments .comment-toolbar > button[hidden],
+.detail-comments .comment-reply-form[hidden],
+.detail-comments .comment-menu[hidden] {
+    display: none;
+}
+
+.detail-comments .comment-toolbar > button:not(:disabled):hover,
+.detail-comments .comment-toolbar
+.comment-menu > summary:hover {
+    background: #f2f2f2;
+}
+
+
+/* 高評価 */
+
+.detail-comments .comment-like::before {
+    content: "";
+
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+
+    background-color: currentColor;
+
+    mask: url("./Lucide-icon/thumbs-up.svg")
+        center / contain no-repeat;
+}
+
+.detail-comments .comment-like[aria-pressed="true"] {
+    color: #950101;
+}
+
+.detail-comments .comment-like:disabled {
+    cursor: not-allowed;
+}
+
+
+/* 三点メニュー */
+
+.detail-comments .comment-toolbar .comment-menu {
+    margin-left: 0;
+}
+
+.detail-comments .comment-toolbar
+.comment-menu > summary {
+    width: 30px;
+    padding: 0;
+    font-size: 22px;
+}
+
+.detail-comments .comment-menu-target {
+    padding: 8px 10px;
+
+    border-bottom: 1px solid #e5e5e5;
+
+    color: #888888;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+
+
 
 
 
@@ -2961,6 +3030,34 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
 .popular,
 .archive {
     transition: opacity 0.2s ease;
+}
+
+
+@media screen and (max-width: 768px) {
+
+    body[data-page="detail"] .detail-author-area {
+        flex-wrap: wrap;
+    }
+
+    body[data-page="detail"] .detail-actions {
+        gap: 8px;
+    }
+
+    body[data-page="detail"] .detail-action,
+    body[data-page="detail"] .detail-end-actions .detail-action {
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+
+    body[data-page="detail"] .detail-report {
+        margin-left: 0;
+    }
+
+    body[data-page="detail"] .detail-related-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
 }
 
 /* スマートフォン */
