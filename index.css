@@ -2650,7 +2650,7 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
         var(--avatar-size) / 2 - var(--branch-indent)
     );
 
-    width: var(--branch-indent);
+
 
     height: calc(
         var(--reply-gap) + var(--avatar-size) / 2
@@ -2662,14 +2662,6 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
     border-bottom-left-radius: 12px;
 
     pointer-events: none;
-}
-
-
-/* 3段階目以降の横幅を確保 */
-
-.detail-comments
-.comment-replies .comment-replies .comment-replies {
-    --branch-indent: 0px;
 }
 
 .detail-comments
