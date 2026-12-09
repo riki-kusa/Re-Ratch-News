@@ -2907,30 +2907,33 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
     border-radius: 0;
 }
 
-
-/* スマートフォン */
-
-@media screen and (max-width: 768px) {
-
-    .detail-comments {
-        --avatar-size: 32px;
-        --reply-indent: 28px;
-        --reply-gap: 14px;
-    }
-
-    .detail-comments .comment-row {
-        gap: 8px;
-    }
-
+.detail-comments {
+    --branch-gap: 7px;
 }
 
-@media screen and (max-width: 768px) {
-
-    .detail-comments .comment-row {
-        gap: 8px;
-    }
-
+.detail-comments
+.comment-replies > .comment-item::after {
+    width: max(
+        0px,
+        calc(
+            var(--branch-indent)
+            - var(--avatar-size) / 2
+            - var(--branch-gap)
+        )
+    );
 }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2960,6 +2963,29 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
     transition: opacity 0.2s ease;
 }
 
+/* スマートフォン */
+
+@media screen and (max-width: 768px) {
+
+    .detail-comments {
+        --avatar-size: 32px;
+        --reply-indent: 28px;
+        --reply-gap: 14px;
+    }
+
+    .detail-comments .comment-row {
+        gap: 8px;
+    }
+
+}
+
+@media screen and (max-width: 768px) {
+
+    .detail-comments .comment-row {
+        gap: 8px;
+    }
+
+}
 
 @media screen and (max-width: 768px) {
 
