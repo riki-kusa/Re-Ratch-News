@@ -202,12 +202,78 @@ const sharedDate = new Date(foundArticle.sharedAt)
 
 metaElement.textContent = sharedDate + " 公開";
 
-document.querySelector(".detail-author-name")
-    .textContent = foundArticle.author;
 
-document.querySelector(".detail-author").href =
+const authorProfileURL =
     "https://scratch.mit.edu/users/" +
     encodeURIComponent(foundArticle.author) + "/";
+
+document.querySelectorAll(".detail-author-name")
+    .forEach(function(name) {
+
+        name.textContent = foundArticle.author;
+
+    });
+
+document.querySelectorAll(".detail-author, .detail-profile-more")
+    .forEach(function(link) {
+
+        link.href = authorProfileURL;
+
+    });
+
+const relatedSection =
+    document.querySelector(".detail-related");
+
+const relatedGrid =
+    relatedSection.querySelector(".detail-related-grid");
+
+const relatedTemplate =
+    relatedGrid.querySelector(".detail-related-card");
+
+const relatedArticles = seriesName
+    ? articles.filter(function(article) {
+
+        return String(article.id) !== String(foundArticle.id) &&
+            getSeriesName(article.credits || "") === seriesName;
+
+    }).sort(function(a, b) {
+
+        return new Date(b.sharedAt) - new Date(a.sharedAt);
+
+    }).slice(0, 3)
+    : [];
+
+
+relatedGrid.replaceChildren();
+
+relatedArticles.forEach(function(article) {
+
+    const card = relatedTemplate.cloneNode(true);
+
+    card.href =
+        "../article/article.html?id=" +
+        encodeURIComponent(article.id);
+
+    setArticleImage(
+        card.querySelector("img"),
+        article.image,
+        "../kari.png"
+    );
+
+    card.querySelector("h3").textContent = article.title;
+
+    card.querySelector("p").textContent =
+        new Date(article.sharedAt).toLocaleDateString("ja-JP", {
+            timeZone: "Asia/Tokyo"
+        });
+
+    relatedGrid.append(card);
+
+});
+
+relatedSection.hidden = relatedArticles.length === 0;
+
+
 
         const copyButton = document.querySelector(".detail-copy");
 
