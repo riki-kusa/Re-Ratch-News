@@ -2992,6 +2992,554 @@ body[data-page="detail"] .detail-delete:not(:disabled):hover {
 }
 
 
+/* プロフィールページ */
+
+body[data-page="profile"] .profile-main {
+    max-width: 1000px;
+}
+
+.profile-main [hidden] {
+    display: none !important;
+}
+
+.profile-breadcrumb {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 32px;
+
+    color: #999999;
+    font-size: 12px;
+}
+
+.profile-breadcrumb a {
+    color: #777777;
+}
+
+.profile-breadcrumb a:hover {
+    color: #950101;
+}
+
+.profile-overview {
+    padding: 12px 0 32px;
+}
+
+.profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.profile-avatar,
+.profile-person-avatar {
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #eeeeee;
+}
+
+.profile-avatar {
+    width: 100px;
+    height: 100px;
+}
+
+.profile-avatar::before,
+.profile-person-avatar::before {
+    content: "";
+    width: 55%;
+    height: 55%;
+
+    background-color: #999999;
+
+    mask: url("./Lucide-icon/user-round.svg")
+        center / contain no-repeat;
+}
+
+.profile-user-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-username {
+    color: #222222;
+    font-size: 32px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.profile-joined {
+    margin-top: 4px;
+    color: #888888;
+    font-size: 13px;
+}
+
+.profile-scratch-link {
+    display: inline-block;
+    margin-top: 6px;
+
+    color: #950101;
+    font-size: 13px;
+}
+
+.profile-scratch-link:hover {
+    text-decoration: underline;
+}
+
+.profile-bio {
+    margin-top: 24px;
+
+    color: #444444;
+    font-size: 15px;
+    line-height: 1.9;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+
+/* 記事数・フォロー数 */
+
+.profile-stats {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+
+    margin-top: 22px;
+}
+
+.profile-stats a {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+
+    color: #777777;
+    font-size: 13px;
+}
+
+.profile-stats strong {
+    color: #333333;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.profile-stats a:hover,
+.profile-stats a:hover strong {
+    color: #950101;
+}
+
+
+/* 編集・フォローボタン */
+
+.profile-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-top: 24px;
+}
+
+.profile-edit-button {
+    --icon: url("./Lucide-icon/square-pen.svg");
+}
+
+.profile-follow-button {
+    background-color: #950101;
+    color: #ffffff;
+    border-color: #950101;
+}
+
+.profile-follow-button:not(:disabled):hover {
+    background-color: #780101;
+    color: #ffffff;
+}
+
+.profile-follow-button[aria-pressed="true"] {
+    background: #ffffff;
+    color: #950101;
+
+    --icon: url("./Lucide-icon/circle-check.svg");
+}
+
+
+/* プロフィールタブ */
+
+.profile-tabs {
+    display: flex;
+    align-items: center;
+
+    gap: 24px;
+    overflow-x: auto;
+
+    border-bottom: 1px solid #dddddd;
+}
+
+.profile-tab {
+    display: block;
+    flex-shrink: 0;
+
+    padding: 12px 4px;
+
+    color: #666666;
+    font-size: 14px;
+
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+}
+
+.profile-tab:hover {
+    color: #950101;
+}
+
+.profile-tab.is-active {
+    color: #950101;
+    font-weight: 600;
+    border-bottom-color: #950101;
+}
+
+
+/* 表示中のコンテンツ */
+
+.profile-content {
+    margin-top: 30px;
+}
+
+.profile-content-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    margin-bottom: 24px;
+}
+
+.profile-content-title {
+    font-size: 21px;
+    font-weight: 600;
+}
+
+.profile-private-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    margin-left: auto;
+    color: #888888;
+    font-size: 12px;
+}
+
+.profile-private-label::before {
+    content: "";
+
+    width: 14px;
+    height: 14px;
+
+    background-color: currentColor;
+
+    mask: url("./Lucide-icon/lock-keyhole.svg")
+        center / contain no-repeat;
+}
+
+
+/* 既存カードを利用したグリッド */
+
+.profile-grid {
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 30px 24px;
+}
+
+.profile-grid:empty {
+    display: none;
+}
+
+.profile-grid.series-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 18px;
+}
+
+.profile-article-item {
+    position: relative;
+    min-width: 0;
+}
+
+.profile-grid .popular-title {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.profile-series-info {
+    margin-top: 6px;
+
+    color: #888888;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+/* 本人の記事管理メニュー */
+
+.profile-card-menu {
+    position: relative;
+    width: fit-content;
+    margin: 8px 0 0 auto;
+}
+
+.profile-card-menu > summary {
+    display: grid;
+    place-items: center;
+
+    width: 32px;
+    height: 30px;
+
+    list-style: none;
+    border-radius: 4px;
+
+    color: #777777;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.profile-card-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.profile-card-menu > summary:hover {
+    background: #f2f2f2;
+}
+
+.profile-update-article {
+    --icon: url("./Lucide-icon/square-pen.svg");
+}
+
+.profile-card-menu .profile-delete-article {
+    color: #950101;
+}
+
+.profile-delete-article::before {
+    display: none;
+}
+
+.profile-card-menu button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* フォローとフォロワー一覧 */
+
+.profile-person {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 18px 0;
+
+    border-bottom: 1px solid #e5e5e5;
+    color: #333333;
+}
+
+.profile-person-avatar {
+    width: 48px;
+    height: 48px;
+}
+
+.profile-person-info {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.profile-person-name {
+    font-size: 16px;
+}
+
+.profile-person-count {
+    margin-top: 5px;
+
+    color: #888888;
+    font-size: 12px;
+}
+
+.profile-person-link {
+    color: #950101;
+    font-size: 12px;
+}
+
+.profile-person:hover .profile-person-name {
+    color: #950101;
+}
+
+
+/* 非公開ページ */
+
+.profile-private-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+
+    padding: 64px 16px;
+
+    text-align: center;
+}
+
+.profile-lock-icon {
+    width: 42px;
+    height: 42px;
+
+    background-color: #999999;
+
+    mask: url("./Lucide-icon/lock-keyhole.svg")
+        center / contain no-repeat;
+}
+
+.profile-private-message h2 {
+    font-size: 20px;
+}
+
+.profile-private-message p {
+    color: #888888;
+    font-size: 14px;
+}
+
+.profile-back-link {
+    margin-top: 8px;
+}
+
+.profile-back-link::before {
+    display: none;
+}
+
+.profile-empty {
+    padding: 50px 10px;
+
+    color: #999999;
+    font-size: 14px;
+    text-align: center;
+}
+
+
+/* プロフィール編集モーダル */
+
+.profile-edit-modal textarea {
+    display: block;
+    width: 100%;
+    min-height: 150px;
+
+    padding: 12px;
+
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+
+    font-size: 15px;
+    line-height: 1.8;
+
+    resize: vertical;
+}
+
+.profile-edit-modal textarea:focus {
+    outline: none;
+    border-color: #950101;
+}
+
+.profile-bio-counter {
+    margin-top: 8px;
+
+    color: #888888;
+    font-size: 12px;
+    text-align: right;
+}
+
+
+/* スマートフォン */
+
+@media screen and (max-width: 768px) {
+
+    body[data-page="profile"] .profile-main {
+        padding-top: 28px;
+    }
+
+    .profile-avatar {
+        width: 72px;
+        height: 72px;
+    }
+
+    .profile-identity {
+        gap: 14px;
+    }
+
+    .profile-username {
+        font-size: 24px;
+    }
+
+    .profile-stats {
+        gap: 12px 20px;
+    }
+
+    .profile-stats strong {
+        font-size: 18px;
+    }
+
+    .profile-tabs {
+        gap: 18px;
+    }
+
+    .profile-tab {
+        font-size: 13px;
+    }
+
+    .profile-grid,
+    .profile-grid.series-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px 15px;
+    }
+
+    .profile-grid .popular-title,
+    .profile-grid .archive-title {
+        font-size: 14px;
+    }
+
+    .profile-series-info {
+        font-size: 11px;
+    }
+
+    .profile-person-link {
+        font-size: 11px;
+    }
+
+}
+
+/* 既存ヘッダーのタブレット用補正 */
+
+@media (min-width: 769px) and (max-width: 950px) {
+
+    body[data-page="profile"] .header-icon img {
+        margin-top: 32px;
+    }
+
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+
+    body[data-page="profile"]
+    header:has(.login.is-logged-in) {
+        padding-top: 36px;
+    }
+
+    body[data-page="profile"]
+    header:has(.login.is-logged-in) .header-search {
+        left: var(--page-gutter);
+        transform: none;
+    }
+
+}
+
+
+
 
 
 
