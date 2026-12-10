@@ -3247,9 +3247,9 @@ body[data-page="profile"] .profile-main {
 .profile-grid {
     display: grid;
 
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 
-    gap: 30px 24px;
+    gap: 28px 22px;
 }
 
 .profile-grid:empty {
@@ -3257,7 +3257,7 @@ body[data-page="profile"] .profile-main {
 }
 
 .profile-grid.series-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-top: 18px;
 }
 
