@@ -213,7 +213,7 @@
 
         <div class="profile-content-heading">
 
-            <h2 class="profile-content-title">投稿記事</h2>
+            <h2 class="profile-content-title"></h2>
 
             <span class="profile-private-label" hidden>
                 非公開
@@ -254,13 +254,21 @@
 
     <!-- 記事カード -->
 
-    <template id="profile-article-template">
 
-        <div class="profile-article-item">
+<template id="profile-article-template">
 
-            <a class="popular-card">
+    <div class="profile-article-item">
 
-                <img alt="記事のサムネイル">
+        <a class="popular-card profile-thumbnail-link"
+            tabindex="-1" aria-hidden="true">
+
+            <img alt="記事のサムネイル">
+
+        </a>
+
+        <div class="profile-article-meta">
+
+            <a class="popular-card profile-article-link">
 
                 <h3 class="popular-title"></h3>
 
@@ -291,7 +299,10 @@
 
         </div>
 
-    </template>
+    </div>
+
+</template>
+
 
     <!-- シリーズカード -->
 
