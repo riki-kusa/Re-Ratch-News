@@ -3455,6 +3455,129 @@ body[data-page="profile"] .profile-main {
 }
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.topic,
+.latest,
+.popular,
+.archive {
+    transition: opacity 0.2s ease;
+}
+
+@media screen and (min-width: 769px) {
+    .series-overview {
+        --series-fade-height: clamp(140px, 28vh, 260px);
+
+        min-height: calc(100vh - 25px);
+        padding-bottom: var(--series-fade-height);
+    }
+}
+
+@media screen and (min-width: 769px) {
+    .series-overview::after {
+        background:
+            linear-gradient(
+                to bottom,
+                transparent calc(100% - var(--series-fade-height)),
+                #ffffff 100%
+            ),
+            linear-gradient(
+                160deg,
+                rgba(0, 0, 0, 0.05) 0%,
+                rgba(0, 0, 0, 0.15) 35%,
+                rgba(0, 0, 0, 0.55) 65%,
+                rgba(0, 0, 0, 0.60) 100%
+            );
+    }
+}
+
 /* スマートフォン */
 
 @media screen and (max-width: 768px) {
@@ -3530,48 +3653,6 @@ body[data-page="profile"] .profile-main {
         transform: none;
     }
 
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-.topic,
-.latest,
-.popular,
-.archive {
-    transition: opacity 0.2s ease;
 }
 
 @media screen and (max-width: 640px) {
