@@ -302,8 +302,6 @@ document.addEventListener("click", function(event) {
 
 async function getArticles() {
 
-    async function getArticles() {
-
     if (document.body.dataset.page === "tutorial") {
         return;
     }
