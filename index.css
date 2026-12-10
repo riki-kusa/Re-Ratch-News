@@ -3492,12 +3492,6 @@ body[data-page="profile"] .profile-main {
         font-size: 13px;
     }
 
-    .profile-grid,
-    .profile-grid.series-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 24px 15px;
-    }
-
     .profile-grid .popular-title,
     .profile-grid .archive-title {
         font-size: 14px;
@@ -3578,6 +3572,17 @@ body[data-page="profile"] .profile-main {
 .popular,
 .archive {
     transition: opacity 0.2s ease;
+}
+
+@media screen and (max-width: 640px) {
+
+    .profile-grid,
+    .profile-grid.series-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 24px 15px;
+    }
+
 }
 
 
