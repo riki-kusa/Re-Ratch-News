@@ -656,7 +656,8 @@ sortSeries();
 
 const fuse = new Fuse(articles, options);       
 
-const searchElement = document.querySelector(".search");
+const searchForm = document.querySelector(".header-search");
+const searchElement = searchForm.querySelector(".search");
 
         let searchTimer;
 
@@ -710,23 +711,27 @@ function showSearchResults(searchDate) {
 
 }
 
-searchElement.addEventListener("keydown", function(event) {
+searchForm.addEventListener("submit", function(event) {
 
-    if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
 
-        searchElement.blur(); 
+    searchElement.blur();
 
-        const searchDate = searchElement.value.trim().toLowerCase();
+    const searchDate =
+        searchElement.value.trim().toLowerCase();
 
-        if (searchDate === "") {
-            return;
-        }
-
-        history.pushState(null, "", "?search=" + encodeURIComponent(searchDate));
-
-        selectArchiveMode();
-        
+    if (searchDate === "") {
+        return;
     }
+
+    history.pushState(
+        null,
+        "",
+        "?search=" + encodeURIComponent(searchDate)
+    );
+
+    selectArchiveMode();
+
 });
      
         
