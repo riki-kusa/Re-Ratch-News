@@ -3135,9 +3135,10 @@ body[data-page="profile"] .profile-main {
 .profile-actions {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 10px;
 
-    margin-top: 24px;
+    margin: 0;
 }
 
 .profile-edit-button {
@@ -3215,8 +3216,9 @@ body[data-page="profile"] .profile-main {
 }
 
 .profile-content-title {
-    font-size: 21px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: normal;
+    color: #888888;
 }
 
 .profile-private-label {
@@ -4045,5 +4047,197 @@ header:has(.login) {
 
 .detail-related-card:hover h3 {
     color: #950101;
+}
+
+
+/* スマートフォン用ヘッダー操作ボタン */
+
+@media screen and (max-width: 768px) {
+
+    header .login {
+        top: 10px;
+        gap: 4px;
+    }
+
+    /* ログイン・記事投稿 */
+
+    .login .login-button,
+    .login .post-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+
+        padding: 0;
+        gap: 0;
+
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+
+        color: #950101;
+        font-size: 0;
+    }
+
+    .login .login-button::before,
+    .login .post-button::before {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+    }
+
+    .login .login-button:hover,
+    .login .post-button:hover {
+        background: #f5f5f5;
+        color: #950101;
+    }
+
+
+    /* 通知 */
+
+    .login .notification-menu {
+        padding-left: 0;
+        border-left: none;
+    }
+
+    .login .notification-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .login .notification-button::before {
+        width: 22px;
+        height: 22px;
+    }
+
+
+    /* アカウント */
+
+    .login .account-button {
+        justify-content: center;
+
+        width: 44px;
+        height: 44px;
+
+        padding: 0;
+        gap: 0;
+
+        border-radius: 50%;
+    }
+
+    .login .account-name,
+    .login .account-button::after {
+        display: none;
+    }
+
+
+    /* 非表示状態の維持 */
+
+    .login > [hidden] {
+        display: none;
+    }
+
+    .login:not(.is-logged-in) .post-button {
+        display: none;
+    }
+
+}
+.profile-overview {
+    padding: 8px 0 24px;
+}
+
+.profile-bio {
+    margin-top: 20px;
+}
+
+@media screen and (max-width: 640px) {
+
+    .profile-identity {
+        flex-wrap: wrap;
+    }
+
+    .profile-user-info {
+        flex: 1 1 140px;
+    }
+
+    .profile-actions {
+        margin-left: auto;
+    }
+
+}
+
+/* プロフィールの記事情報 */
+
+.profile-article-meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+
+    margin-top: 10px;
+}
+
+.profile-article-link {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-article-meta .popular-title {
+    margin-top: 0;
+}
+
+.profile-article-meta .popular-date {
+    margin-top: 6px;
+}
+
+
+/* 記事管理ボタン */
+
+.profile-article-meta .profile-card-menu {
+    position: static;
+    flex-shrink: 0;
+
+    margin: 0;
+}
+
+.profile-article-meta .profile-card-menu > summary {
+    width: 30px;
+    height: 30px;
+    line-height: 1;
+}
+
+.profile-article-meta .account-dropdown {
+    top: auto;
+    right: 0;
+
+    width: 200px;
+    margin-top: 5px;
+
+    z-index: 20;
+}
+
+
+/* 左端のカードではメニューを左寄せにする */
+
+@media screen and (min-width: 641px) {
+
+    .profile-article-item:nth-child(3n + 1)
+    .account-dropdown {
+        left: 0;
+        right: auto;
+    }
+
+}
+
+@media screen and (max-width: 640px) {
+
+    .profile-article-item:nth-child(2n + 1)
+    .account-dropdown {
+        left: 0;
+        right: auto;
+    }
+
 }
 
