@@ -1030,6 +1030,11 @@ function setupModal(buttonSelector, modalSelector) {
         closeModal();
     });
 
+
+    if (document.body.dataset.page === "tutorial") {
+    return;
+    }
+
 }
 
 setupModal(".login-button", ".login-modal");
