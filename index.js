@@ -130,8 +130,9 @@ function renderComment(comment, container, template,
         comment.author;
 
     item.querySelector(".comment-author").href =
-        "https://scratch.mit.edu/users/" +
-        encodeURIComponent(comment.author) + "/";
+    "/Re-Ratch-News/profile/profile.html?user=" +
+    encodeURIComponent(comment.author) +
+    "&mode=articles";
 
     item.querySelector(".comment-text").textContent =
         comment.text;
@@ -236,8 +237,6 @@ document.addEventListener("click", function(event) {
 
 async function getArticles() {
 
-    async function getArticles() {
-
     if (document.body.dataset.page === "profile") {
 
         await initProfilePage();
@@ -245,8 +244,6 @@ async function getArticles() {
         return;
 
     }
-
-    // 以下は既存の処理
 
     if (document.body.dataset.page === "detail") {
 
@@ -329,8 +326,9 @@ metaElement.textContent = sharedDate + " 公開";
 
 
 const authorProfileURL =
-    "https://scratch.mit.edu/users/" +
-    encodeURIComponent(foundArticle.author) + "/";
+    "/Re-Ratch-News/profile/profile.html?user=" +
+    encodeURIComponent(foundArticle.author) +
+    "&mode=articles";
 
 document.querySelectorAll(".detail-author-name")
     .forEach(function(name) {
