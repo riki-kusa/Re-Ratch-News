@@ -482,5 +482,40 @@
 </dialog>
 
 
+<dialog class="site-modal profile-edit-modal">
+
+    <button type="button"
+        class="modal-close"
+        aria-label="閉じる"></button>
+
+    <h2>プロフィールを編集</h2>
+
+    <p class="modal-description">
+        公開プロフィールの情報を変更できます。
+    </p>
+
+    <form class="profile-edit-form">
+
+        <label for="profile-bio-input">
+            自己紹介
+        </label>
+
+        <textarea
+            id="profile-bio-input"
+            maxlength="200"
+            placeholder="自己紹介を入力してください"></textarea>
+
+        <p class="profile-bio-counter">0 / 200</p>
+
+        <button type="submit" class="modal-primary">
+            保存する
+        </button>
+
+    </form>
+
+</dialog>
+
+
+
 </body>
 
