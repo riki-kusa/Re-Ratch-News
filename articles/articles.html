@@ -12,14 +12,14 @@
 </head>
 <body data-page="archive">
     
-    <header>
+     <header>
         <div class="header-icon">
-            <a href="/Re-Ratch-News/"><img src="../Re_Ratch-News.png" alt="Re:Ratch News"></a>
+          <a href="/Re-Ratch-News/"><img src="../Re_Ratch-News.png" alt="Re:Ratch News"></a>
         </div>
     
         <nav class="menu">
             <ul class="main-menu">
-                <li><a href="articles.html">記事一覧</a></li>
+                <li><a href="../articles/articles.html">記事一覧</a></li>
             </ul>
     
             <ul class="main-menu">
@@ -31,16 +31,28 @@
             </ul>
         </nav>
 
-    <div class="login">
+        <form class="header-search"
+        action="../articles/articles.html"
+        method="get">
 
-        <button type="button" class="post-button" hidden>
-            記事を投稿
-        </button>
+           <input class="search"
+           type="text"
+           name="search"
+           placeholder="検索"
+           aria-label="記事を検索"
+           enterkeyhint="search"
+           required>
 
-        <details class="notification-menu" hidden>
+        </form>
+
+        <div class="login">
+
+            <button type="button" class="post-button" hidden>記事を投稿</button>
+
+            <details class="notification-menu" hidden>
 
             <summary class="notification-button"
-                     aria-label="通知">
+                 aria-label="通知">
             </summary>
 
             <div class="notification-dropdown">
@@ -48,9 +60,9 @@
                 <p>新しい通知はありません</p>
             </div>
 
-        </details>
+            </details>
 
-        <details class="account-menu" hidden>
+            <details class="account-menu" hidden>
 
             <summary class="account-button">
                 <span class="login-icon">R</span>
@@ -59,39 +71,28 @@
 
             <div class="account-dropdown">
 
-                <button type="button" class="profile-link">
-                    プロフィール
-                </button>
+                <button type="button" class="profile-link">プロフィール</button>
 
-                <button type="button" class="my-articles-link">
-                    自分の記事
-                </button>
+                <button type="button" class="my-articles-link">自分の記事</button>
 
-                <button type="button" class="saved-articles-link">
-                    保存した記事
-                </button>
+                <button type="button" class="saved-articles-link">保存した記事</button>
 
-                <button type="button" class="settings-link">
-                    アカウント設定
-                </button>
+                <button type="button" class="settings-link">アカウント設定</button>
 
                 <hr>
 
-                <button type="button" class="logout-button">
-                    ログアウト
-                </button>
+                <button type="button" class="logout-button">ログアウト</button>
 
             </div>
 
         </details>
 
-        <button type="button" class="login-button">
-            ログイン
-        </button>
+        <button type="button" class="login-button">ログイン</button>
 
     </div>
 
-</header>
+        
+    </header>
     
     
     <main>
@@ -99,8 +100,6 @@
                     <div class="section-heading">
                         <h1>記事一覧</h1>
                         <span>ARCHIVE</span>
-
-                        <input class="search" type="text" name="search" placeholder="検索" enterkeyhint="search">
 
                         <div class="archive-tabs">
                             <button type="button" class="archive-tab is-active" data-mode="latest" aria-pressed="true">
