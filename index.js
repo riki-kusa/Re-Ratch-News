@@ -1,4 +1,48 @@
 
+async function loadSharedHeader() {
+
+    const placeholder =
+        document.querySelector("#site-header");
+
+    if (!placeholder) {
+        throw new Error("ヘッダーの設置場所がありません");
+    }
+
+    const response = await fetch(
+        "/Re-Ratch-News/header.html"
+    );
+
+    if (!response.ok) {
+        throw new Error("共通ヘッダーの取得に失敗しました");
+    }
+
+    const html = await response.text();
+
+    const template =
+        document.createElement("template");
+
+    template.innerHTML = html;
+
+    const header =
+        template.content.querySelector("header");
+
+    const loginModal =
+        template.content.querySelector(".login-modal");
+
+    const postModal =
+        template.content.querySelector(".post-modal");
+
+    if (!header || !loginModal || !postModal) {
+        throw new Error("共通HTMLの構造が正しくありません");
+    }
+
+    placeholder.replaceWith(header);
+
+    document.body.append(loginModal, postModal);
+
+}
+
+
 
 function setArticleImage(img, url, fallback) {
 
@@ -236,6 +280,20 @@ document.addEventListener("click", function(event) {
 
 
 async function getArticles() {
+
+    async function getArticles() {
+
+    if (document.body.dataset.page === "tutorial") {
+        return;
+    }
+
+    if (document.body.dataset.page === "profile") {
+
+        await initProfilePage();
+
+        return;
+
+    }
 
     if (document.body.dataset.page === "profile") {
 
@@ -951,22 +1009,6 @@ function updateLatestScroll() {
     setupCarousel(seriesGrid);
 
 }
-const headerMenus = document.querySelectorAll(
-    ".account-menu, .notification-menu"
-);
-
-document.addEventListener("click", function(event) {
-
-    headerMenus.forEach(function(menu) {
-
-        if (!menu.contains(event.target)) {
-            menu.open = false;
-        }
-
-    });
-
-
-});
 
 
 function setupModal(buttonSelector, modalSelector) {
@@ -1030,30 +1072,59 @@ function setupModal(buttonSelector, modalSelector) {
         closeModal();
     });
 
-
-    if (document.body.dataset.page === "tutorial") {
-    return;
-    }
-
 }
 
-setupModal(".login-button", ".login-modal");
-setupModal(".post-button", ".post-modal");
+
+function initSharedHeader() {
+
+    /* アカウント・通知メニュー */
+
+    const headerMenus = document.querySelectorAll(
+        ".account-menu, .notification-menu"
+    );
+
+    document.addEventListener("click", function(event) {
+
+        headerMenus.forEach(function(menu) {
+
+            if (!menu.contains(event.target)) {
+                menu.open = false;
+            }
+
+        });
+
+    });
 
 
-const loginForm = document.querySelector(".login-form");
-const loginStepOne = document.querySelector(".login-step-one");
-const loginStepTwo = document.querySelector(".login-step-two");
-const loginBack = document.querySelector(".modal-back");
+    /* モーダルの設定 */
 
-if (loginForm && loginStepOne && loginStepTwo && loginBack) {
+    setupModal(".login-button", ".login-modal");
+
+    setupModal(".post-button", ".post-modal");
+
+
+    /* ログイン画面 */
+
+    const loginForm =
+        document.querySelector(".login-form");
+
+    const loginStepOne =
+        document.querySelector(".login-step-one");
+
+    const loginStepTwo =
+        document.querySelector(".login-step-two");
+
+    const loginBack =
+        document.querySelector(".modal-back");
+
 
     loginForm.addEventListener("submit", function(event) {
 
         event.preventDefault();
 
         const username =
-            document.querySelector("#scratch-username").value.trim();
+            document.querySelector("#scratch-username")
+                .value.trim();
 
         if (!username) {
             return;
@@ -1067,6 +1138,7 @@ if (loginForm && loginStepOne && loginStepTwo && loginBack) {
 
     });
 
+
     loginBack.addEventListener("click", function() {
 
         loginStepOne.hidden = false;
@@ -1074,34 +1146,82 @@ if (loginForm && loginStepOne && loginStepTwo && loginBack) {
 
     });
 
+
     document.querySelector(".copy-code")
         .addEventListener("click", async function() {
+
             try {
-                await navigator.clipboard.writeText("RRT-123456");
+
+                await navigator.clipboard.writeText(
+                    "RRT-123456"
+                );
+
                 this.textContent = "コピーしました";
+
             } catch {
+
                 this.textContent = "コピーできませんでした";
+
             }
+
         });
 
 }
 
 
+/* メンテナンスモード */
 
 const maintenanceMode = true;
-
 
 const params = new URLSearchParams(location.search);
 
 if (params.has("preview")) {
+
     sessionStorage.setItem("previewMode", "true");
+
 }
 
 const previewMode =
     sessionStorage.getItem("previewMode") === "true";
 
-if (maintenanceMode && !previewMode) {
-    location.replace("/Re-Ratch-News/maintenance.html");
-} else {
-    getArticles();
+
+/* サイトの起動 */
+
+async function startSite() {
+
+    if (maintenanceMode && !previewMode) {
+
+        location.replace(
+            "/Re-Ratch-News/maintenance.html"
+        );
+
+        return;
+
+    }
+
+    try {
+
+        await loadSharedHeader();
+
+        initSharedHeader();
+
+    } catch (error) {
+
+        console.error(error);
+
+        const message = document.createElement("p");
+
+        message.textContent =
+            "共通ヘッダーを読み込めませんでした。ページを再読み込みしてください。";
+
+        document.body.prepend(message);
+
+        return;
+
+    }
+
+    await getArticles();
+
 }
+
+startSite();
