@@ -4262,3 +4262,33 @@ header:has(.login) {
     }
 
 }
+/* 記事一覧専用の検索欄 */
+
+.archive-search.header-search {
+    position: static;
+    transform: none;
+
+    width: clamp(180px, 25vw, 350px);
+    max-width: 350px;
+
+    margin: 0 0 8px auto;
+
+    align-self: flex-end;
+}
+
+
+/* スマートフォン */
+
+@media screen and (max-width: 768px) {
+
+    .archive-search.header-search {
+        order: 0;
+        flex: 0 0 100%;
+
+        width: 100%;
+        max-width: none;
+
+        margin: 8px 0;
+    }
+
+}
