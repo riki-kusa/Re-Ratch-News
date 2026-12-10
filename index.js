@@ -40,6 +40,27 @@ async function loadSharedHeader() {
 
     document.body.append(loginModal, postModal);
 
+    placeholder.replaceWith(header);
+
+document.body.append(loginModal, postModal);
+
+
+/* 記事一覧ページの場合 */
+
+if (document.body.dataset.page === "archive") {
+
+    const searchForm =
+        header.querySelector(".header-search");
+
+    const archiveTabs =
+        document.querySelector(".archive-tabs");
+
+    searchForm.classList.add("archive-search");
+
+    archiveTabs.before(searchForm);
+
+}
+
 }
 
 
