@@ -280,8 +280,48 @@ async function initProfilePage() {
 
         q(".profile-content-heading").hidden = false;
 
-        q(".profile-content-title").textContent =
-            modeNames[mode];
+        const modeCounts = {
+
+    articles: ownArticles.length,
+
+    series: participatedSeries.length,
+
+    following: isMock
+        ? mockFollowing.length
+        : null,
+
+    followers: isMock
+        ? mockFollowers.length
+        : null,
+
+    saved: mockSaved.length,
+
+    liked: mockLiked.length
+
+};
+
+const modeUnits = {
+
+    articles: "件の記事",
+
+    series: "件のシリーズ",
+
+    following: "人",
+
+    followers: "人",
+
+    saved: "件の記事",
+
+    liked: "件の記事"
+
+};
+
+const contentCount = modeCounts[mode];
+
+q(".profile-content-title").textContent =
+    contentCount === null
+        ? ""
+        : contentCount + modeUnits[mode];
 
 
         /* 選択中のタブ */
@@ -385,17 +425,25 @@ async function initProfilePage() {
             const item =
                 template.content.firstElementChild.cloneNode(true);
 
-            const card = item.querySelector(".popular-card");
+const card =
+    item.querySelector(".profile-article-link");
 
-            card.href =
-                "../article/article.html?id=" +
-                encodeURIComponent(article.id);
+const thumbnail =
+    item.querySelector(".profile-thumbnail-link");
 
-            setArticleImage(
-                card.querySelector("img"),
-                article.image,
-                "../kari.png"
-            );
+const articleURL =
+    "../article/article.html?id=" +
+    encodeURIComponent(article.id);
+
+card.href = articleURL;
+
+thumbnail.href = articleURL;
+
+setArticleImage(
+    thumbnail.querySelector("img"),
+    article.image,
+    "../kari.png"
+);
 
             card.querySelector(".popular-title").textContent =
                 article.title;
