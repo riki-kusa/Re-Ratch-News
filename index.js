@@ -36,30 +36,13 @@ async function loadSharedHeader() {
         throw new Error("共通HTMLの構造が正しくありません");
     }
 
-    placeholder.replaceWith(header);
+if (document.body.dataset.page === "archive") {
+    header.querySelector(".header-search")?.remove();
+}
 
-    document.body.append(loginModal, postModal);
-
-    placeholder.replaceWith(header);
+placeholder.replaceWith(header);
 
 document.body.append(loginModal, postModal);
-
-
-/* 記事一覧ページの場合 */
-
-if (document.body.dataset.page === "archive") {
-
-    const searchForm =
-        header.querySelector(".header-search");
-
-    const archiveTabs =
-        document.querySelector(".archive-tabs");
-
-    searchForm.classList.add("archive-search");
-
-    archiveTabs.before(searchForm);
-
-}
 
 }
 
@@ -300,27 +283,18 @@ document.addEventListener("click", function(event) {
 
 
 
-async function getArticles() {
+async function getArticles(headerReady) {
 
     if (document.body.dataset.page === "tutorial") {
         return;
     }
 
-    if (document.body.dataset.page === "profile") {
+if (document.body.dataset.page === "profile") {
 
-        await initProfilePage();
+    await initProfilePage(headerReady);
 
-        return;
-
-    }
-
-    if (document.body.dataset.page === "profile") {
-
-        await initProfilePage();
-
-        return;
-
-    }
+    return;
+}
 
     if (document.body.dataset.page === "detail") {
 
@@ -733,7 +707,7 @@ sortSeries();
 
 const fuse = new Fuse(articles, options);       
 
-const searchForm = document.querySelector(".header-search");
+const searchForm = document.querySelector(".archive-search");
 const searchElement = searchForm.querySelector(".search");
 
         let searchTimer;
@@ -1209,38 +1183,51 @@ const previewMode =
 async function startSite() {
 
     if (maintenanceMode && !previewMode) {
-
         location.replace(
             "/Re-Ratch-News/maintenance.html"
         );
-
         return;
-
     }
+
+    const headerReady = loadSharedHeader()
+        .then(function() {
+
+            initSharedHeader();
+            return true;
+
+        })
+        .catch(function(error) {
+
+            console.error(
+                "ヘッダーの初期化に失敗:",
+                error
+            );
+
+            return false;
+
+        });
 
     try {
 
-        await loadSharedHeader();
-
-        initSharedHeader();
+        await getArticles(headerReady);
 
     } catch (error) {
 
-        console.error(error);
+        console.error(
+            "ページの初期化に失敗:",
+            error
+        );
 
         const message = document.createElement("p");
 
         message.textContent =
-            "共通ヘッダーを読み込めませんでした。ページを再読み込みしてください。";
+            "ページの読み込みに失敗しました。再読み込みしてください。";
 
-        document.body.prepend(message);
-
-        return;
+        document.querySelector("main")?.prepend(message);
 
     }
-
-    await getArticles();
-
 }
+
+startSite();
 
 startSite();
