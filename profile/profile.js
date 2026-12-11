@@ -632,7 +632,11 @@ setArticleImage(
 
     if (isOwner) {
 
-        const login = q(".login");
+    headerReady.then(function(ready) {
+
+        if (!ready) return;
+
+                const login = q(".login");
 
         login.classList.add("is-logged-in");
 
@@ -687,7 +691,13 @@ setArticleImage(
 
             });
 
-    }
+    }).catch(function(error) {
+
+        console.error(error);
+
+    });
+}
+
 
 
     /* メニュー外のクリック */
