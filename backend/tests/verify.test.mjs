@@ -254,6 +254,10 @@ assert.equal(
     `).get(d).consumed_at,
     null
 );
+assert.equal(count(), 2);
+
+console.log('unique conflict rollback');
+
 // コメント照合処理とセッション管理を読み込む
 const { verifyWithComments } =
     await import('../src/scratch-auth.mjs');
@@ -333,8 +337,4 @@ assert.equal(
 assert.equal(count(), 3);
 
 console.log('comment verification and logout passed');
-
-assert.equal(count(), 2);
-
-console.log('unique conflict rollback');
 
