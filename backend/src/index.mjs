@@ -1,3 +1,4 @@
+import { getSession } from "./session.mjs";
 
 // JSON形式の応答を作る
 function json(data, status = 200, headers = {}) {
@@ -90,7 +91,38 @@ async function handleRequest(request, env) {
             );
         }
 
-        return json({ user: null });
+        // ブラウザから送られた認証情報を取得
+const authorization =
+    request.headers.get("Authorization");
+
+// トークンが存在しない場合の初期値
+let token = null;
+
+// Bearer方式で認証情報が送られた場合
+if (
+    authorization &&
+    authorization.startsWith("Bearer ")
+) {
+    // Bearerという部分を除いてトークンを取得
+    token = authorization.slice(7);
+}
+
+// D1からログイン中の会員情報を取得
+const session = await getSession(env.DB, token);
+
+// 有効なセッションがなかった場合
+if (!session) {
+    return json({ user: null });
+}
+
+// ログイン中の会員情報を返す
+return json({
+    user: {
+        id: session.id,
+        username: session.username
+    },
+    expires_at: session.expires_at
+});
     }
 
 
