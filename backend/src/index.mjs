@@ -27,6 +27,24 @@ export default {
 
         }
 
+        if (path === "/api/session") {
+
+            if (request.method !== "GET") {
+                return json(
+                { error: "method_not_allowed" },
+                405,
+                { Allow: "GET" }
+                );
+            }
+
+            if (data.user === null) {
+                 // 未ログイン時の処理
+            }
+            
+        }
+
+
+
         return json({ error: "not_found" }, 404);
     }
 };
