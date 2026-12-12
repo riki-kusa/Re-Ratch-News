@@ -1,4 +1,11 @@
-import { getSession } from "./session.mjs";
+// セッション確認・ログアウト
+import { getSession, revokeSession } from "./session.mjs";
+
+// 認証コード発行
+import { issueChallenge } from "./auth.mjs";
+
+// 本人照合
+import { verifyWithComments } from "./scratch-auth.mjs";
 
 // JSON形式の応答を作る
 function json(data, status = 200, headers = {}) {
@@ -60,7 +67,7 @@ function withCors(request, response) {
 
 
 // APIの実際の処理
-async function handleRequest(request, env) {
+async function handleRequest(request, env, loadComments) {
 
     const path = new URL(request.url).pathname;
 
@@ -196,15 +203,98 @@ if (path === "/api/health/post") {
     return json({ ok: true });
     }
 
+    // 認証関連のAPI
+if (
+    path === "/api/auth/start" ||
+    path === "/api/auth/verify" ||
+    path === "/api/logout"
+) {
+
+    // POST以外を拒否する
+    if (request.method !== "POST") {
+        return json(
+            { error: "method_not_allowed" },
+            405,
+            { Allow: "POST" }
+        );
+    }
+
+    // コメント取得処理が未接続なら認証を停止
+    if (typeof loadComments !== "function") {
+        return json(
+            { error: "auth_unavailable" },
+            503
+        );
+    }
+
+    // ログアウト
+    if (path === "/api/logout") {
+
+        const authorization =
+            request.headers.get("Authorization");
+
+        const token =
+            authorization?.startsWith("Bearer ")
+                ? authorization.slice(7)
+                : null;
+
+        // セッションを失効させる
+        await revokeSession(env.DB, token);
+
+        return json({ ok: true });
+    }
+
+    // ブラウザから送信されたデータ
+    let data;
+
+    try {
+        data = await request.json();
+    } catch {
+        return json(
+            { error: "invalid_json" },
+            400
+        );
+    }
+
+    // 認証コード発行
+    if (path === "/api/auth/start") {
+
+        const result =
+            await issueChallenge(env.DB, data);
+
+        return json(result.data, result.status);
+    }
+
+    // Scratchの本人照合
+    const result = await verifyWithComments(
+        env.DB,
+        data,
+        loadComments
+    );
+
+    // 本人照合に失敗した場合
+    if (result.status !== 200) {
+        return json(result.data, result.status);
+    }
+
+    // 成功した場合はログイン情報を返す
+    return json({
+        ...result.data,
+        token: result.token
+    });
+}
+
 
     return json({ error: "not_found" }, 404);
 }
 
 
 // Workersが通信を受け取る場所
-export default {
+export function createWorker(loadComments = null) {
 
-    async fetch(request, env) {
+    return {
+
+        async fetch(request, env) {
 
         // ブラウザによる通信前の確認
         if (request.method === "OPTIONS") {
@@ -226,8 +316,13 @@ export default {
         try {
 
             // 通常のAPI処理を実行
-            response = await handleRequest(request, env);
+            response = await handleRequest(
+            request,
+            env,
+            loadComments
+            );
 
+            
         } catch (error) {
 
             console.error("API error:", error);
@@ -238,8 +333,10 @@ export default {
             );
         }
 
-        // すべての通常応答にCORS設定を付ける
         return withCors(request, response);
-    }
-};
+        }
+    };
+}
 
+// 通常のCloudflare Workersでは認証をまだ有効にしない
+export default createWorker();
