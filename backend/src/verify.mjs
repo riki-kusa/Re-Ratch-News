@@ -20,7 +20,7 @@ function base64url(bytes) {
 
 
 // 秘密情報をSHA-256でハッシュ化
-async function hashText(text) {
+export async function hashText(text) {
     const bytes = await crypto.subtle.digest(
         'SHA-256',
         new TextEncoder().encode(text)
