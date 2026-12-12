@@ -338,3 +338,149 @@ assert.equal(count(), 3);
 
 console.log('comment verification and logout passed');
 
+// HTTP通信を含めた認証の統合試験
+const { default: publicWorker, createWorker } =
+    await import('../src/index.mjs');
+
+let comments = [];
+
+// 架空のコメントを使用するテスト専用Worker
+const worker = createWorker(async () => comments);
+
+// HTTP通信を再現する
+function call(path, body, token, target = worker) {
+
+    const headers = {
+        Origin: 'https://riki-kusa.github.io'
+    };
+
+    if (token) {
+        headers.Authorization = 'Bearer ' + token;
+    }
+
+    if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+    }
+
+    return target.fetch(
+        new Request('https://example.test' + path, {
+            method: body === undefined ? 'GET' : 'POST',
+            headers,
+            body: body === undefined
+                ? undefined
+                : JSON.stringify(body)
+        }),
+        { DB: db }
+    );
+}
+
+// 認証コード発行に必要なデータ
+const startBody = {
+    username: 'api_demo',
+    verifier
+};
+
+// 公開用Workerでは認証を拒否
+assert.equal(
+    (await call(
+        '/api/auth/start',
+        startBody,
+        undefined,
+        publicWorker
+    )).status,
+    503
+);
+
+assert.equal(
+    (await call(
+        '/api/auth/verify',
+        {},
+        undefined,
+        publicWorker
+    )).status,
+    503
+);
+
+assert.equal(
+    (await call(
+        '/api/logout',
+        {},
+        undefined,
+        publicWorker
+    )).status,
+    503
+);
+
+// 認証コード発行
+const startResponse = await call(
+    '/api/auth/start',
+    startBody
+);
+
+assert.equal(startResponse.status, 200);
+
+const issued = await startResponse.json();
+
+// D1に保存されたことを確認
+assert.equal(
+    raw.prepare(
+        'SELECT username FROM auth_challenges WHERE code = ?'
+    ).get(issued.code).username,
+    'api_demo'
+);
+
+// 架空のScratchコメント
+comments = [{
+    author: {
+        id: 1002,
+        username: 'api_demo'
+    },
+    content: issued.code,
+    created: new Date().toISOString()
+}];
+
+// 本人照合
+const verified = await call(
+    '/api/auth/verify',
+    { code: issued.code, secret }
+);
+
+assert.equal(verified.status, 200);
+
+const login = await verified.json();
+
+// ログイン状態確認
+const sessionResponse = await call(
+    '/api/session',
+    undefined,
+    login.token
+);
+
+const sessionData = await sessionResponse.json();
+
+assert.equal(sessionData.user.id, 1002);
+
+// ログアウト
+assert.equal(
+    (await call(
+        '/api/logout',
+        {},
+        login.token
+    )).status,
+    200
+);
+
+// ログアウト後の確認
+const afterLogout = await call(
+    '/api/session',
+    undefined,
+    login.token
+);
+
+assert.equal(
+    (await afterLogout.json()).user,
+    null
+);
+
+console.log('HTTP auth flow and public guard passed');
+
