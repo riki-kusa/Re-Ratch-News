@@ -1,0 +1,38 @@
+name: Backend Test
+
+# テストを実行する条件
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-test.yml"
+
+# リポジトリの読み取りだけを許可
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # GitHubからコードを取得
+      - uses: actions/checkout@v4
+
+      # JavaScriptの実行環境を準備
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # JavaScriptの構文を確認
+      - name: Syntax check
+        run: |
+          for file in backend/src/*.mjs; do
+            node --check "$file"
+          done
+
+      # 認証機能のテストを実行
+      - name: Backend tests
+        run: node --test backend/tests/*.test.mjs
