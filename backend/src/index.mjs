@@ -53,7 +53,7 @@ export default {
                 405,
                 { Allow: "GET" }
             );
-        }
+        
 
         try {
 
