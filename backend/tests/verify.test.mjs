@@ -345,7 +345,10 @@ const { default: publicWorker, createWorker } =
 let comments = [];
 
 // 架空のコメントを使用するテスト専用Worker
-const worker = createWorker(async () => comments);
+const worker = createWorker(
+    async () => comments,
+    async () => true
+);
 
 // HTTP通信を再現する
 function call(path, body, token, target = worker) {
@@ -484,3 +487,20 @@ assert.equal(
 
 console.log('HTTP auth flow and public guard passed');
 
+// Bot確認に失敗した場合の試験
+const rejectedWorker = createWorker(
+    async () => comments,
+    async () => false
+);
+
+assert.equal(
+    (await call(
+        '/api/auth/start',
+        startBody,
+        undefined,
+        rejectedWorker
+    )).status,
+    403
+);
+
+console.log('bot verification rejection passed');
