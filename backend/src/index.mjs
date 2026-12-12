@@ -43,38 +43,38 @@ export default {
             
         }
 
-        // D1の接続確認用API
-        if (path === "/api/health/db") {
+// D1の接続確認用API
+if (path === "/api/health/db") {
 
-            // GET以外の通信を拒否する
-            if (request.method !== "GET") {
-                return json(
-                { error: "method_not_allowed" },
-                405,
-                { Allow: "GET" }
-            );
-        
+    // GET以外の通信を拒否
+    if (request.method !== "GET") {
+        return json(
+            { error: "method_not_allowed" },
+            405,
+            { Allow: "GET" }
+        );
+    }
 
-        try {
+    try {
 
-            // usersテーブルから最大1件のIDを取得する
-            await env.DB
-                .prepare("SELECT scratch_id FROM users LIMIT 1")
-                .first();
+        // D1から最大1件のIDを取得する
+        await env.DB
+            .prepare("SELECT scratch_id FROM users LIMIT 1")
+            .first();
 
-            // SQLの実行に成功した場合
-            return json({ ok: true });
+        // SQLの実行に成功
+        return json({ ok: true });
 
-            } catch {
+    } catch {
 
-                // データベースの接続やSQLの実行に失敗した場合
-                return json(
-                    { error: "database_unavailable" },
-                    503
-                );
+        // SQLの実行に失敗
+        return json(
+            { error: "database_unavailable" },
+            503
+        );
 
-            }
-        }
+    }
+}
 
 
 
