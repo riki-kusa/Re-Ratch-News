@@ -1,1 +1,261 @@
+import { DatabaseSync } from 'node:sqlite';
+import assert from 'node:assert/strict';
+import { verifyChallenge } from '../src/verify.mjs';
+
+// テスト専用の一時データベース
+const raw = new DatabaseSync(':memory:');
+
+raw.exec(`
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE users (
+        scratch_id INTEGER PRIMARY KEY,
+        username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE auth_challenges (
+        code TEXT PRIMARY KEY NOT NULL,
+        username TEXT NOT NULL COLLATE NOCASE,
+        verifier TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        consumed_at INTEGER,
+        CHECK (expires_at > created_at)
+    );
+
+    CREATE TABLE sessions (
+        token_hash TEXT PRIMARY KEY NOT NULL,
+        scratch_id INTEGER NOT NULL
+            REFERENCES users(scratch_id),
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        revoked_at INTEGER,
+        CHECK (expires_at > created_at)
+    );
+`);
+
+
+// D1の命令をSQLite上で再現
+const db = {
+    prepare(sql) {
+        return {
+            bind(...args) {
+                return {
+                    first: async () =>
+                        raw.prepare(sql).get(...args) ?? null,
+
+                    run: () => ({
+                        meta: {
+                            changes: Number(
+                                raw.prepare(sql).run(...args).changes
+                            )
+                        }
+                    })
+                };
+            }
+        };
+    },
+
+    async batch(queries) {
+        raw.exec('BEGIN');
+
+        try {
+            const results = queries.map(q => q.run());
+            raw.exec('COMMIT');
+            return results;
+
+        } catch (error) {
+            raw.exec('ROLLBACK');
+            throw error;
+        }
+    }
+};
+
+
+// テスト用の秘密情報
+const secret = 'A'.repeat(43);
+
+const verifier = Buffer.from(
+    await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(secret)
+    )
+).toString('base64url');
+
+const now = Date.now();
+
+let n = 0;
+
+
+// テスト用の認証情報を登録する関数
+function seed(expired = false) {
+    const code = 'RRT-' +
+        (++n).toString(16).toUpperCase().padStart(16, '0');
+
+    raw.prepare(`
+        INSERT INTO auth_challenges
+        VALUES (?, ?, ?, ?, ?, NULL)
+    `).run(
+        code,
+        'demo_user',
+        verifier,
+        now - 10000,
+        expired ? now - 1 : now + 600000
+    );
+
+    return code;
+}
+
+
+// 架空の本人確認結果
+const good = async () => ({
+    id: 1001,
+    username: 'Demo_User'
+});
+
+
+// セッション数を取得
+const count = () =>
+    raw.prepare(
+        'SELECT count(*) AS n FROM sessions'
+    ).get().n;
+
+
+const code = seed();
+
+
+// ① 異なる秘密情報を拒否
+assert.equal(
+    (await verifyChallenge(
+        db,
+        { code, secret: 'B'.repeat(43) },
+        good
+    )).status,
+    403
+);
+
+assert.equal(count(), 0);
+console.log('wrong secret rejected');
+
+
+// ② 認証コメントが存在しない場合
+assert.equal(
+    (await verifyChallenge(
+        db,
+        { code, secret },
+        async () => null
+    )).status,
+    403
+);
+
+console.log('missing comment rejected');
+
+
+// ③ 異なるユーザーによる認証
+assert.equal(
+    (await verifyChallenge(
+        db,
+        { code, secret },
+        async () => ({
+            id: 1001,
+            username: 'other'
+        })
+    )).status,
+    403
+);
+
+console.log('wrong author rejected');
+
+
+// ④ 期限切れの認証情報
+assert.equal(
+    (await verifyChallenge(
+        db,
+        { code: seed(true), secret },
+        good
+    )).status,
+    403
+);
+
+console.log('expired rejected');
+
+
+// ⑤ 正常な認証とセッション発行
+const result = await verifyChallenge(
+    db,
+    { code, secret },
+    good
+);
+
+assert.equal(result.status, 200);
+assert.equal(count(), 1);
+
+assert.notEqual(
+    raw.prepare(
+        'SELECT token_hash FROM sessions'
+    ).get().token_hash,
+    result.token
+);
+
+console.log('success + hash storage');
+
+
+// ⑥ 使用済み認証コードの再利用拒否
+assert.equal(
+    (await verifyChallenge(
+        db,
+        { code, secret },
+        good
+    )).status,
+    403
+);
+
+console.log('reuse rejected');
+
+
+// ⑦ 同時認証による重複発行の防止
+const c = seed();
+
+const both = await Promise.all([
+    verifyChallenge(db, { code: c, secret }, good),
+    verifyChallenge(db, { code: c, secret }, good)
+]);
+
+assert.deepEqual(
+    both.map(x => x.status).sort(),
+    [200, 403]
+);
+
+assert.equal(count(), 2);
+
+console.log('concurrent attempt one session');
+
+
+// ⑧ 会員情報の競合時に変更を取り消す
+const d = seed();
+
+await assert.rejects(
+    verifyChallenge(
+        db,
+        { code: d, secret },
+        async () => ({
+            id: 9999,
+            username: 'demo_user'
+        })
+    )
+);
+
+assert.equal(
+    raw.prepare(`
+        SELECT consumed_at
+        FROM auth_challenges
+        WHERE code = ?
+    `).get(d).consumed_at,
+    null
+);
+
+assert.equal(count(), 2);
+
+console.log('unique conflict rollback');
 
