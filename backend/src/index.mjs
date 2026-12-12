@@ -1,32 +1,5 @@
-// 読み取りを許可するオリジン
-const SITE_ORIGIN = "https://riki-kusa.github.io";
 
-// 応答にCORS設定を追加する関数
-function withCors(request, response) {
-
-    // 既存の応答ヘッダーを取得・複製
-    const headers = new Headers(response.headers);
-
-    // オリジンによって応答ヘッダーが異なることを示す
-    headers.append("Vary", "Origin");
-
-    // 通信元が許可したオリジンと一致する場合
-    if (request.headers.get("Origin") === SITE_ORIGIN) {
-
-        // 応答の読み取りを許可する
-        headers.set(
-            "Access-Control-Allow-Origin",
-            SITE_ORIGIN
-        );
-    }
-
-    // 元の応答を維持しつつヘッダーを変更
-    return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers
-    });
-}
+// JSON形式の応答を作る
 function json(data, status = 200, headers = {}) {
     return Response.json(data, {
         status,
@@ -38,87 +11,164 @@ function json(data, status = 200, headers = {}) {
 }
 
 
-    // request：ブラウザから届いた通信情報
-    // env：Workersに接続されたサービスや設定
+// 読み取りを許可するサイトのオリジン
+const SITE_ORIGIN = "https://riki-kusa.github.io";
+
+
+// CORS用のヘッダーを応答に追加する
+function withCors(request, response) {
+
+    const headers = new Headers(response.headers);
+
+    // 通信元によって応答が変わることを示す
+    headers.set("Vary", "Origin");
+
+    // 登録したサイトからの通信だけを許可
+    if (request.headers.get("Origin") === SITE_ORIGIN) {
+
+        headers.set(
+            "Access-Control-Allow-Origin",
+            SITE_ORIGIN
+        );
+
+        // 許可する通信方法
+        headers.set(
+            "Access-Control-Allow-Methods",
+            "GET, POST, OPTIONS"
+        );
+
+        // 許可する追加情報
+        headers.set(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Authorization"
+        );
+
+        // 事前確認の結果をキャッシュする時間
+        headers.set(
+            "Access-Control-Max-Age",
+            "86400"
+        );
+    }
+
+    return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+    });
+}
+
+
+// APIの実際の処理
 async function handleRequest(request, env) {
 
-        const path = new URL(request.url).pathname;
+    const path = new URL(request.url).pathname;
 
-        if (path === "/api/health") {
 
-            if (request.method !== "GET") {
-                return json(
-                    { error: "method_not_allowed" },
-                    405,
-                    { Allow: "GET" }
-                );
-            }
+    // 基本的な通信確認
+    if (path === "/api/health") {
 
-            return json({ ok: true });
-
-        }
-
-        if (path === "/api/session") {
-
-            if (request.method !== "GET") {
-                return json(
+        if (request.method !== "GET") {
+            return json(
                 { error: "method_not_allowed" },
                 405,
                 { Allow: "GET" }
-                );
-            }
-
-            return json({ user: null });
-            
+            );
         }
 
-// D1の接続確認用API
-if (path === "/api/health/db") {
-
-    // GET以外の通信を拒否
-    if (request.method !== "GET") {
-        return json(
-            { error: "method_not_allowed" },
-            405,
-            { Allow: "GET" }
-        );
-    }
-
-    try {
-
-        // D1から最大1件のIDを取得する
-        await env.DB
-            .prepare("SELECT scratch_id FROM users LIMIT 1")
-            .first();
-
-        // SQLの実行に成功
         return json({ ok: true });
-
-    } catch {
-
-        // SQLの実行に失敗
-        return json(
-            { error: "database_unavailable" },
-            503
-        );
-
     }
-}
 
+
+    // ログイン状態の確認（現在は仮の応答）
+    if (path === "/api/session") {
+
+        if (request.method !== "GET") {
+            return json(
+                { error: "method_not_allowed" },
+                405,
+                { Allow: "GET" }
+            );
+        }
+
+        return json({ user: null });
+    }
+
+
+    // D1の接続確認
+    if (path === "/api/health/db") {
+
+        if (request.method !== "GET") {
+            return json(
+                { error: "method_not_allowed" },
+                405,
+                { Allow: "GET" }
+            );
+        }
+
+        try {
+
+            await env.DB
+                .prepare(
+                    "SELECT scratch_id FROM users LIMIT 1"
+                )
+                .first();
+
+            return json({ ok: true });
+
+        } catch (error) {
+
+            console.error("Database error:", error);
+
+            return json(
+                { error: "database_unavailable" },
+                503
+            );
+        }
+    }
 
 
     return json({ error: "not_found" }, 404);
 }
+
 
 // Workersが通信を受け取る場所
 export default {
 
     async fetch(request, env) {
 
-        // 従来のAPI処理を実行する
-        const response = await handleRequest(request, env);
+        // ブラウザによる通信前の確認
+        if (request.method === "OPTIONS") {
 
-        // 応答にCORS設定を追加して返す
+            if (
+                request.headers.get("Origin") !== SITE_ORIGIN
+            ) {
+                return new Response(null, { status: 403 });
+            }
+
+            return withCors(
+                request,
+                new Response(null, { status: 204 })
+            );
+        }
+
+        let response;
+
+        try {
+
+            // 通常のAPI処理を実行
+            response = await handleRequest(request, env);
+
+        } catch (error) {
+
+            console.error("API error:", error);
+
+            response = json(
+                { error: "internal_server_error" },
+                500
+            );
+        }
+
+        // すべての通常応答にCORS設定を付ける
         return withCors(request, response);
     }
 };
