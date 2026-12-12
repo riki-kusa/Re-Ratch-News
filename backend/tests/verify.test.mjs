@@ -254,6 +254,85 @@ assert.equal(
     `).get(d).consumed_at,
     null
 );
+// コメント照合処理とセッション管理を読み込む
+const { verifyWithComments } =
+    await import('../src/scratch-auth.mjs');
+
+const { getSession, revokeSession } =
+    await import('../src/session.mjs');
+
+// テスト用の認証コードを作成
+const e = seed();
+
+// 架空のScratchコメント
+const matchedComment = {
+    author: {
+        id: 1001,
+        username: 'Demo_User'
+    },
+    content: e,
+    created: new Date(now - 1000).toISOString()
+};
+
+// コメント取得回数を記録
+let loads = 0;
+
+const loadComments = async () => {
+    loads++;
+    return [matchedComment];
+};
+
+// 秘密情報が不正ならコメント取得前に拒否
+assert.equal(
+    (await verifyWithComments(
+        db,
+        { code: e, secret: 'B'.repeat(43) },
+        loadComments
+    )).status,
+    403
+);
+
+assert.equal(loads, 0);
+
+// 正常な本人確認
+const connected = await verifyWithComments(
+    db,
+    { code: e, secret },
+    loadComments
+);
+
+assert.equal(connected.status, 200);
+assert.equal(loads, 1);
+assert.equal(count(), 3);
+
+// ログイン状態の確認
+assert.equal(
+    (await getSession(db, connected.token)).id,
+    1001
+);
+
+// ログアウト
+assert.equal(
+    await revokeSession(db, connected.token),
+    true
+);
+
+// ログアウト後は未認証として扱う
+assert.equal(
+    await getSession(db, connected.token),
+    null
+);
+
+// 二重ログアウトでは変更しない
+assert.equal(
+    await revokeSession(db, connected.token),
+    false
+);
+
+// ログアウトしてもセッションの記録は残る
+assert.equal(count(), 3);
+
+console.log('comment verification and logout passed');
 
 assert.equal(count(), 2);
 
