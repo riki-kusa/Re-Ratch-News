@@ -3577,49 +3577,25 @@ body[data-page="profile"] .profile-main {
 @media screen and (min-width: 769px) {
 
     .series-overview {
+        --series-fade-height: clamp(180px, 35vh, 350px);
+
         min-height: calc(100vh - 25px);
-        background-color: #ffffff;
-        color: #111111;
+
+        padding-bottom: calc(20px + var(--series-fade-height));
+
         border-radius: 12px 12px 0 0;
-        mask-image: none;
-    }
-
-    .series-overview::before {
-        inset: -40px -40px 0;
-
-        background-size: 100% 100%;
-        background-position: center;
-        background-repeat: no-repeat;
-
-        filter: blur(40px);
-        transform: none;
-        opacity: 0.5;
 
         -webkit-mask-image: linear-gradient(
             to bottom,
-            black 35%,
-            rgba(0, 0, 0, 0.55) 60%,
-            rgba(0, 0, 0, 0.1) 85%,
+            black calc(100% - var(--series-fade-height)),
             transparent 100%
         );
 
         mask-image: linear-gradient(
             to bottom,
-            black 35%,
-            rgba(0, 0, 0, 0.55) 60%,
-            rgba(0, 0, 0, 0.1) 85%,
+            black calc(100% - var(--series-fade-height)),
             transparent 100%
         );
-    }
-
-    .series-overview::after {
-        display: none;
-    }
-
-    .series-information span,
-    .series-title,
-    .series-count {
-        color: #111111;
     }
 }
 
