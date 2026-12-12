@@ -1,0 +1,5 @@
+CREATE TABLE users (
+    scratch_id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    created_at INTEGER NOT NULL
+);
