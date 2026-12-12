@@ -1,5 +1,24 @@
 {
+    // Workerの名前
     "name": "reratch-news-dev",
+
+    // 実行するJavaScript
     "main": "src/index.mjs",
-    "compatibility_date": "2026-12-11"
+
+    // Workersの動作仕様の基準日
+    "compatibility_date": "2026-12-11",
+
+    // D1との接続設定
+    "d1_databases": [
+        {
+            // JavaScriptではenv.DBで操作する
+            "binding": "DB",
+
+            // 作成したD1の名前
+            "database_name": "reratch-news-dev-db",
+
+            // D1固有の識別番号
+            "database_id": "0aa7f060-273b-4ca4-b0bc-04ecbe882df5"
+        }
+    ]
 }
