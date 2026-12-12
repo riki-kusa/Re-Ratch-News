@@ -126,6 +126,44 @@ async function handleRequest(request, env) {
         }
     }
 
+    // POST通信の確認用API
+if (path === "/api/health/post") {
+
+    // POST以外の通信を拒否する
+    if (request.method !== "POST") {
+        return json(
+            { error: "method_not_allowed" },
+            405,
+            { Allow: "POST" }
+        );
+    }
+
+    let data;
+
+    try {
+
+        // ブラウザから送られたJSONを取得
+        data = await request.json();
+
+    } catch {
+
+        // JSONの形式が不正な場合
+        return json(
+            { error: "invalid_json" },
+            400
+        );
+    }
+
+    if (data?.message !== "ping") {
+        return json({ error: "invalid_message" }, 400);
+    }
+
+    // ここにデータの検証処理を作成する
+
+    // 正常な場合の応答
+    return json({ ok: true });
+    }
+
 
     return json({ error: "not_found" }, 404);
 }
