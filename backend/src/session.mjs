@@ -56,10 +56,10 @@ export async function revokeSession(db, token) {
     // SQLによってセッションを失効させる
     const result = await db.prepare(`
 
-      UPDATE sessions
-      SET revoked_at = now,
-      WHERE token_hash = revoked_at,
-        AND expires_at > CURRENT_TIMESTAMP;
+        UPDATE sessions
+        SET revoked_at = ?
+        WHERE token_hash = ?
+        AND revoked_at IS NULL;
 
     `).bind(now, tokenHash).run();
 
