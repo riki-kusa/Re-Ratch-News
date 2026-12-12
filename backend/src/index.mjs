@@ -37,9 +37,7 @@ export default {
                 );
             }
 
-            if (data.user === null) {
-                 // 未ログイン時の処理
-            }
+            return json({ user: null });
             
         }
 
