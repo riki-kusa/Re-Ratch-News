@@ -40,6 +40,10 @@ if (document.body.dataset.page === "archive") {
     header.querySelector(".header-search")?.remove();
 }
 
+if (!placeholder.isConnected) {
+    return;
+}
+
 placeholder.replaceWith(header);
 
 document.body.append(loginModal, postModal);
@@ -1230,4 +1234,4 @@ async function startSite() {
 
 startSite();
 
-startSite();
+
