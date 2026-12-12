@@ -1656,8 +1656,15 @@ header {
     display: block;
     width: 14px;
     height: 14px;
-    background: url("./Lucide-icon/list.svg") center / contain no-repeat;
     flex-shrink: 0;
+
+    background-color: currentColor;
+
+    -webkit-mask: url("./Lucide-icon/list.svg")
+        center / contain no-repeat;
+
+    mask: url("./Lucide-icon/list.svg")
+        center / contain no-repeat;
 }
 
 .series-overview[hidden] {
@@ -3571,40 +3578,36 @@ body[data-page="profile"] .profile-main {
 
     .series-overview {
         min-height: calc(100vh - 25px);
-
         background-color: #ffffff;
-        color: #222222;
-
+        color: #111111;
         border-radius: 12px 12px 0 0;
         mask-image: none;
     }
 
     .series-overview::before {
-        inset: -30px -30px 0;
+        inset: -40px -40px 0;
 
-        background-position: center top;
+        background-size: 100% 100%;
+        background-position: center;
+        background-repeat: no-repeat;
 
-        filter: blur(30px);
+        filter: blur(40px);
         transform: none;
-        opacity: 0.30;
+        opacity: 0.5;
 
         -webkit-mask-image: linear-gradient(
             to bottom,
-            black 0%,
-            black 15%,
-            rgba(0, 0, 0, 0.65) 40%,
-            rgba(0, 0, 0, 0.25) 65%,
-            rgba(0, 0, 0, 0.05) 85%,
+            black 35%,
+            rgba(0, 0, 0, 0.55) 60%,
+            rgba(0, 0, 0, 0.1) 85%,
             transparent 100%
         );
 
         mask-image: linear-gradient(
             to bottom,
-            black 0%,
-            black 15%,
-            rgba(0, 0, 0, 0.65) 40%,
-            rgba(0, 0, 0, 0.25) 65%,
-            rgba(0, 0, 0, 0.05) 85%,
+            black 35%,
+            rgba(0, 0, 0, 0.55) 60%,
+            rgba(0, 0, 0, 0.1) 85%,
             transparent 100%
         );
     }
@@ -3613,16 +3616,10 @@ body[data-page="profile"] .profile-main {
         display: none;
     }
 
-    .series-information span {
-        color: #444444;
-    }
-
-    .series-title {
-        color: #222222;
-    }
-
+    .series-information span,
+    .series-title,
     .series-count {
-        color: #444444;
+        color: #111111;
     }
 }
 
