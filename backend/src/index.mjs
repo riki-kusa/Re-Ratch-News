@@ -65,9 +65,54 @@ function withCors(request, response) {
     });
 }
 
+// Turnstileの確認結果をCloudflareへ問い合わせる
+async function verifyHuman(env, turnstileToken) {
+
+    // 必要な情報がない場合は拒否
+    if (
+        !env.TURNSTILE_SECRET ||
+        typeof turnstileToken !== "string" ||
+        !turnstileToken ||
+        turnstileToken.length > 2048
+    ) {
+        return false;
+    }
+
+    // Cloudflareへ確認情報を送信
+    const response = await fetch(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                secret: env.TURNSTILE_SECRET,
+                response: turnstileToken
+            })
+        }
+    );
+
+    // 通信に失敗した場合は拒否
+    if (!response.ok) {
+        return false;
+    }
+
+    // Cloudflareからの確認結果を取得
+    const data = await response.json();
+
+    return (
+        data.success === true &&
+        data.hostname === "riki-kusa.github.io" &&
+        data.action === "login"
+    );
+}
+
 
 // APIの実際の処理
-async function handleRequest(request, env, loadComments) {
+async function handleRequest(
+    request, env, loadComments, checkHuman
+) {
 
     const path = new URL(request.url).pathname;
 
@@ -256,6 +301,20 @@ if (
         );
     }
 
+    // Bot対策の確認を行う
+const human = await checkHuman(
+    env,
+    data?.turnstileToken
+);
+
+// 確認できなかった場合は認証を拒否
+if (!human) {
+    return json(
+        { error: "bot_verification_failed" },
+        403
+    );
+}
+
     // 認証コード発行
     if (path === "/api/auth/start") {
 
@@ -290,7 +349,10 @@ if (
 
 
 // Workersが通信を受け取る場所
-export function createWorker(loadComments = null) {
+export function createWorker(
+    loadComments = null,
+    checkHuman = verifyHuman
+) {
 
     return {
 
@@ -316,11 +378,12 @@ export function createWorker(loadComments = null) {
         try {
 
             // 通常のAPI処理を実行
-            response = await handleRequest(
-            request,
-            env,
-            loadComments
-            );
+response = await handleRequest(
+    request,
+    env,
+    loadComments,
+    checkHuman
+);
 
             
         } catch (error) {
