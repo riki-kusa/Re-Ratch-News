@@ -127,7 +127,7 @@
 
         <div class="authentication-code">
             <p>認証コード（表示例）</p>
-            <strong>RRT-123456</strong>
+            <strong></strong>
             <button type="button" class="modal-secondary copy-code">
                 コードをコピー
             </button>
@@ -146,7 +146,8 @@
             認証用プロジェクトを開く ↗
         </button>
 
-        <button type="button" class="modal-primary" disabled>
+        <button type="button"
+        class="modal-primary verify-button" disabled>
             コメントを確認してログイン
         </button>
 
@@ -178,6 +179,12 @@
     </button>
 
 </section>
+
+        <!-- Turnstileの設置場所 -->
+        <div id="login-turnstile"></div>
+
+    <!-- 通信状態やエラーの表示場所 -->
+    <p class="login-status" role="status"></p>
 
     <div class="modal-footer">
         利用規約・プライバシーポリシー
