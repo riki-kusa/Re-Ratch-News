@@ -420,6 +420,28 @@ getCurrentUser().then(function(viewer) {
         });
 });
 
+// 記事投稿者の公開プロフィール画像を表示
+rrGetPublicUser(foundArticle.author).then(function(author) {
+
+    if (!author) return;
+
+    document.querySelectorAll(".detail-author-icon")
+        .forEach(function(avatar) {
+
+            const image = document.createElement("img");
+
+            image.alt = "投稿者のプロフィール画像";
+
+            image.onload = function() {
+                avatar.replaceChildren(image);
+                avatar.classList.add("has-avatar");
+            };
+
+            image.src = rrAvatarURL(author.id);
+
+        });
+});
+
 const relatedSection =
     document.querySelector(".detail-related");
 
