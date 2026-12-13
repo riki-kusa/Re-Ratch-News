@@ -1449,7 +1449,7 @@ function initLogin() {
                     sitekey: SITE_KEY,
                     action: "login",
                     theme: "light",
-                    size: "flexible",
+                    size: widget.clientWidth >= 300 ? "normal" : "compact",
                     appearance: "always",
 
                     callback: function() {
