@@ -11,13 +11,17 @@ const MAX_PENDING = 3;
 
 // 安全な乱数を使って認証コードを生成
 function generateCode() {
-    const bytes = crypto.getRandomValues(new Uint8Array(8));
-    const hex = Array.from(
-        bytes,
-        byte => byte.toString(16).padStart(2, "0")
-    );
 
-    return "RRT-" + hex.join("").toUpperCase();
+    const alphabet =
+        "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    const bytes =
+        crypto.getRandomValues(new Uint8Array(10));
+
+    return "RRT-" + Array.from(
+        bytes,
+        byte => alphabet[byte % alphabet.length]
+    ).join("");
 }
 
 // 認証コードの発行処理
