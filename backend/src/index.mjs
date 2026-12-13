@@ -305,29 +305,28 @@ if (
         );
     }
 
-    // Bot対策の確認を行う
-const human = await checkHuman(
-    env,
-    data?.turnstileToken
-);
-
-// 確認できなかった場合は認証を拒否
-if (!human) {
-    return json(
-        { error: "bot_verification_failed" },
-        403
-    );
-}
-
-    // 認証コード発行
+    // 認証コードの発行
     if (path === "/api/auth/start") {
+
+        // コード発行時に安全確認を実施
+        const human = await checkHuman(
+            env,
+            data?.turnstileToken
+        );
+
+        if (!human) {
+            return json(
+                { error: "bot_verification_failed" },
+                403
+            );
+        }
 
         const result =
             await issueChallenge(env.DB, data);
 
         return json(result.data, result.status);
     }
-
+    
     // Scratchの本人照合
     const result = await verifyWithComments(
         env.DB,
