@@ -1299,12 +1299,126 @@ function initLogin() {
     }
 
 
-    // Turnstileを読み込む
+    const issueButton =
+        form.querySelector('button[type="submit"]');
+
+    const widget =
+        modal.querySelector("#login-turnstile");
+
+    let humanUsed = false;
+    let humanReady = false;
+
+    // 安全確認専用の状態表示
+    const humanMessage = document.createElement("p");
+
+    humanMessage.setAttribute("role", "status");
+    humanMessage.style.fontSize = "12px";
+
+    widget.after(humanMessage);
+
+
+    // 安全確認の状態に応じてボタンを切り替える
+    function updateHuman(ready, message) {
+
+        humanReady = ready;
+
+        issueButton.disabled = !ready;
+        verifyButton.disabled = !ready || !pending;
+
+        humanMessage.textContent = message;
+
+    }
+
+    updateHuman(false, "安全確認を読み込んでいます。");
+
+
+    // Turnstileを表示する
+    function renderHuman() {
+
+        if (widgetId !== null) return;
+
+        window.turnstile.ready(function() {
+
+            try {
+
+                widgetId = window.turnstile.render(widget, {
+
+                    sitekey: SITE_KEY,
+                    action: "login",
+                    theme: "light",
+                    size: "flexible",
+
+                    // 安全確認成功
+                    callback: function() {
+
+                        updateHuman(
+                            true,
+                            "安全確認が完了しました。"
+                        );
+
+                    },
+
+                    // 安全確認失敗
+                    "error-callback": function(code) {
+
+                        updateHuman(
+                            false,
+                            "安全確認エラー：" + code
+                        );
+
+                        return true;
+
+                    },
+
+                    // 有効期限切れ
+                    "expired-callback": function() {
+
+                        updateHuman(
+                            false,
+                            "安全確認を更新しています。"
+                        );
+
+                    },
+
+                    // タイムアウト
+                    "timeout-callback": function() {
+
+                        updateHuman(
+                            false,
+                            "安全確認がタイムアウトしました。"
+                        );
+
+                    }
+
+                });
+
+            } catch {
+
+                updateHuman(
+                    false,
+                    "安全確認を表示できませんでした。"
+                );
+
+            }
+
+        });
+    }
+
+
+    // ログイン画面を開いたときに読み込む
     document.querySelector(".login-button")
         .addEventListener("click", function() {
 
-            if (widgetId !== null ||
-                document.querySelector("#turnstile-script")) {
+            if (widgetId !== null) return;
+
+            if (window.turnstile) {
+
+                renderHuman();
+                return;
+
+            }
+
+            if (document.querySelector("#turnstile-script")) {
                 return;
             }
 
@@ -1314,57 +1428,66 @@ function initLogin() {
             script.src =
                 "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-            script.onload = function() {
-
-                window.turnstile.ready(function() {
-
-                    widgetId = window.turnstile.render(
-                        "#login-turnstile",
-                        {
-                            sitekey: SITE_KEY,
-                            action: "login",
-                            theme: "light"
-                        }
-                    );
-
-                });
-            };
+            script.onload = renderHuman;
 
             script.onerror = function() {
-                status.textContent =
-                    "安全確認を読み込めませんでした。";
+
+                updateHuman(
+                    false,
+                    "安全確認を読み込めませんでした。"
+                );
 
                 script.remove();
+
             };
 
             document.head.append(script);
+
         });
 
 
-    // Turnstileの確認結果を取得
+    // 安全確認トークンを取得する
     function humanToken() {
 
-        if (widgetId === null) {
-            throw new Error("bot_not_ready");
-        }
-
         const token =
-            window.turnstile.getResponse(widgetId);
+            widgetId !== null && humanReady
+                ? window.turnstile.getResponse(widgetId)
+                : null;
 
         if (!token) {
             throw new Error("bot_not_ready");
         }
 
+        humanUsed = true;
+
+        updateHuman(false, "安全確認済み（通信中）");
+
         return token;
+
     }
 
 
-    // 使用した確認結果を更新
+    // 使用したトークンだけを更新する
     function resetHuman() {
 
-        if (widgetId !== null) {
-            window.turnstile.reset(widgetId);
+        if (!humanUsed) return;
+
+        humanUsed = false;
+
+        // ログイン完了後は安全確認を非表示にする
+        if (!stepThree.hidden) {
+
+            widget.hidden = true;
+            humanMessage.hidden = true;
+
+            return;
+
         }
+
+        updateHuman(false, "安全確認を更新しています。");
+
+        window.turnstile.reset(widgetId);
+
     }
 
 
@@ -1443,7 +1566,6 @@ function initLogin() {
 
             stepOne.hidden = true;
             stepTwo.hidden = false;
-            verifyButton.disabled = false;
 
             status.textContent = "";
 
