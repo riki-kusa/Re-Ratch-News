@@ -5,7 +5,10 @@ import { getSession, revokeSession } from "./session.mjs";
 import { issueChallenge } from "./auth.mjs";
 
 // 本人照合
-import { verifyWithComments } from "./scratch-auth.mjs";
+import {
+    verifyWithComments,
+    loadScratchComments
+} from "./scratch-auth.mjs";
 
 // JSON形式の応答を作る
 function json(data, status = 200, headers = {}) {
@@ -264,13 +267,6 @@ if (
         );
     }
 
-    // コメント取得処理が未接続なら認証を停止
-    if (typeof loadComments !== "function") {
-        return json(
-            { error: "auth_unavailable" },
-            503
-        );
-    }
 
     // ログアウト
     if (path === "/api/logout") {
@@ -298,6 +294,14 @@ if (
         return json(
             { error: "invalid_json" },
             400
+        );
+    }
+
+    // コメント取得処理が未接続なら認証を停止
+    if (typeof loadComments !== "function") {
+        return json(
+            { error: "auth_unavailable" },
+            503
         );
     }
 
@@ -388,12 +392,23 @@ response = await handleRequest(
             
         } catch (error) {
 
-            console.error("API error:", error);
+            if (error.message === "scratch_unavailable") {
 
-            response = json(
-                { error: "internal_server_error" },
-                500
-            );
+                response = json(
+                    { error: "scratch_unavailable" },
+                    503
+                );
+
+            } else {
+
+                console.error("API error:", error);
+
+                response = json(
+                    { error: "internal_server_error" },
+                    500
+                );
+
+            }
         }
 
         return withCors(request, response);
@@ -401,5 +416,16 @@ response = await handleRequest(
     };
 }
 
-// 通常のCloudflare Workersでは認証をまだ有効にしない
-export default createWorker();
+// 認証が有効な場合だけScratchと接続する
+export default {
+    async fetch(request, env) {
+
+        const worker = createWorker(
+            env.AUTH_ENABLED === "true"
+                ? loadScratchComments
+                : null
+        );
+
+        return worker.fetch(request, env);
+    }
+};
