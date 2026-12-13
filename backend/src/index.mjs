@@ -416,12 +416,12 @@ response = await handleRequest(
     };
 }
 
-// 認証が有効な場合だけScratchと接続する
+// 通常のWorkersを起動する
 export default {
     async fetch(request, env) {
 
         const worker = createWorker(
-            env.AUTH_ENABLED === "true"
+            env.TURNSTILE_SECRET
                 ? loadScratchComments
                 : null
         );
