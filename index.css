@@ -3542,6 +3542,16 @@ body[data-page="profile"] .profile-main {
     font-weight: bold;
 }
 
+#login-turnstile {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+    min-width: 0;
+}
+
+#login-turnstile[hidden] {
+    display: none;
+}
 
 
 
