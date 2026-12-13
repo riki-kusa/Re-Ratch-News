@@ -87,6 +87,31 @@ async function initProfilePage() {
 
     q(".profile-username").textContent = username;
 
+    // 閲覧している人のプロフィール情報
+    const profilePromise = isOwner
+        ? Promise.resolve(viewer)
+        : rrGetPublicUser(username);
+
+    profilePromise.then(function(user) {
+
+        if (!user) return;
+
+        const avatar = q(".profile-avatar");
+        const image = document.createElement("img");
+
+        image.alt = "Scratchプロフィール画像";
+
+        image.onload = function() {
+
+            avatar.replaceChildren(image);
+            avatar.classList.add("has-avatar");
+
+        };
+
+        image.src = rrAvatarURL(user.id, 100);
+
+    });
+
     q(".profile-scratch-link").href =
         "https://scratch.mit.edu/users/" +
         encodeURIComponent(username) + "/";
