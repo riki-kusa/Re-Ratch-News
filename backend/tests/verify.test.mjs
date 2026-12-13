@@ -21,6 +21,7 @@ raw.exec(`
         created_at INTEGER NOT NULL,
         expires_at INTEGER NOT NULL,
         consumed_at INTEGER,
+        verify_attempts INTEGER NOT NULL DEFAULT 0,
         CHECK (expires_at > created_at)
     );
 
@@ -94,8 +95,9 @@ function seed(expired = false) {
         (++n).toString(16).toUpperCase().padStart(16, '0');
 
     raw.prepare(`
-        INSERT INTO auth_challenges
-        VALUES (?, ?, ?, ?, ?, NULL)
+    INSERT INTO auth_challenges
+    (code, username, verifier, created_at, expires_at, consumed_at)
+    VALUES (?, ?, ?, ?, ?, NULL)
     `).run(
         code,
         'demo_user',
@@ -275,7 +277,7 @@ const matchedComment = {
         username: 'Demo_User'
     },
     content: e,
-    created: new Date(now - 1000).toISOString()
+    datetime_created: new Date(now - 1000).toISOString()
 };
 
 // コメント取得回数を記録
@@ -439,7 +441,7 @@ comments = [{
         username: 'api_demo'
     },
     content: issued.code,
-    created: new Date().toISOString()
+    datetime_created: new Date().toISOString()
 }];
 
 // 本人照合
