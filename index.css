@@ -3518,7 +3518,29 @@ body[data-page="profile"] .profile-main {
     object-fit: cover;
 }
 
+/* 安全確認の状態表示 */
 
+.human-status {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #777777;
+}
+
+.human-status.is-error {
+    padding: 14px;
+    border: 1px solid #e2b4b4;
+    border-radius: 6px;
+    background: #fff5f5;
+    color: #950101;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.human-status.is-error::first-line {
+    font-size: 14px;
+    font-weight: bold;
+}
 
 
 
