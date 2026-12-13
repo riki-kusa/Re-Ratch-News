@@ -180,6 +180,37 @@ return json({
 });
     }
 
+    // 公開プロフィールの会員情報を取得
+    if (path === "/api/profile") {
+
+        if (request.method !== "GET") {
+            return json(
+                { error: "method_not_allowed" },
+                405,
+                { Allow: "GET" }
+            );
+        }
+
+        const username = new URL(request.url)
+            .searchParams.get("user");
+
+        if (!username ||
+            !/^[A-Za-z0-9_-]{1,20}$/.test(username)) {
+
+            return json(
+                { error: "bad_username" },
+                400
+            );
+        }
+
+        const user = await env.DB.prepare(`
+            SELECT scratch_id AS id, username
+            FROM users
+            WHERE username = ? COLLATE NOCASE
+        `).bind(username).first();
+
+        return json({ user: user ?? null });
+    }
 
     // D1の接続確認
     if (path === "/api/health/db") {
