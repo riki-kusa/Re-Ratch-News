@@ -15,16 +15,17 @@ async function initProfilePage() {
     }
 
 
-    /* UI確認専用：本物のログイン認証ではない */
+    // 仮のプロフィール表示を停止
+    const isMock = false;
 
-    const previewType = initialParams.get("profile-ui");
+    // 現在ログインしている利用者を取得
+    const viewer = await getCurrentUser();
 
-    const isMock =
-        maintenanceMode &&
-        previewMode &&
-        ["owner", "public"].includes(previewType);
-
-    const isOwner = isMock && previewType === "owner";
+    // 閲覧しているプロフィールが本人のものか確認
+    const isOwner =
+        viewer !== null &&
+        viewer.username.toLowerCase() ===
+            username.toLowerCase();
 
 
     /* 記事データを取得 */
@@ -113,13 +114,6 @@ async function initProfilePage() {
           ]
         : [];
 
-    const mockSaved = isOwner
-        ? articles.slice(0, 2)
-        : [];
-
-    const mockLiked = isOwner
-        ? articles.slice(2, 5)
-        : [];
 
     let bio = isMock
         ? "ScratchでゲームやWebサイトを制作しています。\n主に技術解説や開発記録を投稿しています。"
@@ -294,9 +288,9 @@ async function initProfilePage() {
         ? mockFollowers.length
         : null,
 
-    saved: mockSaved.length,
+    saved: null,
 
-    liked: mockLiked.length
+    liked: null
 
 };
 
@@ -371,14 +365,10 @@ q(".profile-content-title").textContent =
 
             renderProfileSeries();
 
-        } else if (mode === "saved") {
+        } else if (mode === "saved" || mode === "liked") {
 
-            renderProfileArticles(mockSaved, false);
-
-        } else if (mode === "liked") {
-
-            renderProfileArticles(mockLiked, false);
-
+            showEmpty("この機能は現在準備中です。");
+            
         } else if (mode === "following") {
 
             renderProfilePeople(mockFollowing);
@@ -586,6 +576,8 @@ setArticleImage(
     const bioCounter = q(".profile-bio-counter");
     const editButton = q(".profile-edit-button");
     const editModal = q(".profile-edit-modal");
+        // 自己紹介の保存機能が完成するまで無効化
+    editButton.disabled = true;
 
     function updateBioCounter() {
 
@@ -614,7 +606,7 @@ setArticleImage(
 
             event.preventDefault();
 
-            if (!isOwner || bioInput.value.length > 200) {
+            if (!isMock || !isOwner || bioInput.value.length > 200) {
                 return;
             }
 
@@ -628,75 +620,6 @@ setArticleImage(
         });
 
 
-    /* 本人確認用ヘッダー */
-
-    if (isOwner) {
-
-    headerReady.then(function(ready) {
-
-        if (!ready) return;
-
-                const login = q(".login");
-
-        login.classList.add("is-logged-in");
-
-        q(".login-button").hidden = true;
-        q(".post-button").hidden = false;
-        q(".notification-menu").hidden = false;
-        q(".account-menu").hidden = false;
-
-        q(".account-name").textContent = username;
-
-        q(".login-icon").textContent =
-            username.charAt(0).toUpperCase();
-
-        q(".account-dropdown .profile-link")
-            .addEventListener("click", function() {
-
-                location.href = profileURL("articles");
-
-            });
-
-        q(".my-articles-link")
-            .addEventListener("click", function() {
-
-                location.href = profileURL("articles");
-
-            });
-
-        q(".saved-articles-link")
-            .addEventListener("click", function() {
-
-                location.href = profileURL("saved");
-
-            });
-
-        q(".settings-link")
-            .addEventListener("click", function() {
-
-                q(".account-menu").open = false;
-
-                editButton.click();
-
-            });
-
-        q(".logout-button")
-            .addEventListener("click", function() {
-
-                const url = new URL(location.href);
-
-                url.searchParams.set("profile-ui", "public");
-
-                location.href = url.href;
-
-            });
-
-    }).catch(function(error) {
-
-        console.error(error);
-
-    });
-}
 
 
 
