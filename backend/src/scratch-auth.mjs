@@ -29,7 +29,7 @@ export function findAuthor(comments, challenge, code) {
             typeof comment.content !== 'string' ||
             comment.content.trim() !== code ||
             !Number.isFinite(created) ||
-            created < Math.floor(challenge.created_at / 1000) * 1000 || ||
+            created < Math.floor(challenge.created_at / 1000) * 1000 ||
             created >= challenge.expires_at ||
             created > Date.now()
         ) {
