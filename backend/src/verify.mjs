@@ -38,7 +38,7 @@ export async function verifyChallenge(db, body, findVerifiedAuthor) {
     // 入力された認証情報の形式を確認
     if (
         typeof code !== 'string' ||
-        !/^RRT-[0-9A-F]{16}$/.test(code) ||
+        !/^(RRT-[A-HJ-NP-Z2-9]{10}|RRT-[0-9A-F]{16})$/.test(code) ||
         typeof secret !== 'string' ||
         !/^[A-Za-z0-9_-]{43}$/.test(secret)
     ) {
