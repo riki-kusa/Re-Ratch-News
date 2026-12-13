@@ -3506,6 +3506,17 @@ body[data-page="profile"] .profile-main {
     object-fit: cover;
 }
 
+.detail-author-icon.has-avatar::before {
+    display: none;
+}
+
+.detail-author-icon.has-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
 
 
 
