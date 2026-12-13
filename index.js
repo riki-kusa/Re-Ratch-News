@@ -1349,16 +1349,16 @@ function initLogin() {
     let humanUsed = false;
     let humanReady = false;
 
-    // 安全確認専用の状態表示
+    // 安全確認の状態表示
     const humanMessage = document.createElement("p");
 
+    humanMessage.className = "human-status";
     humanMessage.setAttribute("role", "status");
-    humanMessage.style.fontSize = "12px";
 
     widget.after(humanMessage);
 
 
-    // 安全確認の状態に応じてボタンを切り替える
+    // 通常の状態表示
     function updateHuman(ready, message) {
 
         humanReady = ready;
@@ -1366,7 +1366,27 @@ function initLogin() {
         issueButton.disabled = !ready;
         verifyButton.disabled = !pending || busy;
 
+        humanMessage.classList.remove("is-error");
+
         humanMessage.textContent = message;
+
+    }
+
+
+    // 安全確認のエラー表示
+    function showHumanError(message) {
+
+        clearTimeout(humanTimer);
+
+        updateHuman(false, message);
+
+        humanMessage.classList.add("is-error");
+
+        humanMessage.textContent =
+            "安全確認に失敗しました\n" +
+            message + "\n" +
+            "ログイン画面を開き直してください。" +
+            "改善しない場合はページを再読み込みしてください。";
 
     }
 
@@ -1383,7 +1403,7 @@ function initLogin() {
 
         humanTimer = setTimeout(function() {
             if (!humanReady) {
-                updateHuman(false, message);
+                showHumanError(message);
             }
         }, 20000);
 
