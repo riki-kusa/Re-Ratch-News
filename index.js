@@ -1072,6 +1072,366 @@ function setupModal(buttonSelector, modalSelector) {
 }
 
 
+function initLogin() {
+
+    const API_URL =
+        "https://reratch-news-dev.reratch.workers.dev";
+
+    const SITE_KEY = "0x4AAAAAAGsy5nkUeKMR8U7V";
+
+    // ログイン画面の各要素を取得
+    const modal = document.querySelector(".login-modal");
+    const form = modal.querySelector(".login-form");
+    const status = modal.querySelector(".login-status");
+
+    const stepOne = modal.querySelector(".login-step-one");
+    const stepTwo = modal.querySelector(".login-step-two");
+    const stepThree = modal.querySelector(".login-step-three");
+
+    const codeText =
+        modal.querySelector(".authentication-code strong");
+
+    const verifyButton =
+        modal.querySelector(".verify-button");
+
+    let widgetId = null;
+    let pending = null;
+    let sessionToken = null;
+    let busy = false;
+
+
+    // Workersと通信する共通関数
+    async function api(path, body, token = null) {
+
+        const headers = {};
+
+        if (body !== undefined) {
+            headers["Content-Type"] = "application/json";
+        }
+
+        if (token) {
+            headers.Authorization = "Bearer " + token;
+        }
+
+        const response = await fetch(API_URL + path, {
+            method: body === undefined ? "GET" : "POST",
+            headers,
+            body: body === undefined
+                ? undefined
+                : JSON.stringify(body)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "api_error");
+        }
+
+        return data;
+    }
+
+
+    // 認証用の文字列に変換
+    function encode(bytes) {
+        return btoa(String.fromCharCode(...bytes))
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_")
+            .replace(/=+$/, "");
+    }
+
+
+    // Turnstileを読み込む
+    document.querySelector(".login-button")
+        .addEventListener("click", function() {
+
+            if (widgetId !== null ||
+                document.querySelector("#turnstile-script")) {
+                return;
+            }
+
+            const script = document.createElement("script");
+
+            script.id = "turnstile-script";
+            script.src =
+                "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+            script.onload = function() {
+
+                window.turnstile.ready(function() {
+
+                    widgetId = window.turnstile.render(
+                        "#login-turnstile",
+                        {
+                            sitekey: SITE_KEY,
+                            action: "login",
+                            theme: "light"
+                        }
+                    );
+
+                });
+            };
+
+            script.onerror = function() {
+                status.textContent =
+                    "安全確認を読み込めませんでした。";
+
+                script.remove();
+            };
+
+            document.head.append(script);
+        });
+
+
+    // Turnstileの確認結果を取得
+    function humanToken() {
+
+        if (widgetId === null) {
+            throw new Error("bot_not_ready");
+        }
+
+        const token =
+            window.turnstile.getResponse(widgetId);
+
+        if (!token) {
+            throw new Error("bot_not_ready");
+        }
+
+        return token;
+    }
+
+
+    // 使用した確認結果を更新
+    function resetHuman() {
+
+        if (widgetId !== null) {
+            window.turnstile.reset(widgetId);
+        }
+    }
+
+
+    // エラーを画面に表示
+    function showError(error) {
+
+        const messages = {
+            auth_unavailable:
+                "現在、ログイン機能は準備中です。",
+            bot_not_ready:
+                "安全確認が完了していません。",
+            bot_verification_failed:
+                "安全確認に失敗しました。再試行してください。",
+            invalid_challenge:
+                "認証コードが無効か、期限切れです。",
+            comment_not_verified:
+                "認証コメントを確認できませんでした。",
+            too_many_requests:
+                "認証コードの発行上限に達しました。"
+        };
+
+        status.textContent =
+            messages[error.message] ||
+            "通信に失敗しました。再試行してください。";
+    }
+
+
+    // 認証コード発行ボタン
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        if (busy) return;
+
+        busy = true;
+        status.textContent = "通信中です…";
+
+        try {
+
+            // 入力されたユーザー名を取得
+            const username =
+                form.querySelector("#scratch-username")
+                    .value.trim();
+
+            // ブラウザだけが持つ秘密を生成
+            const secret = encode(
+                crypto.getRandomValues(new Uint8Array(32))
+            );
+
+            // 照合情報を作成
+            const verifier = encode(new Uint8Array(
+                await crypto.subtle.digest(
+                    "SHA-256",
+                    new TextEncoder().encode(secret)
+                )
+            ));
+
+            // Workersへデータを送信
+            const data = await api("/api/auth/start", {
+                username,
+                verifier,
+                turnstileToken: humanToken()
+            });
+
+            // 本人確認用の情報を一時保存
+            pending = {
+                code: data.code,
+                secret
+            };
+
+            // 受け取った認証コードを表示
+            codeText.textContent = data.code;
+
+            modal.querySelector(".authentication-user")
+                .textContent = username;
+
+            stepOne.hidden = true;
+            stepTwo.hidden = false;
+            verifyButton.disabled = false;
+
+            status.textContent = "";
+
+        } catch (error) {
+
+            showError(error);
+
+        } finally {
+
+            busy = false;
+            resetHuman();
+
+        }
+    });
+
+
+    // 認証コードをコピーする
+    modal.querySelector(".copy-code")
+        .addEventListener("click", async function() {
+
+            if (!pending) return;
+
+            try {
+
+                await navigator.clipboard.writeText(
+                    pending.code
+                );
+
+                this.textContent = "コピーしました";
+
+            } catch {
+
+                this.textContent = "コピーできませんでした";
+
+            }
+        });
+
+
+    // ユーザー名入力画面へ戻る
+    modal.querySelector(".modal-back")
+        .addEventListener("click", function() {
+
+            if (busy) return;
+
+            pending = null;
+            codeText.textContent = "";
+
+            stepOne.hidden = false;
+            stepTwo.hidden = true;
+            verifyButton.disabled = true;
+            status.textContent = "";
+
+            resetHuman();
+        });
+
+
+    // 本人確認を依頼する
+    verifyButton.addEventListener("click", async function() {
+
+        if (busy || !pending) return;
+
+        busy = true;
+        status.textContent = "本人確認中です…";
+
+        try {
+
+            const data = await api("/api/auth/verify", {
+                code: pending.code,
+                secret: pending.secret,
+                turnstileToken: humanToken()
+            });
+
+            // ログイン用トークンを一時保存
+            sessionToken = data.token;
+
+            // ログイン状態を確認
+            const session = await api(
+                "/api/session",
+                undefined,
+                sessionToken
+            );
+
+            if (!session.user) {
+                throw new Error("invalid_session");
+            }
+
+            pending = null;
+
+            modal.querySelector(".login-complete-name")
+                .textContent = session.user.username;
+
+            document.querySelector(".account-name")
+                .textContent = session.user.username;
+
+            document.querySelector(".login-button")
+                .hidden = true;
+
+            document.querySelector(".account-menu")
+                .hidden = false;
+
+            stepTwo.hidden = true;
+            stepThree.hidden = false;
+            status.textContent = "";
+
+        } catch (error) {
+
+            showError(error);
+
+        } finally {
+
+            busy = false;
+            resetHuman();
+
+        }
+    });
+
+
+    // ログアウト
+    document.querySelector(".logout-button")
+        .addEventListener("click", async function() {
+
+            try {
+
+                await api("/api/logout", {}, sessionToken);
+
+                sessionToken = null;
+                pending = null;
+
+                document.querySelector(".account-menu")
+                    .hidden = true;
+
+                document.querySelector(".login-button")
+                    .hidden = false;
+
+                stepThree.hidden = true;
+                stepTwo.hidden = true;
+                stepOne.hidden = false;
+
+            } catch {
+
+                alert("ログアウトできませんでした。");
+
+            }
+        });
+}
+
+
 function initSharedHeader() {
 
     /* アカウント・通知メニュー */
@@ -1102,68 +1462,10 @@ function initSharedHeader() {
 
     /* ログイン画面 */
 
-    const loginForm =
-        document.querySelector(".login-form");
-
-    const loginStepOne =
-        document.querySelector(".login-step-one");
-
-    const loginStepTwo =
-        document.querySelector(".login-step-two");
-
-    const loginBack =
-        document.querySelector(".modal-back");
-
-
-    loginForm.addEventListener("submit", function(event) {
-
-        event.preventDefault();
-
-        const username =
-            document.querySelector("#scratch-username")
-                .value.trim();
-
-        if (!username) {
-            return;
-        }
-
-        document.querySelector(".authentication-user")
-            .textContent = username;
-
-        loginStepOne.hidden = true;
-        loginStepTwo.hidden = false;
-
-    });
-
-
-    loginBack.addEventListener("click", function() {
-
-        loginStepOne.hidden = false;
-        loginStepTwo.hidden = true;
-
-    });
-
-
-    document.querySelector(".copy-code")
-        .addEventListener("click", async function() {
-
-            try {
-
-                await navigator.clipboard.writeText(
-                    "RRT-123456"
-                );
-
-                this.textContent = "コピーしました";
-
-            } catch {
-
-                this.textContent = "コピーできませんでした";
-
-            }
-
-        });
+    initLogin();
 
 }
+
 
 
 /* メンテナンスモード */
