@@ -72,6 +72,46 @@ export async function verifyChallenge(db, body, findVerifiedAuthor) {
         };
     }
 
+        // 一つの認証コードにつき最大8回まで本人照合
+    const attempt = await db.prepare(`
+        UPDATE auth_challenges
+        SET verify_attempts = verify_attempts + 1
+        WHERE code = ?
+          AND verifier = ?
+          AND consumed_at IS NULL
+          AND expires_at > ?
+          AND verify_attempts < 8
+    `).bind(
+        code,
+        verifier,
+        Date.now()
+    ).run();
+
+    if (attempt.meta.changes !== 1) {
+
+        const current = await db.prepare(`
+            SELECT consumed_at, expires_at
+            FROM auth_challenges
+            WHERE code = ?
+        `).bind(code).first();
+
+        if (
+            !current ||
+            current.consumed_at !== null ||
+            current.expires_at <= Date.now()
+        ) {
+            return {
+                status: 403,
+                data: { error: "invalid_challenge" }
+            };
+        }
+
+        return {
+            status: 429,
+            data: { error: "verify_limit" }
+        };
+    }
+
     // 信頼済みのサーバー側の処理から本人情報を取得
     const author = await findVerifiedAuthor(challenge, code);
 
