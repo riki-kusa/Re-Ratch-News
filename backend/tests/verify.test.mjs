@@ -411,7 +411,7 @@ assert.equal(
         undefined,
         publicWorker
     )).status,
-    503
+    200
 );
 
 // 認証コード発行
