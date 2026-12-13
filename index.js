@@ -1332,24 +1332,46 @@ function initLogin() {
     updateHuman(false, "安全確認を読み込んでいます。");
 
 
-    // Turnstileを表示する
+    let humanTimer = null;
+    let apiLoaded = false;
+
+    // 無限に読み込み中になることを防止
+    function watchHuman(message) {
+
+        clearTimeout(humanTimer);
+
+        humanTimer = setTimeout(function() {
+            if (!humanReady) {
+                updateHuman(false, message);
+            }
+        }, 20000);
+
+    }
+
+
+    // Turnstileの画面を生成する
     function renderHuman() {
 
-        if (widgetId !== null) return;
+        if (widgetId !== null || !modal.open) return;
 
-        window.turnstile.ready(function() {
+        updateHuman(false, "安全確認を実行しています。");
 
-            try {
+        watchHuman("安全確認から応答がありません。");
 
-                widgetId = window.turnstile.render(widget, {
+        try {
 
+            widgetId = window.turnstile.render(
+                "#login-turnstile",
+                {
                     sitekey: SITE_KEY,
                     action: "login",
                     theme: "light",
                     size: "flexible",
+                    appearance: "always",
 
-                    // 安全確認成功
                     callback: function() {
+
+                        clearTimeout(humanTimer);
 
                         updateHuman(
                             true,
@@ -1358,29 +1380,28 @@ function initLogin() {
 
                     },
 
-                    // 安全確認失敗
                     "error-callback": function(code) {
+
+                        clearTimeout(humanTimer);
 
                         updateHuman(
                             false,
                             "安全確認エラー：" + code
                         );
 
-                        return true;
+                        console.error("Turnstile:", code);
 
                     },
 
-                    // 有効期限切れ
                     "expired-callback": function() {
 
                         updateHuman(
                             false,
-                            "安全確認を更新しています。"
+                            "安全確認の期限が切れました。"
                         );
 
                     },
 
-                    // タイムアウト
                     "timeout-callback": function() {
 
                         updateHuman(
@@ -1389,52 +1410,73 @@ function initLogin() {
                         );
 
                     }
+                }
+            );
 
-                });
+        } catch (error) {
 
-            } catch {
+            clearTimeout(humanTimer);
 
-                updateHuman(
-                    false,
-                    "安全確認を表示できませんでした。"
-                );
+            updateHuman(
+                false,
+                "安全確認の生成に失敗：" + error.message
+            );
 
-            }
+            console.error(error);
 
-        });
+        }
     }
 
 
-    // ログイン画面を開いたときに読み込む
+    // Cloudflare側の読み込み完了時に実行される
+    window.rrTurnstileLoaded = function() {
+
+        apiLoaded = true;
+
+        clearTimeout(humanTimer);
+
+        console.log("Turnstile API ready");
+
+        renderHuman();
+
+    };
+
+
+    // ログイン画面を開いたときの処理
     document.querySelector(".login-button")
         .addEventListener("click", function() {
 
             if (widgetId !== null) return;
 
-            if (window.turnstile) {
-
+            if (apiLoaded) {
                 renderHuman();
                 return;
-
             }
 
             if (document.querySelector("#turnstile-script")) {
                 return;
             }
 
+            updateHuman(false, "安全確認を読み込んでいます。");
+
+            watchHuman(
+                "Turnstileの初期化が完了しませんでした。"
+            );
+
             const script = document.createElement("script");
 
             script.id = "turnstile-script";
-            script.src =
-                "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-            script.onload = renderHuman;
+            script.src =
+                "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=rrTurnstileLoaded";
 
             script.onerror = function() {
 
+                clearTimeout(humanTimer);
+
                 updateHuman(
                     false,
-                    "安全確認を読み込めませんでした。"
+                    "安全確認の読み込みに失敗しました。"
                 );
 
                 script.remove();
