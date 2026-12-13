@@ -3494,6 +3494,17 @@ body[data-page="profile"] .profile-main {
     overflow-wrap: anywhere;
 }
 
+.profile-avatar.has-avatar::before {
+    display: none;
+}
+
+.profile-avatar.has-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
 
 
 
