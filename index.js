@@ -1323,7 +1323,7 @@ function initLogin() {
         humanReady = ready;
 
         issueButton.disabled = !ready;
-        verifyButton.disabled = !ready || !pending;
+        verifyButton.disabled = !pending || busy;
 
         humanMessage.textContent = message;
 
@@ -1509,27 +1509,52 @@ function initLogin() {
     }
 
 
-    // 使用したトークンだけを更新する
+    // 安全確認の状態を更新する
     function resetHuman() {
 
-        if (!humanUsed) return;
+        // 認証コード発行済み、またはログイン完了
+        if (pending || !stepThree.hidden) {
 
-        humanUsed = false;
+            humanUsed = false;
 
-        // ログイン完了後は安全確認を非表示にする
-        if (!stepThree.hidden) {
+            clearTimeout(humanTimer);
+
+            if (widgetId !== null) {
+
+                window.turnstile.remove(widgetId);
+
+                widgetId = null;
+            }
 
             widget.hidden = true;
             humanMessage.hidden = true;
 
-            return;
+            verifyButton.disabled = !pending;
 
+            return;
         }
 
-        updateHuman(false, "安全確認を更新しています。");
+        // ユーザー名入力画面へ戻った場合
+        widget.hidden = false;
+        humanMessage.hidden = false;
 
-        window.turnstile.reset(widgetId);
+        if (widgetId === null && apiLoaded) {
 
+            humanUsed = false;
+
+            renderHuman();
+
+        } else if (humanUsed && widgetId !== null) {
+
+            humanUsed = false;
+
+            updateHuman(false, "安全確認を更新しています。");
+
+            watchHuman("安全確認から応答がありません。");
+
+            window.turnstile.reset(widgetId);
+
+        }
     }
 
 
@@ -1548,7 +1573,11 @@ function initLogin() {
             comment_not_verified:
                 "認証コメントを確認できませんでした。",
             too_many_requests:
-                "認証コードの発行上限に達しました。"
+                "認証コードの発行上限に達しました。",
+            verify_limit:
+                "確認回数の上限に達しました。認証コードを再発行してください。",
+            scratch_unavailable:
+                "現在Scratchとの通信ができません。"
         };
 
         status.textContent =
@@ -1670,14 +1699,14 @@ function initLogin() {
         if (busy || !pending) return;
 
         busy = true;
+        verifyButton.disabled = true;
         status.textContent = "本人確認中です…";
 
         try {
 
             const data = await api("/api/auth/verify", {
                 code: pending.code,
-                secret: pending.secret,
-                turnstileToken: humanToken()
+                secret: pending.secret
             });
 
             // 発行されたトークンでログイン状態を確認
