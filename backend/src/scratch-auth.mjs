@@ -17,7 +17,7 @@ export function findAuthor(comments, challenge, code) {
     for (const comment of comments) {
 
         const author = comment?.author;
-        const created = Date.parse(comment?.created);
+        const created = Date.parse(comment?.datetime_created);
 
         // 本人確認の条件を満たさないコメントは除外
         if (
@@ -29,7 +29,7 @@ export function findAuthor(comments, challenge, code) {
             typeof comment.content !== 'string' ||
             comment.content.trim() !== code ||
             !Number.isFinite(created) ||
-            created < challenge.created_at ||
+            created < Math.floor(challenge.created_at / 1000) * 1000 || ||
             created >= challenge.expires_at ||
             created > Date.now()
         ) {
