@@ -1487,7 +1487,25 @@ function initLogin() {
     document.querySelector(".login-button")
         .addEventListener("click", function() {
 
-            if (widgetId !== null) return;
+            if (pending || busy) return;
+
+if (widgetId !== null) {
+
+    if (!humanReady) {
+
+        updateHuman(
+            false,
+            "安全確認を再試行しています。"
+        );
+
+        watchHuman("安全確認から応答がありません。");
+
+        window.turnstile.reset(widgetId);
+
+    }
+
+    return;
+}
 
             if (apiLoaded) {
                 renderHuman();
