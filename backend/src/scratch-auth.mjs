@@ -57,11 +57,99 @@ export async function verifyWithComments(
         async (challenge, code) => {
 
             // サーバー側からコメント一覧を取得する
-            const comments = await loadComments();
+            const comments = await loadComments(challenge, code);
 
             return findAuthor(
                 comments, challenge, code
             );
         }
     );
+}
+
+
+// 認証用プロジェクトの固定情報
+const PROJECT_ID = 1450817551;
+const PROJECT_OWNER = "riki-kusa-sub";
+const OWNER_ID = 127426530;
+
+
+// Scratch APIから認証コメントを取得する
+export async function loadScratchComments(challenge, code) {
+
+    const base = "https://api.scratch.mit.edu";
+
+    // 通信全体の制限時間：10秒
+    const signal = AbortSignal.timeout(10000);
+
+
+    // Scratch APIからJSONを取得する共通関数
+    async function getJSON(url) {
+
+        try {
+
+            const response = await fetch(url, {
+                signal,
+                redirect: "manual",
+                headers: {
+                    Accept: "application/json"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error();
+            }
+
+            return await response.json();
+
+        } catch {
+
+            throw new Error("scratch_unavailable");
+
+        }
+    }
+
+
+    // 認証用プロジェクトの情報を取得
+    const project = await getJSON(
+        `${base}/projects/${PROJECT_ID}`
+    );
+
+
+    // 正しい認証用プロジェクトか確認
+    if (
+        project?.id !== PROJECT_ID ||
+        project.author?.id !== OWNER_ID ||
+        project.author?.username !== PROJECT_OWNER ||
+        project.public !== true ||
+        project.comments_allowed !== true
+    ) {
+        throw new Error("scratch_unavailable");
+    }
+
+
+    // コメントを40件ずつ、最大3ページ取得
+    for (let page = 0; page < 3; page++) {
+
+        const comments = await getJSON(
+            `${base}/users/${PROJECT_OWNER}/projects/${PROJECT_ID}/comments?limit=40&offset=${page * 40}`
+        );
+
+        // コメント一覧の形式を確認
+        if (!Array.isArray(comments)) {
+            throw new Error("scratch_unavailable");
+        }
+
+        // 該当コメントを発見した場合は取得を終了
+        if (findAuthor(comments, challenge, code)) {
+            return comments;
+        }
+
+        // 次のページがない場合は終了
+        if (comments.length < 40) {
+            break;
+        }
+    }
+
+    // 一致するコメントがなかった場合
+    return [];
 }
