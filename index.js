@@ -399,6 +399,27 @@ document.querySelectorAll(".detail-author, .detail-profile-more")
 
     });
 
+// 記事の投稿者本人か確認
+getCurrentUser().then(function(viewer) {
+
+    const isOwner =
+        viewer !== null &&
+        viewer.username.toLowerCase() ===
+            String(foundArticle.author).toLowerCase();
+
+    // 本人専用の操作ボタン
+    document.querySelector(".detail-owner-actions")
+        .hidden = !isOwner;
+
+    // 自分自身へのフォローボタンを非表示
+    document.querySelectorAll(".detail-follow")
+        .forEach(function(button) {
+
+            button.hidden = isOwner;
+
+        });
+});
+
 const relatedSection =
     document.querySelector(".detail-related");
 
@@ -1202,11 +1223,31 @@ function getCurrentUser() {
 
 
 // Scratchのプロフィール画像URL
-function rrAvatarURL(id) {
+function rrAvatarURL(id, size = 60) {
 
     return "https://cdn2.scratch.mit.edu/get_image/user/"
-        + id + "_60x60.png";
+        + id + "_" + size + "x" + size + ".png";
 
+}
+
+
+// 公開プロフィールの情報を取得
+async function rrGetPublicUser(username) {
+
+    try {
+
+        const data = await rrRequest(
+            "/api/profile?user=" +
+            encodeURIComponent(username)
+        );
+
+        return data.user ?? null;
+
+    } catch {
+
+        return null;
+
+    }
 }
 
 
@@ -1745,7 +1786,7 @@ function initLogin() {
             status.textContent = "";
 
             // プロフィール閲覧中なら閉じた後に更新
-            if (document.body.dataset.page === "profile") {
+            if (["profile", "detail"].includes(document.body.dataset.page)) {
 
                 if (modal.open) {
 
