@@ -1072,14 +1072,202 @@ function setupModal(buttonSelector, modalSelector) {
 }
 
 
-function initLogin() {
+// ========================================
+// Re:Ratch News 共通ログイン管理
+// ========================================
 
-    const API_URL =
-        "https://reratch-news-dev.reratch.workers.dev";
+const RR_API =
+    "https://reratch-news-dev.reratch.workers.dev";
+
+const RR_TOKEN_KEY = "reratch-news.dev.session";
+
+let rrToken = null;
+let rrUserPromise = null;
+
+
+// 保存されているログイン情報を取得
+try {
+    rrToken = sessionStorage.getItem(RR_TOKEN_KEY);
+} catch {}
+
+
+// Workersとの共通通信関数
+async function rrRequest(path, body, token = null) {
+
+    const headers = {};
+
+    if (body !== undefined) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    if (token) {
+        headers.Authorization = "Bearer " + token;
+    }
+
+    // 通信が終わらない場合に中断する
+    const controller = new AbortController();
+
+    const timer = setTimeout(
+        () => controller.abort(),
+        path === "/api/session" ? 5000 : 20000
+    );
+
+    try {
+
+        const response = await fetch(RR_API + path, {
+            method: body === undefined ? "GET" : "POST",
+            headers,
+            body: body === undefined
+                ? undefined
+                : JSON.stringify(body),
+            signal: controller.signal
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "api_error");
+        }
+
+        return data;
+
+    } finally {
+
+        clearTimeout(timer);
+
+    }
+}
+
+
+// ログイン情報を保存・削除する
+function rrSaveSession(token, user) {
+
+    rrToken = token;
+    rrUserPromise = Promise.resolve(user);
+
+    try {
+
+        if (token) {
+
+            sessionStorage.setItem(RR_TOKEN_KEY, token);
+
+        } else {
+
+            sessionStorage.removeItem(RR_TOKEN_KEY);
+
+        }
+
+    } catch {
+
+        console.warn("ログイン情報を保存できませんでした。");
+
+    }
+}
+
+
+// 現在ログインしている利用者を取得
+function getCurrentUser() {
+
+    if (!rrToken) {
+        return Promise.resolve(null);
+    }
+
+    // 同じページ内で何度も通信しない
+    if (!rrUserPromise) {
+
+        rrUserPromise = rrRequest(
+            "/api/session",
+            undefined,
+            rrToken
+        ).then(function(data) {
+
+            // セッションが失効していた場合
+            if (data.user === null) {
+                rrSaveSession(null, null);
+            }
+
+            return data.user ?? null;
+
+        }).catch(function() {
+
+            // 通信障害時はトークンを削除せず、
+            // ログイン未確認として扱う
+            return null;
+
+        });
+    }
+
+    return rrUserPromise;
+}
+
+
+// Scratchのプロフィール画像URL
+function rrAvatarURL(id) {
+
+    return "https://cdn2.scratch.mit.edu/get_image/user/"
+        + id + "_60x60.png";
+
+}
+
+
+// ヘッダーにログイン情報を反映
+function rrRenderHeader(user) {
+
+    const login = document.querySelector(".login");
+
+    if (!login) return;
+
+    login.classList.toggle("is-logged-in", !!user);
+
+    login.querySelector(".login-button").hidden = !!user;
+
+    login.querySelector(".account-menu").hidden = !user;
+
+    login.querySelector(".post-button").hidden = !user;
+
+    login.querySelector(".notification-menu").hidden = !user;
+
+    // 未実装の機能は利用不可
+    login.querySelector(".settings-link").disabled = true;
+
+    login.querySelector(".notification-dropdown p")
+        .textContent = "通知機能は準備中です。";
+
+    if (!user) return;
+
+    login.querySelector(".account-name")
+        .textContent = user.username;
+
+    const icon = login.querySelector(".login-icon");
+
+    const image = document.createElement("img");
+
+    image.alt = "";
+    image.style.cssText =
+        "width:100%;height:100%;border-radius:50%;object-fit:cover;";
+
+    image.onerror = function() {
+
+        if (image.isConnected) {
+            icon.textContent =
+                user.username.charAt(0).toUpperCase();
+        }
+    };
+
+    image.src = rrAvatarURL(user.id);
+
+    icon.replaceChildren(image);
+}
+
+
+// ========================================
+// ログイン画面
+// ========================================
+
+function initLogin() {
 
     const SITE_KEY = "0x4AAAAAAGsy5nkUeKMR8U7V";
 
-    // ログイン画面の各要素を取得
     const modal = document.querySelector(".login-modal");
     const form = modal.querySelector(".login-form");
     const status = modal.querySelector(".login-status");
@@ -1096,39 +1284,10 @@ function initLogin() {
 
     let widgetId = null;
     let pending = null;
-    let sessionToken = null;
     let busy = false;
 
+    const api = rrRequest;
 
-    // Workersと通信する共通関数
-    async function api(path, body, token = null) {
-
-        const headers = {};
-
-        if (body !== undefined) {
-            headers["Content-Type"] = "application/json";
-        }
-
-        if (token) {
-            headers.Authorization = "Bearer " + token;
-        }
-
-        const response = await fetch(API_URL + path, {
-            method: body === undefined ? "GET" : "POST",
-            headers,
-            body: body === undefined
-                ? undefined
-                : JSON.stringify(body)
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "api_error");
-        }
-
-        return data;
-    }
 
 
     // 認証用の文字列に変換
@@ -1357,37 +1516,54 @@ function initLogin() {
                 turnstileToken: humanToken()
             });
 
-            // ログイン用トークンを一時保存
-            sessionToken = data.token;
-
-            // ログイン状態を確認
+            // 発行されたトークンでログイン状態を確認
             const session = await api(
                 "/api/session",
                 undefined,
-                sessionToken
+                data.token
             );
 
             if (!session.user) {
                 throw new Error("invalid_session");
             }
 
+            // ログイン情報を保存
+            rrSaveSession(data.token, session.user);
+
             pending = null;
 
+            // 共通ヘッダーを更新
+            rrRenderHeader(session.user);
+
+            // ログイン完了画面
             modal.querySelector(".login-complete-name")
                 .textContent = session.user.username;
 
-            document.querySelector(".account-name")
-                .textContent = session.user.username;
+            const completeIcon =
+                modal.querySelector(".login-complete-icon");
 
-            document.querySelector(".login-button")
-                .hidden = true;
+            completeIcon.src =
+                rrAvatarURL(session.user.id);
 
-            document.querySelector(".account-menu")
-                .hidden = false;
+            completeIcon.hidden = false;
 
             stepTwo.hidden = true;
             stepThree.hidden = false;
             status.textContent = "";
+
+            // プロフィール閲覧中なら閉じた後に更新
+            if (document.body.dataset.page === "profile") {
+
+                if (modal.open) {
+
+                    modal.addEventListener("close", function() {
+                        location.reload();
+                    }, { once: true });
+
+                } else {
+                    location.reload();
+                }
+            }
 
         } catch (error) {
 
@@ -1402,33 +1578,96 @@ function initLogin() {
     });
 
 
+    // アカウントメニューからプロフィールへ移動
+    function openProfile(mode) {
+
+        getCurrentUser().then(function(user) {
+
+            if (!user) return;
+
+            const params = new URLSearchParams({
+                user: user.username,
+                mode: mode
+            });
+
+            location.href =
+                "/Re-Ratch-News/profile/profile.html?"
+                + params.toString();
+
+        });
+    }
+
+    document.querySelector(".profile-link")
+        .addEventListener("click", function() {
+            openProfile("articles");
+        });
+
+    document.querySelector(".my-articles-link")
+        .addEventListener("click", function() {
+            openProfile("articles");
+        });
+
+    document.querySelector(".saved-articles-link")
+        .addEventListener("click", function() {
+            openProfile("saved");
+        });
+
+
     // ログアウト
     document.querySelector(".logout-button")
         .addEventListener("click", async function() {
 
+            if (busy) return;
+
+            busy = true;
+
             try {
 
-                await api("/api/logout", {}, sessionToken);
+                // サーバー側でセッションを失効
+                await api("/api/logout", {}, rrToken);
 
-                sessionToken = null;
-                pending = null;
+                // ブラウザ側のログイン情報も削除
+                rrSaveSession(null, null);
 
-                document.querySelector(".account-menu")
-                    .hidden = true;
-
-                document.querySelector(".login-button")
-                    .hidden = false;
-
-                stepThree.hidden = true;
-                stepTwo.hidden = true;
-                stepOne.hidden = false;
+                location.reload();
 
             } catch {
 
                 alert("ログアウトできませんでした。");
 
+            } finally {
+
+                busy = false;
+
             }
         });
+
+
+    // ページを開いたときのログイン状態の復元
+    const loginButton =
+        document.querySelector(".login-button");
+
+    loginButton.disabled = true;
+
+    getCurrentUser().then(function(user) {
+
+        rrRenderHeader(user);
+
+    }).finally(function() {
+
+        loginButton.disabled = false;
+
+    });
+
+
+    // ブラウザの戻る操作による古い画面の復元対策
+    window.addEventListener("pageshow", function(event) {
+
+        if (event.persisted) {
+            location.reload();
+        }
+
+    });
 }
 
 
