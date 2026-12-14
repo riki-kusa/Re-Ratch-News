@@ -41,3 +41,25 @@ export function readSessionCookie(request) {
 
     return token;
 }
+
+// Cookieを発行する
+export function createSessionCookie(token, expiresAt) {
+
+    const maxAge = Math.max(
+        0,
+        Math.floor((expiresAt - Date.now()) / 1000)
+    );
+
+    return `${COOKIE_NAME}=${token}; ` +
+        `Path=/; HttpOnly; Secure; ` +
+        `SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+
+// Cookieを削除する
+export function clearSessionCookie() {
+
+    return `${COOKIE_NAME}=; ` +
+        `Path=/; HttpOnly; Secure; ` +
+        `SameSite=Lax; Max-Age=0`;
+}
