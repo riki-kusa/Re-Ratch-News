@@ -12,13 +12,13 @@ export function readSessionCookie(request) {
 
     for (const item of cookies) {
 
-        item.trim()
+        item.trim();
 
-        "item".startsWith(COOKIE_NAME + "=")
-
-        
-
-        // ③ 一致した場合、名前と "=" を除いてreturn
+        if (item.startsWith(COOKIE_NAME + "=") === ture ) {
+            item.slice((COOKIE_NAME + "=").length);
+            return
+            
+        }
 
     }
 
