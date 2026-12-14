@@ -1119,17 +1119,22 @@ function setupModal(buttonSelector, modalSelector) {
 // Re:Ratch News 共通ログイン管理
 // ========================================
 
-const RR_ORIGIN =
+const RR_DEV_ORIGIN =
     "https://reratch-news-dev.reratch.workers.dev";
 
+const RR_PROD_ORIGIN =
+    "https://reratch-news.reratch.workers.dev";
 
-// 現在の配信先から認証方式を決定
-const RR_COOKIE_MODE =
-    location.origin === RR_ORIGIN;
+
+// Cookie方式を利用できるオリジン
+const RR_COOKIE_MODE = (
+    location.origin === RR_DEV_ORIGIN ||
+    location.origin === RR_PROD_ORIGIN
+);
 
 
 // APIの接続先
-const RR_API = RR_COOKIE_MODE ? "" : RR_ORIGIN;
+const RR_API = RR_COOKIE_MODE ? "" : RR_DEV_ORIGIN;
 
 
 const RR_TOKEN_KEY = "reratch-news.dev.session";
