@@ -3649,7 +3649,7 @@ body[data-page="profile"] .profile-main {
 @media screen and (min-width: 769px) {
 
     .series-overview {
-        --series-fade-height: clamp(180px, 35vh, 350px);
+        --series-fade-height: clamp(240px, 45vh, 450px);
 
         min-height: calc(100vh - 25px);
 
@@ -3657,17 +3657,19 @@ body[data-page="profile"] .profile-main {
 
         border-radius: 12px 12px 0 0;
 
-        -webkit-mask-image: linear-gradient(
+        --series-mask: linear-gradient(
             to bottom,
-            black calc(100% - var(--series-fade-height)),
+            #000 calc(100% - var(--series-fade-height)),
+            rgba(0, 0, 0, 0.97) calc(100% - var(--series-fade-height) * 0.85),
+            rgba(0, 0, 0, 0.84) calc(100% - var(--series-fade-height) * 0.7),
+            rgba(0, 0, 0, 0.5) calc(100% - var(--series-fade-height) * 0.5),
+            rgba(0, 0, 0, 0.16) calc(100% - var(--series-fade-height) * 0.3),
+            rgba(0, 0, 0, 0.03) calc(100% - var(--series-fade-height) * 0.15),
             transparent 100%
         );
 
-        mask-image: linear-gradient(
-            to bottom,
-            black calc(100% - var(--series-fade-height)),
-            transparent 100%
-        );
+        -webkit-mask-image: var(--series-mask);
+        mask-image: var(--series-mask);
     }
 }
 
