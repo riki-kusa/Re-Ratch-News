@@ -1,6 +1,12 @@
 // セッション確認・ログアウト
 import { getSession, revokeSession } from "./session.mjs";
 
+import {
+    readSessionCookie,
+    createSessionCookie,
+    clearSessionCookie
+} from "./cookie.mjs";
+
 // 認証コード発行
 import { issueChallenge } from "./auth.mjs";
 
@@ -24,6 +30,37 @@ function json(data, status = 200, headers = {}) {
 
 // 読み取りを許可するサイトのオリジン
 const SITE_ORIGIN = "https://riki-kusa.github.io";
+
+const COOKIE_ORIGIN =
+    "https://reratch-news-dev.reratch.workers.dev";
+
+
+// Cookie方式の通信か判定
+function usesCookieSession(request) {
+
+    return request.headers.get("X-RR-Session") === "cookie";
+
+}
+
+function getRequestToken(request) {
+
+    const CookieResults = usesCookieSession(request);
+
+    if (request.headers.get("Authorization") === null) {
+        return
+    }
+
+    if (CookieResults) {
+        readSessionCookie();
+    } else {
+        Authorization();
+    }
+
+    if (startsWith("Bearer ")) {
+        return startsWith.slice(7)
+    }
+
+}
 
 
 // CORS用のヘッダーを応答に追加する
@@ -123,6 +160,36 @@ async function handleRequest(
     const path = new URL(request.url).pathname;
 
 
+    const origin = request.headers.get("Origin");
+
+    // Cookie方式は正規のCloudflare版に限定
+    if (usesCookieSession(request)) {
+
+        if (
+            new URL(request.url).origin !== COOKIE_ORIGIN ||
+            (origin !== null && origin !== COOKIE_ORIGIN)
+        ) {
+            return json({ error: "invalid_origin" }, 403);
+        }
+
+    }
+
+    // データを書き換える通信の送信元を確認
+    if (
+        path.startsWith("/api/") &&
+        request.method !== "GET" &&
+        request.method !== "HEAD"
+    ) {
+
+        if (origin !== SITE_ORIGIN && origin !== COOKIE_ORIGIN) {
+
+            return json({ error: "invalid_origin" }, 403);
+
+        }
+
+    }
+
+
     // 基本的な通信確認
     if (path === "/api/health") {
 
@@ -149,21 +216,7 @@ async function handleRequest(
             );
         }
 
-        // ブラウザから送られた認証情報を取得
-const authorization =
-    request.headers.get("Authorization");
-
-// トークンが存在しない場合の初期値
-let token = null;
-
-// Bearer方式で認証情報が送られた場合
-if (
-    authorization &&
-    authorization.startsWith("Bearer ")
-) {
-    // Bearerという部分を除いてトークンを取得
-    token = authorization.slice(7);
-}
+const token = getRequestToken(request);
 
 // D1からログイン中の会員情報を取得
 const session = await getSession(env.DB, token);
@@ -305,16 +358,19 @@ if (
     // ログアウト
     if (path === "/api/logout") {
 
-        const authorization =
-            request.headers.get("Authorization");
+        const token = getRequestToken(request);
 
-        const token =
-            authorization?.startsWith("Bearer ")
-                ? authorization.slice(7)
-                : null;
-
-        // セッションを失効させる
+        // D1のセッションを失効させる
         await revokeSession(env.DB, token);
+
+        // Cookie方式ではブラウザのCookieも削除
+        if (usesCookieSession(request)) {
+
+            return json({ ok: true }, 200, {
+                "Set-Cookie": clearSessionCookie()
+            });
+
+        }
 
         return json({ ok: true });
     }
@@ -373,7 +429,19 @@ if (
         return json(result.data, result.status);
     }
 
-    // 成功した場合はログイン情報を返す
+    // Cookie方式でログインする場合
+    if (usesCookieSession(request)) {
+
+        return json(result.data, 200, {
+            "Set-Cookie": createSessionCookie(
+                result.token,
+                result.data.expires_at
+            )
+        });
+
+    }
+
+    // 移行期間中の旧Bearer方式
     return json({
         ...result.data,
         token: result.token
