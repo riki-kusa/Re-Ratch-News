@@ -1,5 +1,7 @@
 const COOKIE_NAME = "__Host-rr_session";
 
+
+// Cookieからセッショントークンを取得
 export function readSessionCookie(request) {
 
     const cookie = request.headers.get("Cookie");
@@ -10,17 +12,32 @@ export function readSessionCookie(request) {
 
     const cookies = cookie.split(";");
 
+    let token = null;
+
     for (const item of cookies) {
 
-        item.trim();
+        const value = item.trim();
 
-        if (item.startsWith(COOKIE_NAME + "=") === ture ) {
-            item.slice((COOKIE_NAME + "=").length);
-            return
-            
+        if (value.startsWith(COOKIE_NAME + "=")) {
+
+            // 同名のCookieが複数あれば拒否
+            if (token !== null) {
+                return null;
+            }
+
+            token = value.slice(
+                (COOKIE_NAME + "=").length
+            );
         }
-
     }
 
-    return null;
+    // トークンの形式を検証
+    if (
+        token === null ||
+        !/^[A-Za-z0-9_-]{43}$/.test(token)
+    ) {
+        return null;
+    }
+
+    return token;
 }
