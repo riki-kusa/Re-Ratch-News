@@ -1,4 +1,11 @@
-import { mkdir, rm, cp } from "node:fs/promises";
+// トップページのURLを維持する
+await writeFile(
+    join(dist, "_redirects"),
+    "/ /Re-Ratch-News/ 302\n" +
+    "/Re-Ratch-News /Re-Ratch-News/ 302\n" +
+    "/Re-Ratch-News/ /Re-Ratch-News/index.html 200\n",
+    "utf8"
+);
 
 import { join, dirname } from "node:path";
 
