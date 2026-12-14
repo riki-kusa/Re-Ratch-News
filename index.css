@@ -620,6 +620,7 @@ header {
     padding: 12px;
     border-radius: 12px;
     overflow: hidden;
+    clip-path: inset(0 round 12px);
     background-color: #f4f4f4;
     color: #222222;
 }
