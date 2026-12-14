@@ -31,8 +31,10 @@ function json(data, status = 200, headers = {}) {
 // 読み取りを許可するサイトのオリジン
 const SITE_ORIGIN = "https://riki-kusa.github.io";
 
-const COOKIE_ORIGIN =
-    "https://reratch-news-dev.reratch.workers.dev";
+const COOKIE_ORIGINS = new Set([
+    "https://reratch-news-dev.reratch.workers.dev",
+    "https://reratch-news.reratch.workers.dev"
+]);
 
 
 // Cookie方式の通信か判定
@@ -150,7 +152,8 @@ async function verifyHuman(env, turnstileToken) {
         data.success === true &&
         (
             data.hostname === "riki-kusa.github.io" ||
-            data.hostname === "reratch-news-dev.reratch.workers.dev"
+            data.hostname === "reratch-news-dev.reratch.workers.dev" ||
+            data.hostname === "reratch-news.reratch.workers.dev"
         ) &&
         data.action === "login"
     );
@@ -170,9 +173,11 @@ async function handleRequest(
     // Cookie方式は正規のCloudflare版に限定
     if (usesCookieSession(request)) {
 
+        const targetOrigin = new URL(request.url).origin;
+
         if (
-            new URL(request.url).origin !== COOKIE_ORIGIN ||
-            (origin !== null && origin !== COOKIE_ORIGIN)
+            !COOKIE_ORIGINS.has(targetOrigin) ||
+            (origin !== null && origin !== targetOrigin)
         ) {
             return json({ error: "invalid_origin" }, 403);
         }
@@ -186,7 +191,13 @@ async function handleRequest(
         request.method !== "HEAD"
     ) {
 
-        if (origin !== SITE_ORIGIN && origin !== COOKIE_ORIGIN) {
+        if (
+        origin !== SITE_ORIGIN &&
+        (
+            !COOKIE_ORIGINS.has(origin) ||
+            origin !== new URL(request.url).origin
+        )
+    ) {
 
             return json({ error: "invalid_origin" }, 403);
 
