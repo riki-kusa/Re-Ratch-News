@@ -106,7 +106,10 @@ async function verifyHuman(env, turnstileToken) {
 
     return (
         data.success === true &&
-        data.hostname === "riki-kusa.github.io" || "reratch-news-dev.reratch.workers.dev"
+        (
+            data.hostname === "riki-kusa.github.io" ||
+            data.hostname === "reratch-news-dev.reratch.workers.dev"
+        ) &&
         data.action === "login"
     );
 }
