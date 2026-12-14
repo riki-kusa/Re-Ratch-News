@@ -500,7 +500,7 @@ relatedSection.hidden = relatedArticles.length === 0;
 
 copyButton.addEventListener("click", async function() {
 
-    const url = new URL(location.pathname, location.origin);
+    const url = new URL(location.pathname, RR_PROD_ORIGIN);
     url.searchParams.set("id", foundArticle.id);
 
     try {
