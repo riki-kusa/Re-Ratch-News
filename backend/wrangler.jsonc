@@ -8,6 +8,12 @@
     // Workersの動作仕様の基準日
     "compatibility_date": "2026-12-11",
     "keep_vars": true,
+    // 静的ファイルの配信設定
+    "assets": {
+        "directory": "./dist",
+        "run_worker_first": false,
+        "html_handling": "none"
+    },
 
     // D1との接続設定
     "d1_databases": [
