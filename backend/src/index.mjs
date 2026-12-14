@@ -44,22 +44,27 @@ function usesCookieSession(request) {
 
 function getRequestToken(request) {
 
-    const CookieResults = usesCookieSession(request);
+    // Cookie方式の場合
+    if (usesCookieSession(request)) {
 
-    if (request.headers.get("Authorization") === null) {
-        return
+        return readSessionCookie(request);
+
     }
 
-    if (CookieResults) {
-        readSessionCookie();
-    } else {
-        Authorization();
+    // 従来のBearer方式の場合
+    const authorization =
+        request.headers.get("Authorization");
+
+    if (
+        authorization !== null &&
+        authorization.startsWith("Bearer ")
+    ) {
+
+        return authorization.slice(7);
+
     }
 
-    if (startsWith("Bearer ")) {
-        return startsWith.slice(7)
-    }
-
+    return null;
 }
 
 
