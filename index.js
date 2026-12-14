@@ -1119,8 +1119,18 @@ function setupModal(buttonSelector, modalSelector) {
 // Re:Ratch News 共通ログイン管理
 // ========================================
 
-const RR_API =
+const RR_ORIGIN =
     "https://reratch-news-dev.reratch.workers.dev";
+
+
+// 現在の配信先から認証方式を決定
+const RR_COOKIE_MODE =
+    location.origin === RR_ORIGIN;
+
+
+// APIの接続先
+const RR_API = RR_COOKIE_MODE ? "" : RR_ORIGIN;
+
 
 const RR_TOKEN_KEY = "reratch-news.dev.session";
 
@@ -1128,9 +1138,19 @@ let rrToken = null;
 let rrUserPromise = null;
 
 
-// 保存されているログイン情報を取得
+// 旧認証方式の保存情報
 try {
-    rrToken = sessionStorage.getItem(RR_TOKEN_KEY);
+
+    if (RR_COOKIE_MODE) {
+
+        sessionStorage.removeItem(RR_TOKEN_KEY);
+
+    } else {
+
+        rrToken = sessionStorage.getItem(RR_TOKEN_KEY);
+
+    }
+
 } catch {}
 
 
@@ -1143,8 +1163,14 @@ async function rrRequest(path, body, token = null) {
         headers["Content-Type"] = "application/json";
     }
 
-    if (token) {
+    if (RR_COOKIE_MODE) {
+
+        headers["X-RR-Session"] = "cookie";
+
+    } else if (token) {
+
         headers.Authorization = "Bearer " + token;
+
     }
 
     // 通信が終わらない場合に中断する
@@ -1158,8 +1184,9 @@ async function rrRequest(path, body, token = null) {
     try {
 
         const response = await fetch(RR_API + path, {
-            method: body === undefined ? "GET" : "POST",
-            headers,
+        method: body === undefined ? "GET" : "POST",
+        credentials: "same-origin",
+        headers,
             body: body === undefined
                 ? undefined
                 : JSON.stringify(body),
@@ -1184,6 +1211,16 @@ async function rrRequest(path, body, token = null) {
 
 // ログイン情報を保存・削除する
 function rrSaveSession(token, user) {
+
+        // Cookie方式ではトークンをJSで保存しない
+    if (RR_COOKIE_MODE) {
+
+        rrToken = null;
+
+        rrUserPromise = Promise.resolve(user);
+
+        return;
+    }
 
     rrToken = token;
     rrUserPromise = Promise.resolve(user);
@@ -1211,7 +1248,7 @@ function rrSaveSession(token, user) {
 // 現在ログインしている利用者を取得
 function getCurrentUser() {
 
-    if (!rrToken) {
+    if (!RR_COOKIE_MODE && !rrToken) {
         return Promise.resolve(null);
     }
 
