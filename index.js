@@ -2063,6 +2063,19 @@ const previewMode =
 
 async function startSite() {
 
+        // 旧GitHub Pagesから正式サイトへ転送
+    if (location.origin === "https://riki-kusa.github.io") {
+
+        location.replace(
+            RR_PROD_ORIGIN +
+            location.pathname +
+            location.search +
+            location.hash
+        );
+
+        return;
+    }
+
     if (maintenanceMode && !previewMode) {
         location.replace(
             "/Re-Ratch-News/maintenance.html"
