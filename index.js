@@ -2091,7 +2091,7 @@ function initPostPreview() {
             
             image.src= article.image;
 
-            body.textContent = article.body;
+            body.textContent = article.body + "......";
 
             // 記事データの表示領域を表示する
             result.hidden = false;
