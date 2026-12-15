@@ -211,7 +211,19 @@ async function handleRequest(
     }
 
 // 記事情報の取得APIにアクセスした場合だけ実行する
-if (path === "/api/articles/preview") {
+// プレビューまたは投稿確定の場合
+if (
+    path === "/api/articles/preview" ||
+    path === "/api/articles/submit"
+) {
+
+    // 投稿確定の場合はtrue、それ以外はfalse
+    const isSubmit = path === "/api/articles/submit";
+
+    // 公開準備が完了するまで投稿確定を停止する
+    if (isSubmit && env.ARTICLE_SUBMIT_ENABLED !== "true") {
+        return json({ error: "submit_unavailable" }, 503);
+    }
 
     // POST以外の通信方法を拒否する
     if (request.method !== "POST") {
@@ -264,10 +276,21 @@ if (path === "/api/articles/preview") {
         );
     }
 
-    // 会員IDを使って取得回数の制限を確認する
-    const result = await env.ARTICLE_PREVIEW_LIMIT.limit({
-        key: String(session.id)
-    });
+// 使用する回数制限を格納する変数
+let limiter;
+
+if (isSubmit) {
+    // 投稿確定用の制限
+    limiter = env.ARTICLE_SUBMIT_LIMIT;
+} else {
+    // プレビュー用の制限
+    limiter = env.ARTICLE_PREVIEW_LIMIT;
+}
+
+// 選択した回数制限を実行する
+const result = await limiter.limit({
+    key: String(session.id)
+});
 
     // 制限に達していたらScratchには通信せず終了する
     if (!result.success) {
@@ -323,6 +346,54 @@ if (path === "/api/articles/preview") {
             503
         );
     }
+
+    // 投稿確定の場合だけ実行する
+if (isSubmit) {
+
+    // クレジット情報の形式を確認する
+    if (typeof project.description !== "string") {
+        return json({ error: "scratch_unavailable" }, 503);
+    }
+
+    // 現在時刻を取得する
+    const now = Date.now();
+
+    // SQLを準備する
+    const statement = env.DB.prepare(`
+        INSERT INTO articles (
+            id, author_id, author, title,
+            body, credits, image,
+            published_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO NOTHING
+    `);
+
+    // SQLの「?」に値を順番に設定する
+    const prepared = statement.bind(
+        projectId,
+        session.id,
+        session.username,
+        project.title,
+        project.instructions,
+        project.description,
+        "https://cdn2.scratch.mit.edu/get_image/project/" +
+            projectId + "_480x360.png",
+        now,
+        now
+    );
+
+    // SQLを実行する
+    const inserted = await prepared.run();
+
+    // 記事が追加されなかった場合
+    if (inserted.meta.changes === 0) {
+        return json({ error: "already_published" }, 409);
+    }
+
+    // 投稿成功を伝える
+    return json({ ok: true, id: projectId }, 201);
+}
 
     // プレビューに必要な情報だけをブラウザに返す
     return json({
