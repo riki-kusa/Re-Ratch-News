@@ -2021,6 +2021,12 @@ function initPostPreview() {
     // 記事情報の取得ボタン
     const fetchButton = modal.querySelector(".post-fetch");
 
+    // 既存の記事情報取得ボタン
+    const fetchButton = modal.querySelector(".post-fetch");
+
+    // 新しく追加：投稿確定ボタン
+    const submitButton = modal.querySelector(".post-submit");
+
     // エラーメッセージなどの表示場所
     const message = modal.querySelector(".post-message");
 
@@ -2041,10 +2047,23 @@ function initPostPreview() {
     // 現在、取得制限によって操作を禁止しているか
     let coolingDown = false;
 
+    // プレビュー取得に成功した作品のURL
+    // 最初は取得していないのでnull
+    let readyUrl = null;
+
+    // 投稿回数制限によって停止中かどうか
+    let submitCoolingDown = false;
+
 
     // プレビューを取得前の状態に戻す関数
     // 引数なし・戻り値なし
     function resetPreview() {
+
+        // プレビュー済みURLを消す
+        readyUrl = null;
+
+        // 投稿ボタンを無効にする
+        submitButton.disabled = true;
 
         // 取得した記事の表示領域を隠す
         result.hidden = true;
@@ -2101,6 +2120,12 @@ function initPostPreview() {
 
             // CSSを取得成功時のデザインに変更
             preview.classList.add("is-ready");
+
+            // プレビュー取得に成功したURLを記録する
+            readyUrl = input.value;
+
+            // 投稿回数制限中でなければボタンを有効にする
+            submitButton.disabled = submitCoolingDown;
 
             message.textContent = "記事情報を取得しました。";
 
