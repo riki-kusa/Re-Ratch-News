@@ -210,31 +210,137 @@ async function handleRequest(
 
     }
 
-    if (path === "/api/articles/preview") {
+// 記事情報の取得APIにアクセスした場合だけ実行する
+if (path === "/api/articles/preview") {
 
-        if (session === null) {
-            return json(
-                { error: "login_required" },
-                401
-            );
-         }
-         if (
-            url.origin !== "https://scratch.mit.edu" ||
-            url.username ||
-            url.password
-         ) {
-            return json(
-                { error: "invalid_project_url" },
-                429
-            );
-         }
-
+    // POST以外の通信方法を拒否する
+    if (request.method !== "POST") {
+        return json(
+            { error: "method_not_allowed" },
+            405
+        );
     }
-    
-    const data = await request.json();
-    const projectId = getProjectId(data.url);
+
+    // 通信情報からログイン用トークンを取り出す
+    const token = getRequestToken(request);
+
+    // D1でログイン状態を確認し、会員情報を取得する
+    const session = await getSession(env.DB, token);
+
+    // 未ログインなら拒否する
+    if (session === null) {
+        return json(
+            { error: "login_required" },
+            401
+        );
+    }
+
+    // 送信されたJSONを格納する変数
+    let data;
+
+    try {
+
+        // ブラウザから送信されたJSONを読み取る
+        data = await request.json();
+
+    } catch (error) {
+
+        // JSONの形式が正しくない場合は拒否する
+        return json(
+            { error: "invalid_json" },
+            400
+        );
+    }
+
+    // 送信されたURLからScratch作品IDを取得する
+    // URLが不正な場合、getProjectIdはnullを返す
+    const projectId = getProjectId(data?.url);
+
+    // URLが不正なら拒否する
+    if (projectId === null) {
+        return json(
+            { error: "invalid_project_url" },
+            400
+        );
+    }
+
+    // 会員IDを使って取得回数の制限を確認する
+    const result = await env.ARTICLE_PREVIEW_LIMIT.limit({
+        key: String(session.id)
+    });
+
+    // 制限に達していたらScratchには通信せず終了する
+    if (!result.success) {
+        return json(
+            { error: "too_many_requests" },
+            429
+        );
+    }
+
+    // Scratch APIから作品情報を取得する
     const project = await loadProject(projectId);
-    
+
+    // 作品が見つからなかった場合は拒否する
+    if (project === null) {
+        return json(
+            { error: "project_not_found" },
+            404
+        );
+    }
+
+    // 取得した作品IDが要求したIDと一致するか確認
+    if (project.id !== projectId) {
+        return json(
+            { error: "scratch_unavailable" },
+            503
+        );
+    }
+
+    // 共有されていない作品は拒否する
+    if (project.public !== true) {
+        return json(
+            { error: "project_not_public" },
+            403
+        );
+    }
+
+    // 作品の作者IDとログイン中の会員IDを比較する
+    // 一致しなければ他人の作品なので拒否する
+    if (project.author?.id !== session.id) {
+        return json(
+            { error: "not_project_owner" },
+            403
+        );
+    }
+
+    // タイトルと本文が文字列であることを確認する
+    if (
+        typeof project.title !== "string" ||
+        typeof project.instructions !== "string"
+    ) {
+        return json(
+            { error: "scratch_unavailable" },
+            503
+        );
+    }
+
+    // プレビューに必要な情報だけをブラウザに返す
+    return json({
+        id: projectId,
+
+        title: project.title,
+
+        // 正規のScratch画像配信URLを組み立てる
+        image:
+            "https://cdn2.scratch.mit.edu/get_image/project/" +
+            projectId + "_480x360.png",
+
+        // 本文の先頭30文字だけを取得する
+        body: Array.from(project.instructions)
+            .slice(0, 30)
+            .join("")
+    });
+}
 
 
     // 基本的な通信確認
