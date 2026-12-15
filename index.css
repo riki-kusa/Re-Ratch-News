@@ -4391,8 +4391,10 @@ header:has(.login) {
 }
 
 /* 記事情報取得ボタン */
+
 .post-fetch {
-    margin-top: 10px;
+    display: block;
+    margin-top: 18px;
 }
 
 /* 通信状況・エラーメッセージ */
@@ -4420,9 +4422,10 @@ header:has(.login) {
     display: none;
 }
 
-/* 記事詳細のタイトルを縮小したデザイン */
+/* プレビューの記事タイトル */
 .post-title {
     font-size: 20px;
+    font-weight: 700;
     line-height: 1.5;
     margin-bottom: 14px;
     overflow-wrap: anywhere;
