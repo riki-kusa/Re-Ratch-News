@@ -13,7 +13,7 @@
         "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1390883910_480x360.png",
         "imageModified": "2026-12-07T03:45:07.000Z",
         "imageVersion": "9c8add6a4a23adc2",
-        "topicPeriod": 6933
+        "topicPeriod": 6934
     },
     {
         "id": 1399301417,
@@ -25,7 +25,7 @@
         "credits": "[ここにクレジットです。テスト1です。]\n(テスト1)\n\n©Re:Ratch Federation 2026 広報チーム\nサムネイル画像: @aaaaaa様\n[SERIES: テスト新聞]\n情報出展: https://scratch.mit.edu/studios/51991760/\n(もし広報チームによる周期新聞の場合はここに、「広報チーム周期新聞と記載。」)\n",
         "favorites": 1,
         "loves": 0,
-        "views": 13,
+        "views": 14,
         "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1399301417_480x360.png",
         "imageModified": "2026-11-26T04:37:59.000Z",
         "imageVersion": "a3b6e1aa347be7fb"
@@ -48,14 +48,14 @@
     {
         "id": 1399302174,
         "favorites": 0,
-        "loves": 1,
+        "loves": 2,
         "title": "テスト用Re:Ratch News投稿2",
         "body": "[RERATCH-EMBED]\n# [ここはテスト2です。]\n## [ここはテスト2です。]\n### [ここはテスト2です。]\n#### [ここはテスト2です。]\n##### [ここはテスト2です。]\n###### [ここはテスト2です。]\n\n**[ここはテスト2です。]**\n\n*[ここはテスト2です。]*\n\n~~[ここはテスト2です。]~~\n\n1. [ここはテスト2です。]\n1. [ここはテスト2です。]\n\n> [ここはテスト2です。]\n> [ここはテスト2です。]\n\n---\n***\n\n `コード`\n\n```\nconsole.log(“テスト”)\n```\n\n| 列1 | 列2 |\n| --- | --- |\n| あ | あ |\n\n[リンク](https://scratch.mit.edu/)",
         "credits": "***[ここにクレジットです。テスト2です。]***\n(テスト2)\n\n©Re:Ratch Federation 2026 広報チーム\nサムネイル画像: @iiiiiiiii様\n情報出展: https://scratch.mit.edu/studios/51991760/\n[SERIES: テスト新聞]\n(もし広報チームによる周期新聞の場合はここに、「広報チーム周期新聞と記載。」)\n",
         "author": "riki-kusa",
         "image": "/Re-Ratch-News/thumbnails/1399302174.webp?v=b752793482aa38c9",
         "sharedAt": "2026-11-04T10:47:28.000Z",
-        "views": 19,
+        "views": 20,
         "imageSource": "https://cdn2.scratch.mit.edu/get_image/project/1399302174_480x360.png",
         "imageModified": "2026-11-24T05:01:05.000Z",
         "imageVersion": "b752793482aa38c9"
