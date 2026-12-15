@@ -16,6 +16,11 @@ import {
     loadScratchComments
 } from "./scratch-auth.mjs";
 
+import {
+    getProjectId,
+    loadProject
+} from "./articles.mjs";
+
 // JSON形式の応答を作る
 function json(data, status = 200, headers = {}) {
     return Response.json(data, {
@@ -204,6 +209,32 @@ async function handleRequest(
         }
 
     }
+
+    if (path === "/api/articles/preview") {
+
+        if (session === null) {
+            return json(
+                { error: "login_required" },
+                401
+            );
+         }
+         if (
+            url.origin !== "https://scratch.mit.edu" ||
+            url.username ||
+            url.password
+         ) {
+            return json(
+                { error: "invalid_project_url" },
+                429
+            );
+         }
+
+    }
+    
+    const data = await request.json();
+    const projectId = getProjectId(data.url);
+    const project = await loadProject(projectId);
+    
 
 
     // 基本的な通信確認
