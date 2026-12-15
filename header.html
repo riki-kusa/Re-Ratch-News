@@ -210,19 +210,41 @@
         Scratchで制作した記事を掲載する
     </p>
 
-    <label for="project-url">プロジェクトURL</label>
+<label for="project-url">プロジェクトURL</label>
 
-    <input type="url"
-        id="project-url"
-        placeholder="https://scratch.mit.edu/projects/...">
+<input type="url"
+    id="project-url"
+    placeholder="https://scratch.mit.edu/projects/...">
 
-    <div class="post-preview">
-        <p>取得した記事のプレビュー</p>
+<button type="button"
+    class="modal-secondary post-fetch">
+    記事情報を取得
+</button>
+
+<p class="post-message" role="status"></p>
+
+<div class="post-preview">
+    <p class="post-placeholder">
+        取得した記事のプレビュー
+    </p>
+
+    <div class="post-result" hidden>
+
+        <h3 class="post-title"></h3>
+
+        <img class="post-image"
+            alt="記事のサムネイル">
+
+        <p class="post-body"></p>
+
     </div>
+</div>
 
-    <button type="button" class="modal-primary" disabled>
-        記事を投稿する
-    </button>
+<button type="button"
+    class="modal-primary post-submit"
+    disabled>
+    記事を投稿する
+</button>
 
     <div class="modal-footer">
         記事の投稿について
