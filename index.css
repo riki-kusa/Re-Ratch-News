@@ -4389,3 +4389,65 @@ header:has(.login) {
     }
 
 }
+
+/* 記事情報取得ボタン */
+.post-fetch {
+    margin-top: 10px;
+}
+
+/* 通信状況・エラーメッセージ */
+.post-message {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #950101;
+    overflow-wrap: anywhere;
+}
+
+.post-message:not(:empty) {
+    margin-top: 12px;
+}
+
+/* 記事情報を取得した場合の枠 */
+.post-preview.is-ready {
+    display: block;
+    padding: 16px;
+    border: 1px solid #dddddd;
+    color: #222222;
+}
+
+/* 取得前のファイルアイコンを隠す */
+.post-preview.is-ready::before {
+    display: none;
+}
+
+/* 記事詳細のタイトルを縮小したデザイン */
+.post-title {
+    font-size: 20px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* サムネイル */
+.post-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    border-radius: 6px;
+    margin-bottom: 14px;
+}
+
+/* 記事本文のプレビュー */
+.post-body {
+    font-size: 14px;
+    line-height: 2;
+    padding: 12px 0;
+    border-top: 1px solid #dddddd;
+    overflow-wrap: anywhere;
+}
+
+/* 非表示に指定された要素を確実に隠す */
+.post-modal [hidden] {
+    display: none !important;
+}
