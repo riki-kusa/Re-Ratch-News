@@ -2006,6 +2006,173 @@ if (widgetId !== null) {
     });
 }
 
+// 記事投稿モーダルの初期化を行う関数
+function initPostPreview() {
+
+    // 投稿モーダルのHTML要素を取得
+    const modal = document.querySelector(".post-modal");
+
+    // 投稿モーダルが存在しない場合は終了
+    if (!modal) return;
+
+    // URL入力欄
+    const input = modal.querySelector("#project-url");
+
+    // 記事情報の取得ボタン
+    const fetchButton = modal.querySelector(".post-fetch");
+
+    // エラーメッセージなどの表示場所
+    const message = modal.querySelector(".post-message");
+
+    // プレビュー全体の表示場所
+    const preview = modal.querySelector(".post-preview");
+
+    // 取得前に表示する案内文
+    const placeholder = modal.querySelector(".post-placeholder");
+
+    // 取得した記事を表示する場所
+    const result = modal.querySelector(".post-result");
+
+    // 記事タイトル・画像・本文のHTML要素
+    const title = modal.querySelector(".post-title");
+    const image = modal.querySelector(".post-image");
+    const body = modal.querySelector(".post-body");
+
+    // 現在、取得制限によって操作を禁止しているか
+    let coolingDown = false;
+
+
+    // プレビューを取得前の状態に戻す関数
+    // 引数なし・戻り値なし
+    function resetPreview() {
+
+        // 取得した記事の表示領域を隠す
+        result.hidden = true;
+
+        // 取得前の案内文を表示する
+        placeholder.hidden = false;
+
+        // プレビュー取得済みを表すCSSクラスを削除
+        preview.classList.remove("is-ready");
+    }
+
+
+    // URLが変更されたら古いプレビューを隠す
+    input.addEventListener("input", resetPreview);
+
+
+    // 取得ボタンが押された場合に実行する
+    // asyncによって関数内でawaitが使える
+    fetchButton.addEventListener("click", async function() {
+
+        // 古いプレビューを隠す
+        resetPreview();
+
+        // 取得中に再びボタンが押されることを防ぐ
+        fetchButton.disabled = true;
+
+        // 通信中のURL変更を防ぐ
+        input.disabled = true;
+
+        // 利用者に取得中であることを伝える
+        message.textContent = "記事情報を取得しています……";
+
+        try {
+
+            // 入力されたURLをWorkerへ送信する
+            // 取得した記事情報をarticleに格納する
+            const article = await rrRequest(
+                "/api/articles/preview",
+                { url: input.value },
+                rrToken
+            );
+            
+            title.textContent = article.title;
+            
+            image.src= article.image;
+
+            body.textContent = article.body;
+
+            // 記事データの表示領域を表示する
+            result.hidden = false;
+
+            // 取得前の案内文を隠す
+            placeholder.hidden = true;
+
+            // CSSを取得成功時のデザインに変更
+            preview.classList.add("is-ready");
+
+            message.textContent = "記事情報を取得しました。";
+
+
+        } catch (error) {
+
+            // Workerが返すエラー名と
+            // 利用者に表示する文章の対応表
+            const messages = {
+
+                login_required:
+                    "ログインし直してください。",
+
+                invalid_project_url:
+                    "Scratchの作品URLを入力してください。",
+
+                project_not_found:
+                    "作品が見つかりません。共有状態を確認してください。",
+
+                project_not_public:
+                    "共有されていない作品は投稿できません。",
+
+                not_project_owner:
+                    "自分が制作した作品のみ投稿できます。",
+
+                scratch_unavailable:
+                    "Scratchとの通信に失敗しました。",
+
+                too_many_requests:
+                    "取得回数の上限に達しました。1分ほど経ってから再試行してください。"
+            };
+
+            // error.messageには発生したエラー名が入る
+            // 対応する文章がなければ共通エラーを表示する
+            message.textContent =
+                messages[error.message] ||
+                "記事情報を取得できませんでした。再試行してください。";
+
+
+            // 取得回数の制限に達した場合
+            if (error.message === "too_many_requests") {
+
+                // 取得ボタンを無効のままにする
+                coolingDown = true;
+
+                // 60秒後に指定した関数を実行する
+                setTimeout(function() {
+
+                    coolingDown = false;
+
+                    // 取得ボタンを再び有効化する
+                    fetchButton.disabled = false;
+
+                    message.textContent =
+                        "記事情報を再取得できます。";
+
+                }, 60000);
+            }
+
+        } finally {
+
+            // 成功・失敗のどちらでも実行される
+
+            // 取得制限中ならtrue、そうでなければfalse
+            fetchButton.disabled = coolingDown;
+
+            // URL入力欄を再び操作できるようにする
+            input.disabled = false;
+        }
+    });
+    
+}
 
 function initSharedHeader() {
 
