@@ -305,12 +305,30 @@ if (document.body.dataset.page === "profile") {
         const params = new URLSearchParams(location.search);
         const articleId = params.get("id");
 
-        const response = await fetch("../articles.json");
-        const articles = await response.json();
-        
-        const foundArticle = articles.find(function(article) {
-            return String(article.id) === articleId;
-        });
+        // 記事取得APIの応答を格納する
+let data;
+
+try {
+
+    // 指定IDの記事をWorkersから取得する
+    data = await rrRequest(
+        "/api/articles/detail?id=" +
+        encodeURIComponent(articleId)
+    );
+
+} catch (error) {
+
+    // 取得できない場合は理由を表示して終了する
+    document.querySelector("main").textContent =
+        error.message === "article_not_found"
+        ? "この記事は存在しないか、公開されていません。"
+        : "記事を取得できませんでした。再読み込みしてください。";
+
+    return;
+}
+
+// APIが返した記事情報を取り出す
+const foundArticle = data.article;
 
         const seriesName = getSeriesName(foundArticle.credits);
 
@@ -372,10 +390,7 @@ if (document.body.dataset.page === "profile") {
 
 const metaElement = document.querySelector(".detail-meta");
 
-const sharedDate = new Date(foundArticle.sharedAt)
-    .toLocaleDateString("ja-JP", {
-        timeZone: "Asia/Tokyo"
-    });
+const sharedDate = new Date(foundArticle.published_at)
 
 metaElement.textContent = sharedDate + " 公開";
 
