@@ -2074,6 +2074,10 @@ function initPostPreview() {
 
         // プレビュー取得済みを表すCSSクラスを削除
         preview.classList.remove("is-ready");
+
+        // URLが変更された場合などに案内文を戻す
+        submitMessage.textContent =
+        "記事情報を取得してから投稿してください。";
     }
 
 
