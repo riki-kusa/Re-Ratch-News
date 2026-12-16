@@ -568,6 +568,9 @@ if (path === "/api/articles/series") {
     });
 }
 
+// 基本的な通信確認
+if (path === "/api/health") {
+
         if (request.method !== "GET") {
             return json(
                 { error: "method_not_allowed" },
