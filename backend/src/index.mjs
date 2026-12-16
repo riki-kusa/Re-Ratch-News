@@ -355,6 +355,18 @@ if (isSubmit) {
         return json({ error: "scratch_unavailable" }, 503);
     }
 
+    // クレジットからシリーズ名を探す
+    const seriesMatch = project.description.match(
+        /\[SERIES:\s*([^\]]+)\]/
+    );
+
+    let seriesName = null;
+
+    // シリーズの記載が存在する場合
+    if (seriesMatch !== null) {
+        seriesName = seriesMatch[1].trim() || null;
+    }
+
     // 現在時刻を取得する
     const now = Date.now();
 
@@ -363,9 +375,9 @@ if (isSubmit) {
         INSERT INTO articles (
             id, author_id, author, title,
             body, credits, image,
-            published_at, updated_at
+            published_at, updated_at, series_name
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO NOTHING
     `);
 
@@ -380,7 +392,8 @@ if (isSubmit) {
         "https://cdn2.scratch.mit.edu/get_image/project/" +
             projectId + "_480x360.png",
         now,
-        now
+        now,
+        seriesName
     );
 
     // SQLを実行する
@@ -447,8 +460,31 @@ if (path === "/api/articles/detail") {
         return json({ error: "article_not_found" }, 404);
     }
 
-    // 取得した記事をブラウザに返す
-    return json({ article });
+// 関連記事を格納する配列
+let related = [];
+
+// シリーズに所属している場合
+if (article.series_name) {
+
+    // 同じシリーズの公開記事を最大3件取得する
+    const result = await env.DB.prepare(`
+        SELECT id, title, image, published_at
+        FROM articles
+        WHERE series_name = ?
+        AND status = 'public'
+        AND id != ?
+        ORDER BY published_at DESC
+        LIMIT 3
+    `).bind(
+        article.series_name,
+        articleId
+    ).all();
+
+    related = result.results;
+}
+
+// 現在の記事と関連記事を一緒に返す
+return json({ article, related });
 }
 
     // 記事一覧を取得するAPI
