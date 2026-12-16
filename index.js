@@ -2027,6 +2027,10 @@ function initPostPreview() {
     // エラーメッセージなどの表示場所
     const message = modal.querySelector(".post-message");
 
+    // 投稿ボタン付近のメッセージ表示場所
+    const submitMessage =
+    modal.querySelector(".post-submit-message");
+
     // プレビュー全体の表示場所
     const preview = modal.querySelector(".post-preview");
 
@@ -2118,11 +2122,30 @@ function initPostPreview() {
             // CSSを取得成功時のデザインに変更
             preview.classList.add("is-ready");
 
-            // プレビュー取得に成功したURLを記録する
-            readyUrl = input.value;
+// Workersが投稿可能と判断した場合
+if (article.canSubmit === true) {
 
-            // 投稿回数制限中でなければボタンを有効にする
-            submitButton.disabled = submitCoolingDown;
+    readyUrl = input.value;
+
+    submitButton.disabled = submitCoolingDown;
+
+    if (submitCoolingDown) {
+        submitMessage.textContent =
+            "投稿回数の上限に達しました。お待ちください。";
+    } else {
+        submitMessage.textContent =
+            "記事の内容を確認してから投稿してください。";
+    }
+
+} else {
+
+    // プレビューは表示するが、投稿はさせない
+    readyUrl = null;
+    submitButton.disabled = true;
+
+    submitMessage.textContent =
+        "現在は記事投稿機能の公開準備中です。";
+}
 
             message.textContent = "記事情報を取得しました。";
 
