@@ -877,42 +877,36 @@ searchForm.addEventListener("submit", function(event) {
         return;
     }
 
-// D1から記事一覧を取得する
-const articleData = await rrRequest(
-    "/api/articles/list?offset=0"
-);
+// D1から記事一覧・シリーズ一覧を取得する
+const articleData = await rrRequest("/api/articles/list?offset=0");
+const seriesData = await rrRequest("/api/articles/series");
 
-// D1からシリーズ一覧を取得する
-const seriesData = await rrRequest(
-    "/api/articles/series"
-);
-
-// APIが返した記事の配列を取り出す
 const latestArticles = articleData.articles;
-
-// APIが返したシリーズの配列を取り出す
 const seriesList = seriesData.series;
 
-// 暫定的に最新記事をトピックに設定する
-const article = latestArticles[0];
-    
-    const popularArticles = articles.slice().sort(function(a, b) {
-        return (b.favorites * 2 + b.loves) - (a.favorites * 2 + a.loves);
-    });
-    
-    const start = Math.floor(popularArticles.length / 3);
-    const end = Math.ceil(popularArticles.length * 2 / 3);
+// トピック・人気記事の従来の選定方法を一時的に維持
+const response = await fetch("./articles.json");
 
-    const topicCandidates = popularArticles.slice(start, end);
+if (!response.ok) {
+    throw new Error("articles_json_failed");
+}
 
-    const article = articles.find(a => a.topicPeriod !== undefined) ?? topicCandidates[0];
+const articles = await response.json();
 
-    const titleElement = document.querySelector(".topic .news-title");
-    titleElement.textContent = article.title;
+// 従来の人気記事の並べ替え
+const popularArticles = articles.slice().sort(function(a, b) {
+    return (b.favorites * 2 + b.loves) - (a.favorites * 2 + a.loves);
+});
 
-    const imageElement = document.querySelector(".topic .news-image");
-    setArticleImage(imageElement, article.image, "kari.png");
-// 表示できる記事が存在する場合
+// 従来のトピック候補の選定
+const start = Math.floor(popularArticles.length / 3);
+const end = Math.ceil(popularArticles.length * 2 / 3);
+const topicCandidates = popularArticles.slice(start, end);
+
+// 選定済みのトピックを優先して表示する
+const article = articles.find(a => a.topicPeriod !== undefined)
+    ?? topicCandidates[0];
+
 if (article) {
 
     const titleElement = document.querySelector(".topic .news-title");
@@ -922,7 +916,6 @@ if (article) {
     setArticleImage(imageElement, article.image, "kari.png");
 
     const linkElement = document.querySelector(".topic .news-card");
-
     linkElement.href = "article/article.html?id=" + article.id;
 
     linkElement.style.setProperty(
@@ -930,8 +923,7 @@ if (article) {
         `url("${article.image}")`
     );
 
-    // Re:Ratch Newsでの掲載日時を使用する
-    const sharedDate = new Date(article.published_at)
+    const sharedDate = new Date(article.sharedAt)
         .toLocaleDateString("ja-JP", {
             timeZone: "Asia/Tokyo"
         });
@@ -943,11 +935,15 @@ if (article) {
         .textContent = article.author;
 
 } else {
-
-    // 記事がなければトピック欄を非表示にする
-    document.querySelector(".topic-area")
-        .style.display = "none";
+    document.querySelector(".topic-area").style.display = "none";
 }
+
+// 最新記事欄と、複製に使用する元のカードを取得
+const latestList = document.querySelector(".latest-list");
+const originalCard = latestList.querySelector(".latest-card");
+
+// 元のカードを一度取り除く
+latestList.replaceChildren();
     
     latestArticles.slice(0, 12).forEach(function(item) {
         const card = originalCard.cloneNode(true);
@@ -958,7 +954,7 @@ if (article) {
 
         card.href =  "article/article.html?id=" + item.id;
 
-        const date = new Date(item.sharedAt).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
+        const date = new Date(item.published_at).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
         card.querySelector(".latest-date").textContent = date + " / " + item.author;
     
         latestList.append(card);
