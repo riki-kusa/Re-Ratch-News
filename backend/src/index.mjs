@@ -436,7 +436,10 @@ if (path === "/api/articles/detail") {
 
     // 指定IDの公開記事をD1から取得する
     const article = await env.DB.prepare(`
-        -- ここに実際のSQLを書く
+        SELECT *
+        FROM articles
+        WHERE id = ?
+        AND status = 'public'
     `).bind(articleId).first();
 
     // 該当する公開記事が存在しない場合
