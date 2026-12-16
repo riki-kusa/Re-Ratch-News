@@ -4454,3 +4454,11 @@ header:has(.login) {
 .post-modal [hidden] {
     display: none !important;
 }
+
+/* 投稿ボタン付近の状態説明 */
+.post-submit-message {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #555;
+    margin: 10px 0 8px;
+}
