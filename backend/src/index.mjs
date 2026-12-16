@@ -451,6 +451,41 @@ if (path === "/api/articles/detail") {
     return json({ article });
 }
 
+    // 記事一覧を取得するAPI
+if (path === "/api/articles/list") {
+
+    // GET通信以外を拒否
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // 何件目から取得するかをURLから取り出す
+    const offset = Number(
+        new URL(request.url).searchParams.get("offset")
+    );
+
+    // 不正な数値を拒否する
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+        return json({ error: "invalid_offset" }, 400);
+    }
+
+    // 公開記事を新しい順に取得する
+    const result = await env.DB.prepare(`
+        SELECT id, author_id, author, title, image,
+               published_at,
+               substr(body, 1, 30) AS body_preview
+        FROM articles
+        WHERE status = 'public'
+        ORDER BY published_at DESC, id DESC
+        LIMIT 20 OFFSET ?
+    `).bind(offset).all();
+
+    // 取得した記事を返す
+    return json({
+        articles: result.results
+    });
+}
+
     // 基本的な通信確認
     if (path === "/api/health") {
 
