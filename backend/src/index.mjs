@@ -399,6 +399,9 @@ if (isSubmit) {
     return json({
         id: projectId,
 
+        // 投稿機能が利用可能かをブラウザに知らせる
+        canSubmit: env.ARTICLE_SUBMIT_ENABLED === "true",
+
         title: project.title,
 
         // 正規のScratch画像配信URLを組み立てる
