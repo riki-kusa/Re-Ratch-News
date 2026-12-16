@@ -2021,9 +2021,6 @@ function initPostPreview() {
     // 記事情報の取得ボタン
     const fetchButton = modal.querySelector(".post-fetch");
 
-    // 既存の記事情報取得ボタン
-    const fetchButton = modal.querySelector(".post-fetch");
-
     // 新しく追加：投稿確定ボタン
     const submitButton = modal.querySelector(".post-submit");
 
