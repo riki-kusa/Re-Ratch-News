@@ -456,56 +456,12 @@ rrGetPublicUser(foundArticle.author).then(function(author) {
 
         });
 });
+        
+// Workersが取得した関連記事を使用する
+const relatedArticles = data.related;
 
-const relatedSection =
-    document.querySelector(".detail-related");
+card.querySelector("p").textContent = new Date(article.published_at)
 
-const relatedGrid =
-    relatedSection.querySelector(".detail-related-grid");
-
-const relatedTemplate =
-    relatedGrid.querySelector(".detail-related-card");
-
-const relatedArticles = seriesName
-    ? articles.filter(function(article) {
-
-        return String(article.id) !== String(foundArticle.id) &&
-            getSeriesName(article.credits || "") === seriesName;
-
-    }).sort(function(a, b) {
-
-        return new Date(b.sharedAt) - new Date(a.sharedAt);
-
-    }).slice(0, 3)
-    : [];
-
-
-relatedGrid.replaceChildren();
-
-relatedArticles.forEach(function(article) {
-
-    const card = relatedTemplate.cloneNode(true);
-
-    card.href =
-        "../article/article.html?id=" +
-        encodeURIComponent(article.id);
-
-    setArticleImage(
-        card.querySelector("img"),
-        article.image,
-        "../kari.png"
-    );
-
-    card.querySelector("h3").textContent = article.title;
-
-    card.querySelector("p").textContent =
-        new Date(article.sharedAt).toLocaleDateString("ja-JP", {
-            timeZone: "Asia/Tokyo"
-        });
-
-    relatedGrid.append(card);
-
-});
 
 relatedSection.hidden = relatedArticles.length === 0;
 
