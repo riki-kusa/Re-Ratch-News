@@ -522,8 +522,51 @@ if (path === "/api/articles/list") {
     });
 }
 
-    // 基本的な通信確認
-    if (path === "/api/health") {
+    // シリーズ一覧を取得するAPI
+if (path === "/api/articles/series") {
+
+    // GET通信以外は拒否する
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // D1からシリーズ名・記事数・代表画像を取得
+    const result = await env.DB.prepare(`
+        SELECT
+            a.series_name AS name,
+            COUNT(*) AS count,
+
+            -- 同じシリーズの最も古い公開記事の画像
+            (
+                SELECT b.image
+                FROM articles AS b
+                WHERE b.series_name = a.series_name
+                AND b.status = 'public'
+                ORDER BY b.published_at ASC, b.id ASC
+                LIMIT 1
+            ) AS image
+
+        FROM articles AS a
+
+        -- 公開中で、シリーズ名が存在する記事だけ
+        WHERE a.status = 'public'
+        AND a.series_name IS NOT NULL
+        AND a.series_name <> ''
+
+        -- シリーズ名ごとにまとめる
+        GROUP BY a.series_name
+
+        -- 最も最近投稿されたシリーズから並べる
+        ORDER BY MAX(a.published_at) DESC
+
+        LIMIT 20
+    `).all();
+
+    // シリーズ一覧をブラウザへ返す
+    return json({
+        series: result.results
+    });
+}
 
         if (request.method !== "GET") {
             return json(
