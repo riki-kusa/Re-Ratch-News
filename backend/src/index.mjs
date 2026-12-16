@@ -416,6 +416,37 @@ if (isSubmit) {
     });
 }
 
+// 記事詳細情報を取得するAPI
+if (path === "/api/articles/detail") {
+
+    // 読み取り処理なのでGET通信のみ許可
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // URLから記事IDを取得して数値に変換
+    const articleId = Number(
+        new URL(request.url).searchParams.get("id")
+    );
+
+    // IDが正の安全な整数か確認する
+    if (!Number.isSafeInteger(articleId) || articleId <= 0) {
+        return json({ error: "invalid_article_id" }, 400);
+    }
+
+    // 指定IDの公開記事をD1から取得する
+    const article = await env.DB.prepare(`
+        -- ここに実際のSQLを書く
+    `).bind(articleId).first();
+
+    // 該当する公開記事が存在しない場合
+    if (article === null) {
+        return json({ error: "article_not_found" }, 404);
+    }
+
+    // 取得した記事をブラウザに返す
+    return json({ article });
+}
 
     // 基本的な通信確認
     if (path === "/api/health") {
