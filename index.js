@@ -2196,6 +2196,101 @@ function initPostPreview() {
             input.disabled = false;
         }
     });
+
+    // 投稿ボタンが押された場合
+submitButton.addEventListener("click", async function() {
+
+    // プレビュー取得前や投稿制限中は実行しない
+    if (readyUrl === null || submitCoolingDown) {
+        return;
+    }
+
+    // 通信中の操作を禁止する
+    submitButton.disabled = true;
+    fetchButton.disabled = true;
+    input.disabled = true;
+
+    // 利用者に通信中であることを伝える
+    message.textContent = "記事を投稿しています……";
+
+    try {
+
+        // Workersの投稿確定APIへURLを送信する
+        await rrRequest(
+            "/api/articles/submit",
+            { url: readyUrl },
+            rrToken
+        );
+
+        // 投稿成功時にはプレビューを初期状態に戻す
+        resetPreview();
+
+        message.textContent = "記事を投稿しました。";
+
+    } catch (error) {
+
+        // エラー名と表示メッセージの対応表
+        const messages = {
+            already_published:
+                "この作品は既に投稿されています。",
+
+            submit_unavailable:
+                "現在は投稿機能の公開準備中です。",
+
+            too_many_requests:
+                "投稿回数の上限に達しました。1分ほどお待ちください。",
+
+            login_required:
+                "ログインし直してください。",
+
+            project_not_public:
+                "作品の共有状態を確認してください。",
+
+            not_project_owner:
+                "自分の作品のみ投稿できます。",
+
+            project_not_found:
+                "作品が見つかりません。",
+
+            scratch_unavailable:
+                "Scratchとの通信に失敗しました。"
+        };
+
+        // エラーに応じた文章を表示
+        message.textContent =
+            messages[error.message] ||
+            "投稿結果を確認できませんでした。再試行してください。";
+
+        // 投稿回数制限の場合
+        if (error.message === "too_many_requests") {
+
+            submitCoolingDown = true;
+
+            // 60秒後に投稿制限状態を解除
+            setTimeout(function() {
+
+                submitCoolingDown = false;
+
+                // 有効なプレビューが残っている場合
+                if (readyUrl !== null) {
+                    submitButton.disabled = false;
+                    message.textContent = "投稿を再試行できます。";
+                }
+
+            }, 60000);
+        }
+
+    } finally {
+
+        // 成功・失敗にかかわらず入力欄を再有効化
+        input.disabled = false;
+        fetchButton.disabled = coolingDown;
+
+        // プレビューなし・投稿制限中なら無効
+        submitButton.disabled =
+            readyUrl === null || submitCoolingDown;
+    }
+});
     
 }
 
