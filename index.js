@@ -877,18 +877,25 @@ searchForm.addEventListener("submit", function(event) {
         return;
     }
 
-    const response = await fetch("./articles.json");
-    const articles = await response.json();
+// D1から記事一覧を取得する
+const articleData = await rrRequest(
+    "/api/articles/list?offset=0"
+);
 
-    const series = groupSeries(articles);
-    const seriesList = getSeriesList(series);
+// D1からシリーズ一覧を取得する
+const seriesData = await rrRequest(
+    "/api/articles/series"
+);
 
-    console.log(seriesList);
+// APIが返した記事の配列を取り出す
+const latestArticles = articleData.articles;
 
-    const latestArticles = articles.slice().sort(function(a, b) {
-        return new Date(b.sharedAt) - new Date(a.sharedAt);
-    });
+// APIが返したシリーズの配列を取り出す
+const seriesList = seriesData.series;
 
+// 暫定的に最新記事をトピックに設定する
+const article = latestArticles[0];
+    
     const popularArticles = articles.slice().sort(function(a, b) {
         return (b.favorites * 2 + b.loves) - (a.favorites * 2 + a.loves);
     });
@@ -905,21 +912,42 @@ searchForm.addEventListener("submit", function(event) {
 
     const imageElement = document.querySelector(".topic .news-image");
     setArticleImage(imageElement, article.image, "kari.png");
+// 表示できる記事が存在する場合
+if (article) {
+
+    const titleElement = document.querySelector(".topic .news-title");
+    titleElement.textContent = article.title;
+
+    const imageElement = document.querySelector(".topic .news-image");
+    setArticleImage(imageElement, article.image, "kari.png");
 
     const linkElement = document.querySelector(".topic .news-card");
+
     linkElement.href = "article/article.html?id=" + article.id;
-    linkElement.style.setProperty("--topic-image", `url("${article.image}")`);
 
-    const sharedDate = new Date(article.sharedAt).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
-    const subtitleElement = document.querySelector(".topic .news-subtitle");
-    const authorElement = document.querySelector(".topic .news-author");
-    subtitleElement.textContent = sharedDate;
-    authorElement.textContent = article.author;
+    linkElement.style.setProperty(
+        "--topic-image",
+        `url("${article.image}")`
+    );
 
-    const latestList = document.querySelector(".latest-list");
-    const originalCard = latestList.querySelector(".latest-card");
-    
-    latestList.replaceChildren();
+    // Re:Ratch Newsでの掲載日時を使用する
+    const sharedDate = new Date(article.published_at)
+        .toLocaleDateString("ja-JP", {
+            timeZone: "Asia/Tokyo"
+        });
+
+    document.querySelector(".topic .news-subtitle")
+        .textContent = sharedDate;
+
+    document.querySelector(".topic .news-author")
+        .textContent = article.author;
+
+} else {
+
+    // 記事がなければトピック欄を非表示にする
+    document.querySelector(".topic-area")
+        .style.display = "none";
+}
     
     latestArticles.slice(0, 12).forEach(function(item) {
         const card = originalCard.cloneNode(true);
