@@ -4462,3 +4462,25 @@ header:has(.login) {
     color: #555;
     margin: 10px 0 8px;
 }
+
+/* D1での記事・シリーズの追加取得 */
+.article-more {
+    display: block;
+    margin: 24px auto 0;
+    padding: 9px 22px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+    font: inherit;
+}
+
+.article-more[hidden] {
+    display: none;
+}
+
+.article-more:disabled {
+    opacity: .6;
+    cursor: wait;
+}
