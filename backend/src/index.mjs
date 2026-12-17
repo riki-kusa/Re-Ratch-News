@@ -487,85 +487,221 @@ if (article.series_name) {
 return json({ article, related });
 }
 
-    // 記事一覧を取得するAPI
-if (path === "/api/articles/list") {
-
-    // GET通信以外を拒否
+// 公開記事・シリーズ・プロフィール収録情報の一覧API
+if ([
+    "/api/articles/list",
+    "/api/articles/series",
+    "/api/articles/series/detail",
+    "/api/articles/profile",
+    "/api/articles/search",
+    "/api/articles/selection"
+].includes(path)) {
     if (request.method !== "GET") {
         return json({ error: "method_not_allowed" }, 405);
     }
 
-    // 何件目から取得するかをURLから取り出す
-    const offset = Number(
-        new URL(request.url).searchParams.get("offset")
-    );
-
-    // 不正な数値を拒否する
+    const params = new URL(request.url).searchParams;
+    const offset = Number(params.get("offset") ?? 0);
     if (!Number.isSafeInteger(offset) || offset < 0) {
         return json({ error: "invalid_offset" }, 400);
     }
 
-    // 公開記事を新しい順に取得する
-    const result = await env.DB.prepare(`
-        SELECT id, author_id, author, title, image,
-               published_at,
-               substr(body, 1, 30) AS body_preview
-        FROM articles
-        WHERE status = 'public'
-        ORDER BY published_at DESC, id DESC
-        LIMIT 20 OFFSET ?
-    `).bind(offset).all();
+    const pageSize = 20;
+    // SQLへ入れる並び順はこの固定値だけ。URLの値を直接埋め込まない。
+    const direction = params.get("sort") === "old" ? "ASC" : "DESC";
+    const articleColumns = `id, author_id, author, title, image, published_at,
+        substr(trim(replace(body, '[RERATCH-EMBED]', '')), 1, 30) AS body_preview`;
 
-    // 取得した記事を返す
-    return json({
-        articles: result.results
-    });
-}
-
-    // シリーズ一覧を取得するAPI
-if (path === "/api/articles/series") {
-
-    // GET通信以外は拒否する
-    if (request.method !== "GET") {
-        return json({ error: "method_not_allowed" }, 405);
+    // 21件目を取得して、次のページが存在するか確認する。
+    function page(rows) {
+        return {
+            items: rows.slice(0, pageSize),
+            has_more: rows.length > pageSize
+        };
     }
 
-    // D1からシリーズ名・記事数・代表画像を取得
+    if (path === "/api/articles/list") {
+        const result = await env.DB.prepare(`
+            SELECT ${articleColumns}
+            FROM articles
+            WHERE status = 'public'
+            ORDER BY published_at DESC, id DESC
+            LIMIT ? OFFSET ?
+        `).bind(pageSize + 1, offset).all();
+        const data = page(result.results);
+        return json({ articles: data.items, has_more: data.has_more });
+    }
+
+    // シリーズ代表画像を、収録されている最古の公開記事から取得する。
+    const seriesCover = `(
+        SELECT b.image FROM articles AS b
+        WHERE b.series_name = a.series_name AND b.status = 'public'
+        ORDER BY b.published_at ASC, b.id ASC LIMIT 1
+    ) AS image`;
+
+    if (path === "/api/articles/series") {
+        const result = await env.DB.prepare(`
+            SELECT a.series_name AS name, COUNT(*) AS count,
+                   MAX(a.published_at) AS latest_at, ${seriesCover}
+            FROM articles AS a
+            WHERE a.status = 'public'
+              AND a.series_name IS NOT NULL AND a.series_name <> ''
+            GROUP BY a.series_name
+            ORDER BY latest_at DESC, name ASC
+            LIMIT ? OFFSET ?
+        `).bind(pageSize + 1, offset).all();
+        const data = page(result.results);
+        return json({ series: data.items, has_more: data.has_more });
+    }
+
+    if (path === "/api/articles/series/detail") {
+        const name = params.get("name");
+        if (!name) return json({ error: "invalid_series_name" }, 400);
+
+        const info = await env.DB.prepare(`
+            SELECT image, (
+                SELECT COUNT(*) FROM articles
+                WHERE series_name = ? AND status = 'public'
+            ) AS count
+            FROM articles
+            WHERE series_name = ? AND status = 'public'
+            ORDER BY published_at ASC, id ASC LIMIT 1
+        `).bind(name, name).first();
+        if (!info) return json({ error: "series_not_found" }, 404);
+
+        const result = await env.DB.prepare(`
+            SELECT ${articleColumns}
+            FROM articles
+            WHERE series_name = ? AND status = 'public'
+            ORDER BY published_at ${direction}, id ${direction}
+            LIMIT ? OFFSET ?
+        `).bind(name, pageSize + 1, offset).all();
+        const data = page(result.results);
+        return json({
+            series: { name, image: info.image, count: info.count },
+            articles: data.items,
+            has_more: data.has_more
+        });
+    }
+
+    if (path === "/api/articles/search") {
+        const query = (params.get("q") || "").trim();
+        const words = query.split(/\s+/).filter(Boolean);
+        // 入力を制限し、1回の検索で発行する条件数を抑える。
+        if (!query || Array.from(query).length > 200 || words.length > 10) {
+            return json({ error: "invalid_search" }, 400);
+        }
+
+        // 複数の検索語はAND、各語についてタイトル・本文・クレジットはOR。
+        // instrを使うので、%や_なども普通の文字として検索できる。
+        // SQLite lower/NOCASEは英字の大文字小文字を区別しない。
+        const filters = [];
+        const values = [];
+        for (const word of words) {
+            const fields = [
+                "instr(lower(title), lower(?)) > 0",
+                "instr(lower(body), lower(?)) > 0",
+                "instr(lower(credits), lower(?)) > 0"
+            ];
+            values.push(word, word, word);
+
+            // Scratchユーザー名は部分一致ではなく完全一致。
+            if (/^[a-zA-Z0-9_-]+$/.test(word)) {
+                fields.push("author = ? COLLATE NOCASE");
+                values.push(word);
+            }
+
+            filters.push("(" + fields.join(" OR ") + ")");
+        }
+
+        // タイトルと一致する検索語の数が多い記事を優先し、
+        // 同点なら新しい記事を優先する。
+        const titleScore = words.map(
+            () => "(instr(lower(title), lower(?)) > 0)"
+        ).join(" + ");
+
+        const result = await env.DB.prepare(`
+            SELECT ${articleColumns}
+            FROM articles
+            WHERE status = 'public' AND ${filters.join(" AND ")}
+            ORDER BY (${titleScore}) DESC, published_at DESC, id DESC
+            LIMIT ? OFFSET ?
+        `).bind(...values, ...words, pageSize + 1, offset).all();
+        const data = page(result.results);
+        return json({ articles: data.items, has_more: data.has_more });
+    }
+
+    if (path === "/api/articles/selection") {
+        // 旧articles.jsonのトピック選定結果と人気順を引き継いだ固定ID。
+        // Scratchの統計を再取得したり、新しい選定・順位付けを行ったりしない。
+        const topicId = 1390883910;
+        const popularIds = [1319983230,1307199866,1390883910,1378321094,1399301417,1399302174];
+
+        // 記事内容と掲載状態は現在のD1を正とする。
+        // 非公開・削除済みの記事は表示しない。
+        const ids = [...new Set([topicId, ...popularIds])];
+        const result = await env.DB.prepare(`
+            SELECT ${articleColumns}
+            FROM articles
+            WHERE status = 'public'
+              AND id IN (${ids.map(() => "?").join(", ")})
+        `).bind(...ids).all();
+
+        const byId = new Map(result.results.map(row => [row.id, row]));
+        const topic = byId.get(topicId) ?? null;
+        const articles = popularIds.map(id => byId.get(id)).filter(Boolean);
+        return json({ topic, articles, has_more: false });
+    }
+
+    // 公開プロフィール：表示ページによらず、本人の公開記事と
+    // 参加シリーズの総数を求める。
+    const user = params.get("user") || "";
+    const mode = params.get("mode") || "articles";
+    if (!/^[a-zA-Z0-9_-]{1,20}$/.test(user)) {
+        return json({ error: "bad_username" }, 400);
+    }
+    if (mode !== "articles" && mode !== "series") {
+        return json({ error: "invalid_mode" }, 400);
+    }
+
+    const counts = await env.DB.prepare(`
+        SELECT COUNT(*) AS article_count,
+               COUNT(DISTINCT NULLIF(series_name, '')) AS series_count
+        FROM articles
+        WHERE status = 'public' AND author = ? COLLATE NOCASE
+    `).bind(user).first();
+
+    if (mode === "articles") {
+        const result = await env.DB.prepare(`
+            SELECT ${articleColumns}
+            FROM articles
+            WHERE status = 'public' AND author = ? COLLATE NOCASE
+            ORDER BY published_at ${direction}, id ${direction}
+            LIMIT ? OFFSET ?
+        `).bind(user, pageSize + 1, offset).all();
+        const data = page(result.results);
+        return json({ ...counts, articles: data.items, series: [], has_more: data.has_more });
+    }
+
+    // 本人が参加しているシリーズについて、全公開収録記事から
+    // 記事総数・投稿者総数・本人の投稿数を求める。
     const result = await env.DB.prepare(`
-        SELECT
-            a.series_name AS name,
-            COUNT(*) AS count,
-
-            -- 同じシリーズの最も古い公開記事の画像
-            (
-                SELECT b.image
-                FROM articles AS b
-                WHERE b.series_name = a.series_name
-                AND b.status = 'public'
-                ORDER BY b.published_at ASC, b.id ASC
-                LIMIT 1
-            ) AS image
-
+        SELECT a.series_name AS name, COUNT(*) AS count,
+               COUNT(DISTINCT LOWER(a.author)) AS contributor_count,
+               SUM(CASE WHEN a.author = ? COLLATE NOCASE THEN 1 ELSE 0 END) AS personal_count,
+               MAX(a.published_at) AS latest_at, ${seriesCover}
         FROM articles AS a
-
-        -- 公開中で、シリーズ名が存在する記事だけ
-        WHERE a.status = 'public'
-        AND a.series_name IS NOT NULL
-        AND a.series_name <> ''
-
-        -- シリーズ名ごとにまとめる
+        WHERE a.status = 'public' AND a.series_name IN (
+            SELECT DISTINCT series_name FROM articles
+            WHERE status = 'public' AND author = ? COLLATE NOCASE
+              AND series_name IS NOT NULL AND series_name <> ''
+        )
         GROUP BY a.series_name
-
-        -- 最も最近投稿されたシリーズから並べる
-        ORDER BY MAX(a.published_at) DESC
-
-        LIMIT 20
-    `).all();
-
-    // シリーズ一覧をブラウザへ返す
-    return json({
-        series: result.results
-    });
+        ORDER BY latest_at ${direction}, name ASC
+        LIMIT ? OFFSET ?
+    `).bind(user, user, pageSize + 1, offset).all();
+    const data = page(result.results);
+    return json({ ...counts, articles: [], series: data.items, has_more: data.has_more });
 }
 
 // 基本的な通信確認
