@@ -4484,3 +4484,98 @@ header:has(.login) {
     opacity: .6;
     cursor: wait;
 }
+
+/* =========================
+   トースト通知
+========================= */
+
+.rr-toast {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 10000;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    min-width: min(280px, calc(100vw - 32px));
+    box-sizing: border-box;
+
+    padding: 14px 16px;
+
+    background: #ffffff;
+    border: 1px solid #42a66b;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+    color: #333333;
+    font-size: 14px;
+    font-weight: 500;
+
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 40px));
+
+    transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
+
+    pointer-events: none;
+}
+
+/* 表示状態 */
+.rr-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+/* 成功アイコン */
+.rr-toast-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    color: #299557;
+}
+
+/* 通知文章 */
+.rr-toast-message {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+/* 閉じるボタン */
+.rr-toast-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: #888888;
+
+    padding: 4px;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.rr-toast-close:hover {
+    color: #333333;
+}
+
+/* キーボード操作時 */
+.rr-toast-close:focus-visible {
+    outline: 2px solid #299557;
+    outline-offset: 2px;
+}
+
+/* アニメーション軽減設定への対応 */
+@media (prefers-reduced-motion: reduce) {
+    .rr-toast {
+        transition: none;
+    }
+}
