@@ -28,57 +28,9 @@ async function initProfilePage() {
             username.toLowerCase();
 
 
-    /* 記事データを取得 */
-
-    let articles;
-
-    try {
-
-        const response = await fetch("../articles.json");
-
-        if (!response.ok) {
-            throw new Error("記事の取得に失敗");
-        }
-
-        articles = await response.json();
-
-    } catch {
-
-        q(".profile-empty").textContent =
-            "プロフィール情報を取得できませんでした。";
-
-        q(".profile-empty").hidden = false;
-
-        return;
-
-    }
-
-
-    /* 投稿者本人の記事 */
-
-    const ownArticles = articles.filter(function(article) {
-
-        return String(article.author).toLowerCase() ===
-            username.toLowerCase();
-
-    });
-
-
-    /* 参加シリーズ */
-
-    const allSeries = groupSeries(articles);
-
-    const participatedSeries = getSeriesList(allSeries)
-        .filter(function(series) {
-
-            return ownArticles.some(function(article) {
-
-                return getSeriesName(article.credits || "") ===
-                    series.name;
-
-            });
-
-        });
+    // 公開記事・参加シリーズの件数（D1で集計）
+    let articleCount = null;
+    let seriesCount = null;
 
 
     /* プロフィールの基本情報 */
@@ -116,11 +68,9 @@ async function initProfilePage() {
         "https://scratch.mit.edu/users/" +
         encodeURIComponent(username) + "/";
 
-    q(".profile-article-count").textContent =
-        ownArticles.length;
+    q(".profile-article-count").textContent = "—";
 
-    q(".profile-series-count").textContent =
-        participatedSeries.length;
+    q(".profile-series-count").textContent = "—";
 
 
     /* 確認用の仮データ */
@@ -225,6 +175,124 @@ async function initProfilePage() {
     const empty = q(".profile-empty");
     const sort = q(".profile-sort");
 
+    // 公開記事・シリーズの読み込みと追加表示
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "article-more";
+    more.textContent = "もっと見る";
+    more.hidden = true;
+    grid.after(more);
+
+    let version = 0;
+    let currentMode = "";
+    let nextOffset = 0;
+    let loading = false;
+    let countRequest = null;
+
+    function requestProfilePage(mode, offset, order) {
+        const params = new URLSearchParams({
+            user: username,
+            mode: mode,
+            sort: order === "old" ? "old" : "new",
+            offset: String(offset)
+        });
+        return rrRequest("/api/articles/profile?" + params);
+    }
+
+    function updateCounts(data) {
+        if (!Number.isSafeInteger(data.article_count) ||
+            !Number.isSafeInteger(data.series_count)) {
+            throw new Error("invalid_profile_counts");
+        }
+
+        articleCount = data.article_count;
+        seriesCount = data.series_count;
+        q(".profile-article-count").textContent = articleCount;
+        q(".profile-series-count").textContent = seriesCount;
+    }
+
+    // フォロー等のタブを最初に開いた場合も件数だけは表示する
+    function ensureCounts() {
+        if (articleCount !== null || countRequest) return;
+        countRequest = requestProfilePage("articles", 0, "new")
+            .then(function(data) {
+                if (articleCount === null) updateCounts(data);
+            })
+            .catch(function() {
+                // 件数を取得できない場合は「—」のままにする
+            })
+            .finally(function() {
+                countRequest = null;
+            });
+    }
+
+    async function loadPublicPage(mode, requestVersion, offset) {
+        if (requestVersion !== version || loading) return;
+
+        loading = true;
+        more.disabled = true;
+        more.textContent = "読み込み中…";
+        if (offset === 0) showEmpty("読み込み中…");
+
+        try {
+            const data = await requestProfilePage(mode, offset, sort.value);
+
+            // 並び替え・タブ切替後に古い応答が到着しても表示しない
+            if (requestVersion !== version) return;
+
+            const list = mode === "articles" ? data.articles : data.series;
+            if (!Array.isArray(list)) {
+                throw new Error("invalid_profile_response");
+            }
+
+            updateCounts(data);
+            q(".profile-content-title").textContent = mode === "articles"
+                ? articleCount + "件の記事"
+                : seriesCount + "件のシリーズ";
+
+            empty.hidden = true;
+
+            if (mode === "articles") {
+                if (offset === 0 && list.length === 0) {
+                    showEmpty("表示できる記事がありません。");
+                }
+                renderProfileArticles(list, isOwner);
+            } else {
+                if (offset === 0 && list.length === 0) {
+                    showEmpty("参加しているシリーズはありません。");
+                }
+                renderProfileSeries(list);
+            }
+
+            nextOffset = offset + list.length;
+            more.textContent = "もっと見る";
+            more.hidden = !data.has_more || list.length === 0;
+
+        } catch {
+            if (requestVersion !== version) return;
+
+            // 追加取得が失敗した場合も既に表示したカードは残す
+            showEmpty(offset === 0
+                ? "プロフィール情報を取得できませんでした。"
+                : "続きの情報を取得できませんでした。");
+            more.textContent = "再試行";
+            more.hidden = false;
+
+        } finally {
+            if (requestVersion === version) {
+                loading = false;
+                more.disabled = false;
+            }
+        }
+    }
+
+    more.addEventListener("click", function() {
+        if (currentMode === "articles" || currentMode === "series") {
+            loadPublicPage(currentMode, version, nextOffset);
+        }
+    });
+
+
     function profileURL(mode, user = username) {
 
         const url = new URL(location.href);
@@ -287,6 +355,16 @@ async function initProfilePage() {
             mode = "articles";
         }
 
+        const requestVersion = ++version;
+        currentMode = mode;
+        nextOffset = 0;
+        loading = false;
+        more.hidden = true;
+        more.disabled = false;
+        more.textContent = "もっと見る";
+
+        if (mode !== "articles" && mode !== "series") ensureCounts();
+
         grid.replaceChildren();
         people.replaceChildren();
 
@@ -301,9 +379,9 @@ async function initProfilePage() {
 
         const modeCounts = {
 
-    articles: ownArticles.length,
+    articles: articleCount,
 
-    series: participatedSeries.length,
+    series: seriesCount,
 
     following: isMock
         ? mockFollowing.length
@@ -382,13 +460,9 @@ q(".profile-content-title").textContent =
 
         /* 各タブの内容 */
 
-        if (mode === "articles") {
+        if (mode === "articles" || mode === "series") {
 
-            renderProfileArticles(ownArticles, isOwner);
-
-        } else if (mode === "series") {
-
-            renderProfileSeries();
+            loadPublicPage(mode, requestVersion, 0);
 
         } else if (mode === "saved" || mode === "liked") {
 
@@ -407,35 +481,11 @@ q(".profile-content-title").textContent =
     }
 
   
-    function sortArticles(list) {
-
-        return list.slice().sort(function(a, b) {
-
-            const difference =
-                new Date(b.sharedAt) - new Date(a.sharedAt);
-
-            return sort.value === "old"
-                ? -difference
-                : difference;
-
-        });
-
-    }
-
-
     function renderProfileArticles(list, canManage) {
 
         const template = q("#profile-article-template");
 
-        if (list.length === 0) {
-
-            showEmpty("表示できる記事がありません。");
-
-            return;
-
-        }
-
-        sortArticles(list).forEach(function(article) {
+        list.forEach(function(article) {
 
             const item =
                 template.content.firstElementChild.cloneNode(true);
@@ -464,7 +514,7 @@ setArticleImage(
                 article.title;
 
             card.querySelector(".popular-date").textContent =
-                new Date(article.sharedAt)
+                new Date(article.published_at)
                     .toLocaleDateString("ja-JP", {
                         timeZone: "Asia/Tokyo"
                     });
@@ -479,56 +529,15 @@ setArticleImage(
     }
 
 
-    function renderProfileSeries() {
+    function renderProfileSeries(list) {
 
         grid.classList.add("series-grid");
-
         const template = q("#profile-series-template");
 
-        if (participatedSeries.length === 0) {
-
-            showEmpty("参加しているシリーズはありません。");
-
-            return;
-
-        }
-
-        const seriesDate = series =>
-            Math.max(
-                ...allSeries.get(series.name).map(
-                    article => new Date(article.sharedAt).getTime()
-                )
-            );
-
-        const sorted = participatedSeries.slice()
-            .sort(function(a, b) {
-
-                const difference =
-                    seriesDate(b) - seriesDate(a);
-
-                return sort.value === "old"
-                    ? -difference
-                    : difference;
-
-            });
-
-        sorted.forEach(function(series) {
+        list.forEach(function(series) {
 
             const card =
                 template.content.firstElementChild.cloneNode(true);
-
-            const seriesArticles = allSeries.get(series.name);
-
-            const contributorCount = new Set(
-                seriesArticles.map(article =>
-                    String(article.author).toLowerCase()
-                )
-            ).size;
-
-            const personalCount = seriesArticles.filter(
-                article => String(article.author).toLowerCase() ===
-                    username.toLowerCase()
-            ).length;
 
             card.href =
                 "../series/series.html?name=" +
@@ -547,8 +556,8 @@ setArticleImage(
                 series.count + "件の記事";
 
             card.querySelector(".profile-series-info").textContent =
-                "投稿者" + contributorCount + "人 / " +
-                "本人の記事" + personalCount + "件";
+                "投稿者" + series.contributor_count + "人 / " +
+                "本人の記事" + series.personal_count + "件";
 
             grid.append(card);
 
