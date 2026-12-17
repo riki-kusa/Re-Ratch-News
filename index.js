@@ -2148,6 +2148,9 @@ submitButton.addEventListener("click", async function() {
 
         message.textContent = "記事を投稿しました。";
 
+        // ページを再読み込みする
+        window.location.reload();
+        
     } catch (error) {
 
         // エラー名と表示メッセージの対応表
