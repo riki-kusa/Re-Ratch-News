@@ -3335,7 +3335,7 @@ body[data-page="profile"] .profile-main {
 }
 
 .profile-update-article {
-    --icon: url(".Lucide-icon/refresh-cw.svg");
+    --icon: url("./Lucide-icon/refresh-cw.svg");
 }
 
 .profile-card-menu .profile-delete-article {
