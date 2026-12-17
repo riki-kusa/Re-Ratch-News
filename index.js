@@ -2292,6 +2292,19 @@ submitButton.addEventListener("click", async function() {
 
         message.textContent = "記事を投稿しました。";
 
+       // 再読み込み後の通知を保存
+try {
+    sessionStorage.setItem(
+        "rr-toast",
+        "記事を投稿しました"
+    );
+} catch (error) {
+    console.warn(
+        "通知の保存に失敗しました",
+        error
+    );
+}
+
         // ページを再読み込みする
         window.location.reload();
         
