@@ -43,7 +43,7 @@ function showRRToast(message) {
             type="button"
             class="rr-toast-close"
             aria-label="通知を閉じる"
-        >×</button>
+        ></button>
     `;
 
     document.body.appendChild(toast);
