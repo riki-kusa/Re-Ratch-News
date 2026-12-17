@@ -62,61 +62,6 @@ function setArticleImage(img, url, fallback) {
     img.src = url;
 }
 
-function getSeriesName(credits) {
-
-    const result = credits.match(/\[SERIES:\s*([^\]]+)\]/);
-
-    if (result) {
-        return result[1].trim();
-    }
-
-    return null;
-}
-
-function groupSeries(articles) {
-
-    const series = new Map();
-
-    articles.forEach(function(article) {
-
-        const name = getSeriesName(article.credits);
-
-        if (!name) {
-            return;
-        }
-
-        if (!series.has(name)) {
-            series.set(name, []);
-        }
-
-        series.get(name).push(article);
-
-    });
-
-    return series;
-}
-
-function getSeriesList(series) {
-
-    const seriesList = [];
-
-    series.forEach(function(seriesArticles, name) {
-
-        const sorted = seriesArticles.slice().sort(function(a, b) {
-            return new Date(a.sharedAt) - new Date(b.sharedAt);
-        });
-
-        seriesList.push({
-            name: name,
-            image: sorted[0].image,
-            count: seriesArticles.length
-        });
-
-    });
-
-    return seriesList;
-}
-
 function setupCarousel(carousel) {
 
     const viewport = carousel.parentElement;
@@ -330,7 +275,7 @@ try {
 // APIが返した記事情報を取り出す
 const foundArticle = data.article;
 
-        const seriesName = getSeriesName(foundArticle.credits);
+        const seriesName = foundArticle.series_name;
 
         if (seriesName) {
 
@@ -391,6 +336,7 @@ const foundArticle = data.article;
 const metaElement = document.querySelector(".detail-meta");
 
 const sharedDate = new Date(foundArticle.published_at)
+    .toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
 
 metaElement.textContent = sharedDate + " 公開";
 
@@ -457,14 +403,25 @@ rrGetPublicUser(foundArticle.author).then(function(author) {
         });
 });
         
-// Workersが取得した関連記事を使用する
+// Workersが取得した関連記事を既存カードに反映する
 const relatedArticles = data.related;
+const relatedSection = document.querySelector(".detail-related");
+const relatedGrid = relatedSection.querySelector(".detail-related-grid");
+const sampleRelatedCard = relatedGrid.querySelector(".detail-related-card");
 
-card.querySelector("p").textContent = new Date(article.published_at)
+relatedGrid.replaceChildren();
 
+relatedArticles.forEach(function(article) {
+    const card = sampleRelatedCard.cloneNode(true);
+    card.href = "article.html?id=" + encodeURIComponent(article.id);
+    setArticleImage(card.querySelector("img"), article.image, "../kari.png");
+    card.querySelector("h3").textContent = article.title;
+    card.querySelector("p").textContent = new Date(article.published_at)
+        .toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
+    relatedGrid.append(card);
+});
 
 relatedSection.hidden = relatedArticles.length === 0;
-
 
 
         const copyButton = document.querySelector(".detail-copy");
@@ -553,359 +510,289 @@ copyButton.addEventListener("click", async function() {
     }
 
     if (document.body.dataset.page === "archive" ||
-    document.body.dataset.page === "series") { 
+        document.body.dataset.page === "series") {
 
-        const response = await fetch("../articles.json");
-        const articles = await response.json();
-
-        const series = groupSeries(articles);
-        const seriesList = getSeriesList(series);
-
-        const sortedArticles = articles.slice().sort(function(a, b) {
-            return new Date(b.sharedAt) - new Date(a.sharedAt);
-        });
-
-        const popularArticles = articles.slice().sort(function(a, b) {
-            return (b.favorites * 2 + b.loves) - (a.favorites * 2 + a.loves);
-        });
-    
+        const isSeriesPage = document.body.dataset.page === "series";
         const archiveList = document.querySelector(".archive-list");
         const sampleCard = archiveList.querySelector(".archive-card");
-        const SearchResult = document.querySelector(".Search-results");
 
-        
-        function showArchive(articleList) {
+        // 通信状態と追加読み込み用のボタン
+        const message = document.createElement("p");
+        message.setAttribute("role", "status");
+        message.hidden = true;
 
-            archiveList.classList.remove("series-grid");
+        const moreButton = document.createElement("button");
+        moreButton.type = "button";
+        moreButton.className = "article-more";
+        moreButton.textContent = "もっと見る";
+        moreButton.hidden = true;
 
-            archiveList.replaceChildren();
+        archiveList.after(message, moreButton);
 
-            articleList.forEach(function(item) {
+        function showMessage(text) {
+            message.textContent = text;
+            message.hidden = !text;
+        }
+
+        // 記事カードを生成して、現在の一覧の末尾に追加する
+        function showArchive(items) {
+            const fragment = document.createDocumentFragment();
+            for (const item of items) {
                 const card = sampleCard.cloneNode(true);
-
                 card.querySelector(".archive-title").textContent = item.title;
                 setArticleImage(card.querySelector("img"), item.image, "../kari.png");
-
-                const sharedDate = new Date(item.sharedAt).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
-
-                card.querySelector(".archive-date").textContent = sharedDate + " / " + item.author;
-                
+                const date = new Date(item.published_at).toLocaleDateString(
+                    "ja-JP", { timeZone: "Asia/Tokyo" }
+                );
+                card.querySelector(".archive-date").textContent = date + " / " + item.author;
                 card.querySelector(".archive-desc").textContent =
-                item.body.replaceAll("[RERATCH-EMBED]", "").trim().slice(0, 30) + "…";
-                
-                card.href = "../article/article.html?id=" + item.id;
+                    (item.body_preview ?? "").replaceAll("[RERATCH-EMBED]", "").trim().slice(0, 30) + "…";
+                card.href = "../article/article.html?id=" + encodeURIComponent(item.id);
+                fragment.append(card);
+            }
+            archiveList.append(fragment);
+        }
 
-                
-                archiveList.append(card);
+        // 既存と同じシリーズカードを生成する
+        function showSeries(items) {
+            const fragment = document.createDocumentFragment();
+            for (const item of items) {
+                const card = sampleCard.cloneNode(true);
+                card.classList.add("series-card");
+                card.querySelector(".archive-title").textContent = item.name;
+                setArticleImage(card.querySelector("img"), item.image, "../kari.png");
+                const count = card.querySelector(".archive-desc");
+                count.textContent = item.count + "件の記事";
+                const thumbnail = card.querySelector("img");
+                const thumbnailContainer = document.createElement("div");
+                thumbnailContainer.classList.add("series-thumbnail");
+                thumbnail.before(thumbnailContainer);
+                thumbnailContainer.append(thumbnail, count);
+                card.querySelector(".archive-date").textContent = "";
+                card.href = "../series/series.html?name=" + encodeURIComponent(item.name);
+                fragment.append(card);
+            }
+            archiveList.append(fragment);
+        }
 
+        const seriesOverview = document.querySelector(".series-overview");
+        const seriesCover = document.querySelector(".series-cover");
+        let currentCover;
+
+        if (isSeriesPage) {
+            seriesCover.addEventListener("load", function() {
+                seriesOverview.style.setProperty(
+                    "--series-background", 'url("' + seriesCover.src + '")'
+                );
             });
         }
 
-        function showSeries(seriesList) {
-
-   　　　　archiveList.classList.add("series-grid");
-
-    　　　 archiveList.replaceChildren();
-
-          seriesList.forEach(function(item) {
-
-            const card = sampleCard.cloneNode(true);
-
-　　　　　　　　card.classList.add("series-card");
-
-            card.querySelector(".archive-title").textContent = item.name;
-            
-
-            setArticleImage(card.querySelector("img"), item.image, "../kari.png");
-
-            card.querySelector(".archive-desc").textContent = item.count + "件の記事";
-
-            const thumbnail = card.querySelector("img");
-            const count = card.querySelector(".archive-desc");
-
-            const thumbnailContainer = document.createElement("div");
-
-            thumbnailContainer.classList.add("series-thumbnail");
-
-            thumbnail.before(thumbnailContainer);
-
-            thumbnailContainer.append(thumbnail, count);
-
-            card.querySelector(".archive-date").textContent = "";
-
-            card.href = "../series/series.html?name=" +
-            encodeURIComponent(item.name);
-
-            archiveList.append(card);
-
-         });
-       }
-            
-
-        if (document.body.dataset.page === "series") {
-
-          const params = new URLSearchParams(location.search);
-
-          const seriesName = params.get("name");
-
-          const seriesArticles = series.get(seriesName);
-
-          if (!seriesArticles) {
-            archiveList.textContent = "シリーズが見つかりません。";
-            return; 
-          }
-
-          const seriesInfo = seriesList.find(function(item) {
-            return item.name === seriesName;
-          });
-
-          document.querySelector(".series-title").textContent = seriesInfo.name;
-
-          document.querySelector(".series-count").textContent =
-          "全" + seriesInfo.count + "件の記事";
-
-         const seriesCover = document.querySelector(".series-cover");
-
-         const seriesOverview = document.querySelector(".series-overview");
-
-         seriesCover.addEventListener("load", function() {
-
-           seriesOverview.style.setProperty(
-             "--series-background",
-            `url("${seriesCover.src}")`
-           );
-
-         });
-
-         setArticleImage(
-          seriesCover,
-          seriesInfo.image,
-          "../kari.png" 
-         );
-
-          document.querySelector(".series-overview").hidden = false;
-          document.title = seriesName + " | Re:Ratch News";
-
-          const seriesSort = document.querySelector(".series-sort");
-
-          function sortSeries() {
-
-           const sorted = seriesArticles.slice().sort(function(a, b) {
-
-             if (seriesSort.value === "old") {
-               return new Date(a.sharedAt) - new Date(b.sharedAt);
-             } else {
-               return new Date(b.sharedAt) - new Date(a.sharedAt);
-             }
-
-          });
-
-         showArchive(sorted);
-}
-
-seriesSort.addEventListener("change", sortSeries);
-
-sortSeries();
-
-          return;
-       }
-
- const options = {
-      keys: [
-          { name: 'title', weight: 5 },
-          { name: 'body', weight: 1 },
-          { name: 'credits', weight: 1 },
-          { name: 'author', weight: 1 }
-      ],
-      threshold: 0.3,
-      ignoreLocation: true,
-      includeScore: true,
-      useExtendedSearch: true
- };
-
-const fuse = new Fuse(articles, options);       
-
-const searchForm = document.querySelector(".archive-search");
-const searchElement = searchForm.querySelector(".search");
-
-        let searchTimer;
-
-function showSearchResults(searchDate) {
-    const words = searchDate.split(/\s+/);
-
-        const conditions = words.map(function(word) {
-          const fields = [
-             { title: word },
-             { body: word },
-             { credits: word }
-          ];
-
-          if (/^[a-z0-9_-]+$/.test(word)) {
-              fields.push({ author: "=" + word });
-          }
-
-              return {
-                  $or: fields
-              };
-        });
-        
-        const results = fuse.search({
-            $and: conditions
-        });
-
-
-        const newArray = results.map(function(result) {
-          return result.item;
-        });
-
-        archiveList.style.opacity = "0.3";
-
-        searchTimer = setTimeout(function() {
-
-           showArchive(newArray)
-
-           archiveTabs.forEach((tab) => {
-              tab.classList.remove("is-active");
-              tab.setAttribute("aria-pressed", "false");
-           });
-
-           if (newArray.length === 0) {
-              archiveList.append(SearchResult);
-              SearchResult.hidden = false;
-           }
-
-            archiveList.style.opacity = "1";
-            
-        }, 　300);
-
-}
-
-searchForm.addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    searchElement.blur();
-
-    const searchDate =
-        searchElement.value.trim().toLowerCase();
-
-    if (searchDate === "") {
-        return;
-    }
-
-    history.pushState(
-        null,
-        "",
-        "?search=" + encodeURIComponent(searchDate)
-    );
-
-    selectArchiveMode();
-
-});
-     
-        
-        const archiveTabs = document.querySelectorAll(".archive-tab");
-
-        function selectArchiveMode() {
-            clearTimeout(searchTimer);
-            archiveList.style.opacity = "1";
-
-            const params = new URLSearchParams(location.search);
-            const requestedMode = params.get("mode");
-            const requestedSearch = params.get("search");
-
-            if (requestedSearch !== null && requestedSearch.trim() !== "") {
-
-                searchElement.value = requestedSearch;
-
-                showSearchResults(requestedSearch.trim().toLowerCase());
-
+        function showSeriesInfo(info) {
+            document.querySelector(".series-title").textContent = info.name;
+            document.querySelector(".series-count").textContent = "全" + info.count + "件の記事";
+            if (currentCover !== info.image) {
+                currentCover = info.image;
+                setArticleImage(seriesCover, info.image, "../kari.png");
+            }
+            seriesOverview.hidden = false;
+            document.title = info.name + " | Re:Ratch News";
+        }
+
+        // 一覧切り替え後に古い通信結果を描画しないための番号
+        let generation = 0;
+        let currentView;
+        let nextOffset = 0;
+        let hasMore = false;
+        let loading = false;
+
+        function startView(kind, path) {
+            generation++;
+            currentView = { kind, path };
+            nextOffset = 0;
+            hasMore = true;
+            loading = false;
+            archiveList.replaceChildren();
+            archiveList.classList.toggle("series-grid", kind === "series-list");
+            moreButton.hidden = true;
+            return loadPage();
+        }
+
+        async function loadPage() {
+            if (loading || !hasMore) return;
+
+            const myGeneration = generation;
+            const { kind, path } = currentView;
+            const offset = nextOffset;
+            loading = true;
+            moreButton.disabled = true;
+            archiveList.setAttribute("aria-busy", "true");
+            showMessage("読み込み中…");
+
+            try {
+                // 人気記事は選定済みの一覧。それ以外は20件単位で通信する。
+                const url = kind === "popular"
+                    ? path
+                    : path + (path.includes("?") ? "&" : "?") + "offset=" + offset;
+                const data = await rrRequest(url);
+
+                // 別のタブ・検索・並び替えに移動済みなら描画しない
+                if (myGeneration !== generation) return;
+
+                const items = kind === "series-list" ? data.series : data.articles;
+                if (!Array.isArray(items) ||
+                    (kind !== "popular" && typeof data.has_more !== "boolean")) {
+                    throw new Error("invalid_response");
+                }
+
+                if (kind === "series-detail") {
+                    if (!data.series) throw new Error("invalid_response");
+                    showSeriesInfo(data.series);
+                }
+
+                if (kind === "series-list") {
+                    showSeries(items);
+                } else {
+                    showArchive(items);
+                }
+
+                // 実際に取得できた件数だけ、次の取得位置を進める
+                nextOffset = offset + items.length;
+                hasMore = kind !== "popular" && data.has_more && items.length > 0;
+                moreButton.hidden = !hasMore;
+                moreButton.textContent = "もっと見る";
+
+                if (nextOffset === 0) {
+                    showMessage(kind === "search"
+                        ? "残念ながらそのワードの記事は見つかりませんでした"
+                        : kind === "series-list"
+                            ? "公開シリーズはありません"
+                            : "表示できる記事はありません");
+                } else {
+                    showMessage("");
+                }
+            } catch (error) {
+                if (myGeneration !== generation) return;
+
+                if (kind === "series-detail" && error.message === "series_not_found") {
+                    archiveList.replaceChildren();
+                    seriesOverview.hidden = true;
+                    showMessage("シリーズが見つかりません。");
+                    hasMore = false;
+                    moreButton.hidden = true;
+                } else if (kind === "search" && error.message === "invalid_search") {
+                    showMessage("検索キーワードは200文字・10語以内で入力してください。");
+                    hasMore = false;
+                    moreButton.hidden = true;
+                } else {
+                    showMessage("読み込みに失敗しました。再試行してください。");
+                    moreButton.textContent = "再試行";
+                    moreButton.hidden = false;
+                }
+            } finally {
+                // 古い通信の終了処理でも、新しい通信の状態を変更しない
+                if (myGeneration === generation) {
+                    loading = false;
+                    moreButton.disabled = false;
+                    archiveList.setAttribute("aria-busy", "false");
+                }
+            }
+        }
+
+        moreButton.addEventListener("click", loadPage);
+
+        if (isSeriesPage) {
+            const seriesName = new URLSearchParams(location.search).get("name");
+            const seriesSort = document.querySelector(".series-sort");
+
+            if (!seriesName) {
+                archiveList.replaceChildren();
+                showMessage("シリーズが見つかりません。");
                 return;
             }
 
-            searchElement.value = "";
-
-            let mode;
-
-            if (["latest", "popular", "series"].includes(requestedMode)) {
-                mode = requestedMode;
-            } else {
-                mode = "latest";
+            function sortSeries() {
+                const sort = seriesSort.value === "old" ? "old" : "new";
+                return startView("series-detail",
+                    "/api/articles/series/detail?name=" + encodeURIComponent(seriesName) +
+                    "&sort=" + sort
+                );
             }
 
+            seriesSort.addEventListener("change", sortSeries);
+            await sortSeries();
+            return;
+        }
+
+        const searchForm = document.querySelector(".archive-search");
+        const searchElement = searchForm.querySelector(".search");
+        const archiveTabs = document.querySelectorAll(".archive-tabs .archive-tab");
+
+        // URLを読み、対応する一覧を最初から取得する
+        function selectArchiveMode() {
+            const params = new URLSearchParams(location.search);
+            const requestedSearch = (params.get("search") ?? "").trim();
+            const requestedMode = params.get("mode");
+            const mode = requestedSearch ? "search" :
+                ["latest", "popular", "series"].includes(requestedMode) ? requestedMode : "latest";
+
+            searchElement.value = requestedSearch;
             archiveTabs.forEach(function(tab) {
-
-                if (tab.dataset.mode === mode) {
-                    tab.classList.add("is-active");
-                    tab.setAttribute("aria-pressed", "true");
-                } else {
-                    tab.classList.remove("is-active");
-                    tab.setAttribute("aria-pressed", "false");
-                }
-
+                const active = tab.dataset.mode === mode;
+                tab.classList.toggle("is-active", active);
+                tab.setAttribute("aria-pressed", String(active));
             });
 
-            if (mode === "latest") {
-                showArchive(sortedArticles);
-            } else if (mode === "popular") {
-                showArchive(popularArticles);
-            } else if (mode === "series") {
-                showSeries(seriesList);
+            if (mode === "search") {
+                return startView("search", "/api/articles/search?q=" +
+                    encodeURIComponent(requestedSearch.toLowerCase()));
             }
+            if (mode === "popular") {
+                return startView("popular", "/api/articles/selection");
+            }
+            if (mode === "series") {
+                return startView("series-list", "/api/articles/series");
+            }
+            return startView("latest", "/api/articles/list");
+        }
 
-         }
+        searchForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+            searchElement.blur();
+            const word = searchElement.value.trim().toLowerCase();
+            if (!word) return;
+            history.pushState(null, "", "?search=" + encodeURIComponent(word));
+            selectArchiveMode();
+        });
 
-
-        archiveTabs.forEach(function(button) {
-
-            button.addEventListener("click", function() {
-
-                history.pushState(null, "", "?mode=" + button.dataset.mode);
+        archiveTabs.forEach(function(tab) {
+            tab.addEventListener("click", function() {
+                history.pushState(null, "", "?mode=" + tab.dataset.mode);
                 selectArchiveMode();
-
             });
-        
         });
-        selectArchiveMode();
 
-        window.addEventListener("popstate", function() {
-
-           selectArchiveMode()
-
-        });
-        
+        window.addEventListener("popstate", selectArchiveMode);
+        await selectArchiveMode();
         return;
     }
 
-// D1から記事一覧・シリーズ一覧を取得する
-const articleData = await rrRequest("/api/articles/list?offset=0");
-const seriesData = await rrRequest("/api/articles/series");
 
-const latestArticles = articleData.articles;
-const seriesList = seriesData.series;
+// 各欄に必要な公開記事・シリーズ・選定結果を取得する
+// 1つのAPIが失敗しても、他の欄は表示できるようにする
+const [latestResult, seriesResult, selectionResult] = await Promise.allSettled([
+    rrRequest("/api/articles/list?offset=0"),
+    rrRequest("/api/articles/series?offset=0"),
+    rrRequest("/api/articles/selection")
+]);
 
-// トピック・人気記事の従来の選定方法を一時的に維持
-const response = await fetch("./articles.json");
-
-if (!response.ok) {
-    throw new Error("articles_json_failed");
-}
-
-const articles = await response.json();
-
-// 従来の人気記事の並べ替え
-const popularArticles = articles.slice().sort(function(a, b) {
-    return (b.favorites * 2 + b.loves) - (a.favorites * 2 + a.loves);
-});
-
-// 従来のトピック候補の選定
-const start = Math.floor(popularArticles.length / 3);
-const end = Math.ceil(popularArticles.length * 2 / 3);
-const topicCandidates = popularArticles.slice(start, end);
-
-// 選定済みのトピックを優先して表示する
-const article = articles.find(a => a.topicPeriod !== undefined)
-    ?? topicCandidates[0];
+const latestArticles = latestResult.status === "fulfilled"
+    ? latestResult.value.articles : [];
+const seriesList = seriesResult.status === "fulfilled"
+    ? seriesResult.value.series : [];
+const popularArticles = selectionResult.status === "fulfilled"
+    ? selectionResult.value.articles : [];
+const article = selectionResult.status === "fulfilled"
+    ? selectionResult.value.topic : null;
 
 if (article) {
 
@@ -917,24 +804,21 @@ if (article) {
 
     const linkElement = document.querySelector(".topic .news-card");
     linkElement.href = "article/article.html?id=" + article.id;
+    linkElement.style.setProperty("--topic-image", `url("${article.image}")`);
 
-    linkElement.style.setProperty(
-        "--topic-image",
-        `url("${article.image}")`
-    );
+    const publishedDate = new Date(article.published_at)
+        .toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
 
-    const sharedDate = new Date(article.sharedAt)
-        .toLocaleDateString("ja-JP", {
-            timeZone: "Asia/Tokyo"
-        });
+    document.querySelector(".topic .news-subtitle").textContent = publishedDate;
+    document.querySelector(".topic .news-author").textContent = article.author;
 
-    document.querySelector(".topic .news-subtitle")
-        .textContent = sharedDate;
-
-    document.querySelector(".topic .news-author")
-        .textContent = article.author;
-
+} else if (selectionResult.status === "rejected") {
+    // 通信障害のときは空のテンプレートを表示せず、原因を案内する
+    const topicArea = document.querySelector(".topic-area");
+    topicArea.querySelector(".topic").textContent =
+        "トピックを取得できませんでした。再読み込みしてください。";
 } else {
+    // 選定記事が非公開なら代わりの記事を勝手に選定しない
     document.querySelector(".topic-area").style.display = "none";
 }
 
@@ -944,6 +828,12 @@ const originalCard = latestList.querySelector(".latest-card");
 
 // 元のカードを一度取り除く
 latestList.replaceChildren();
+
+if (latestResult.status === "rejected") {
+    latestList.textContent = "最新記事を取得できませんでした。再読み込みしてください。";
+} else if (latestArticles.length === 0) {
+    latestList.textContent = "公開記事はまだありません。";
+}
     
     latestArticles.slice(0, 12).forEach(function(item) {
         const card = originalCard.cloneNode(true);
@@ -999,6 +889,12 @@ function updateLatestScroll() {
 
     popularGrid.replaceChildren();
 
+    if (selectionResult.status === "rejected") {
+        popularGrid.textContent = "人気記事を取得できませんでした。再読み込みしてください。";
+    } else if (popularArticles.length === 0) {
+        popularGrid.textContent = "公開中の人気記事はありません。";
+    }
+
     popularArticles.slice(0, 10).forEach(function(item) {
 
       const card = originalPopularCard.cloneNode(true);
@@ -1007,7 +903,7 @@ function updateLatestScroll() {
  
       setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
-      const date = new Date(item.sharedAt).toLocaleDateString(
+      const date = new Date(item.published_at).toLocaleDateString(
           "ja-JP",  
           { timeZone: "Asia/Tokyo" }
       );
@@ -1024,6 +920,12 @@ function updateLatestScroll() {
     const originalSeriesCard = seriesGrid.querySelector(".series-card");
 
     seriesGrid.replaceChildren();
+
+    if (seriesResult.status === "rejected") {
+        seriesGrid.textContent = "シリーズを取得できませんでした。再読み込みしてください。";
+    } else if (seriesList.length === 0) {
+        seriesGrid.textContent = "公開シリーズはまだありません。";
+    }
     seriesList.forEach(function(item) {
 
     const card = originalSeriesCard.cloneNode(true);
