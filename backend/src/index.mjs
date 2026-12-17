@@ -172,6 +172,48 @@ async function handleRequest(
 
     const path = new URL(request.url).pathname;
 
+    // サムネイル画像へのアクセスかを確認する
+const thumbnailMatch = path.match(
+    /^\/Re-Ratch-News\/thumbnails\/(\d+)\.webp$/
+);
+
+// 加工済み画像がまだ存在しない場合に実行する
+if (
+    thumbnailMatch !== null &&
+    (request.method === "GET" || request.method === "HEAD")
+) {
+    // 画像URLから作品IDを取得する
+    const id = Number(thumbnailMatch[1]);
+
+    // 公開中の記事が実際に存在するか確認する
+    const article = await env.DB.prepare(`
+        SELECT id
+        FROM articles
+        WHERE id = ?
+        AND status = 'public'
+        AND image = ?
+    `).bind(id, path).first();
+
+    // 公開記事が存在しなければ404を返す
+    if (article === null) {
+        return new Response(null, {
+            status: 404
+        });
+    }
+
+    // 加工前のScratch画像へ一時的に転送する
+    return new Response(null, {
+        status: 302,
+        headers: {
+            Location:
+                "https://cdn2.scratch.mit.edu/get_image/project/" +
+                id + "_480x360.png",
+
+            "Cache-Control": "no-store"
+        }
+    });
+}    
+
 
     const origin = request.headers.get("Origin");
 
