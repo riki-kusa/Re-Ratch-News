@@ -467,8 +467,8 @@ if (isSubmit) {
         project.title,
         project.instructions,
         project.description,
-        "https://cdn2.scratch.mit.edu/get_image/project/" +
-            projectId + "_480x360.png",
+        "/Re-Ratch-News/thumbnails/" +
+            projectId + ".webp",
         now,
         now,
         seriesName
