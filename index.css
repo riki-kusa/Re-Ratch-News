@@ -4561,6 +4561,7 @@ header:has(.login) {
     cursor: pointer;
     font-size: 20px;
     line-height: 1;
+    --icon: url("./Lucide-icon/circle-check.svg");
 }
 
 .rr-toast-close:hover {
