@@ -1,3 +1,147 @@
+/* =========================
+   トースト通知
+========================= */
+
+// トースト通知を表示する
+function showRRToast(message) {
+
+    // 既存の通知があれば閉じる
+    const existing = document.querySelector(".rr-toast");
+
+    if (existing) {
+        existing.dispatchEvent(
+            new Event("rr-toast-dismiss")
+        );
+    }
+
+    // 通知要素を作成
+    const toast = document.createElement("div");
+
+    toast.className = "rr-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+
+    // 通知のHTML
+    toast.innerHTML = `
+        <svg
+            class="rr-toast-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8 12 3 3 5-6"/>
+        </svg>
+
+        <span class="rr-toast-message"></span>
+
+        <button
+            type="button"
+            class="rr-toast-close"
+            aria-label="通知を閉じる"
+        >×</button>
+    `;
+
+    document.body.appendChild(toast);
+
+    // 通知の文章を安全に挿入
+    toast.querySelector(".rr-toast-message")
+        .textContent = message;
+
+    let timer;
+    let closed = false;
+
+    // 通知を閉じる
+    function closeToast(immediate = false) {
+
+        // 二重実行を防止
+        if (closed) return;
+
+        closed = true;
+
+        clearTimeout(timer);
+
+        toast.classList.remove("is-visible");
+
+        if (immediate) {
+            toast.remove();
+        } else {
+            setTimeout(() => {
+                toast.remove();
+            }, 250);
+        }
+    }
+
+    // 上部からスライド表示
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+
+            if (closed) return;
+
+            toast.classList.add("is-visible");
+
+            // 4秒後に自動で閉じる
+            timer = setTimeout(() => {
+                closeToast();
+            }, 4000);
+        });
+    });
+
+    // ×ボタンで閉じる
+    toast.querySelector(".rr-toast-close")
+        .addEventListener("click", () => {
+            closeToast();
+        });
+
+    // 新しい通知による置き換え
+    toast.addEventListener("rr-toast-dismiss", () => {
+        closeToast(true);
+    });
+}
+
+
+// 再読み込み後の通知を復元する
+function restoreRRToast() {
+    try {
+
+        // 保存された通知を取得
+        const message = sessionStorage.getItem("rr-toast");
+
+        // 通知が存在する場合
+        if (message !== null) {
+
+            // 繰り返し表示を防止
+            sessionStorage.removeItem("rr-toast");
+
+            // 通知を表示
+            showRRToast(message);
+        }
+
+    } catch (error) {
+
+        // 通知の不具合を他の機能に波及させない
+        console.warn(
+            "通知の復元に失敗しました",
+            error
+        );
+    }
+}
+
+
+// ページの読み込み時に実行
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        restoreRRToast,
+        { once: true }
+    );
+} else {
+    restoreRRToast();
+}
 
 async function loadSharedHeader() {
 
