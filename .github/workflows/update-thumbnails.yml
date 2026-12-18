@@ -1,7 +1,14 @@
+
 name: Update article thumbnails
 
 on:
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "既存画像も再加工する"
+        type: boolean
+        default: false
+
   schedule:
     - cron: "13,43 * * * *"
 
@@ -28,6 +35,8 @@ jobs:
         run: npm install --no-save --package-lock=false sharp@0.35.6
 
       - name: Generate thumbnails
+        env:
+          REBUILD_THUMBNAILS: ${{ github.event.inputs.rebuild }}
         run: node scripts/update-thumbnails.mjs
 
       - name: Save thumbnails
@@ -35,11 +44,11 @@ jobs:
           git add thumbnails/
 
           if git diff --cached --quiet; then
-            echo "No new thumbnails"
+            echo "No updated thumbnails"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-            git commit -m "Generate new article thumbnails"
+            git commit -m "Update article thumbnails"
             git push
           fi
