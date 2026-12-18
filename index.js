@@ -1091,6 +1091,103 @@ function updateLatestScroll() {
 
 }
 
+function openArticleDeleteModal(articleTitle, returnFocus) {
+
+    if (document.querySelector(".article-delete-modal")) return;
+
+    const modal = document.createElement("dialog");
+
+    modal.className = "site-modal article-delete-modal";
+
+    modal.setAttribute(
+        "aria-labelledby",
+        "article-delete-heading"
+    );
+
+    modal.setAttribute(
+        "aria-describedby",
+        "article-delete-description"
+    );
+
+    modal.innerHTML = `
+        <form method="dialog">
+
+            <button type="submit"
+                class="modal-close"
+                aria-label="閉じる">
+            </button>
+
+            <h2 id="article-delete-heading">
+                記事の掲載を取り消しますか？
+            </h2>
+
+            <p class="article-delete-title"></p>
+
+            <p id="article-delete-description"
+                class="modal-description">
+                Re:Ratch Newsへの掲載を取り消す操作です。
+                Scratchの元の作品は削除されません。
+            </p>
+
+            <p class="article-delete-status">
+                現在、掲載取り消し機能は準備中です。
+            </p>
+
+            <div class="article-delete-actions">
+
+                <button type="submit"
+                    class="modal-secondary"
+                    autofocus>
+                    キャンセル
+                </button>
+
+                <button type="button"
+                    class="modal-primary"
+                    disabled>
+                    掲載を取り消す
+                </button>
+
+            </div>
+
+        </form>
+    `;
+
+    modal.querySelector(".article-delete-title")
+        .textContent = articleTitle;
+
+    modal.addEventListener("close", function() {
+
+        modal.remove();
+
+        if (returnFocus?.isConnected) {
+            returnFocus.focus();
+        }
+
+    }, { once: true });
+
+    modal.addEventListener("click", function(event) {
+
+        const rect = modal.getBoundingClientRect();
+
+        if (
+            event.target === modal &&
+            (
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom
+            )
+        ) {
+            modal.close();
+        }
+
+    });
+
+    document.body.append(modal);
+
+    modal.showModal();
+
+}
 
 function setupModal(buttonSelector, modalSelector) {
 
