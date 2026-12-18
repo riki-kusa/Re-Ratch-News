@@ -516,6 +516,25 @@ getCurrentUser().then(function(viewer) {
     document.querySelector(".detail-owner-actions")
         .hidden = !isOwner;
 
+   // 削除確認モーダルのUI確認用
+const deleteButton =
+    document.querySelector(".detail-delete");
+
+if (isOwner && params.get("delete-ui") === "1") {
+
+    deleteButton.disabled = false;
+
+    deleteButton.addEventListener("click", function() {
+
+        openArticleDeleteModal(
+            foundArticle.title,
+            deleteButton
+        );
+
+    });
+
+}
+
     // 自分自身へのフォローボタンを非表示
     document.querySelectorAll(".detail-follow")
         .forEach(function(button) {
