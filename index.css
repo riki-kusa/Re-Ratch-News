@@ -3167,21 +3167,31 @@ body[data-page="profile"] .profile-main {
 }
 
 .profile-follow-button {
-    background-color: #950101;
-    color: #ffffff;
-    border-color: #950101;
+    background-color: #ffffff;
+    color: #555555;
+    border-color: #cccccc;
+
+    --icon: url("./Lucide-icon/user-round-plus.svg");
 }
 
 .profile-follow-button:not(:disabled):hover {
-    background-color: #780101;
-    color: #ffffff;
+    background-color: #fff5f5;
+    color: #950101;
+    border-color: #950101;
 }
 
 .profile-follow-button[aria-pressed="true"] {
-    background: #ffffff;
-    color: #950101;
+    background-color: #950101;
+    color: #ffffff;
+    border-color: #950101;
 
     --icon: url("./Lucide-icon/circle-check.svg");
+}
+
+.profile-follow-button[aria-pressed="true"]:not(:disabled):hover {
+    background-color: #780101;
+    color: #ffffff;
+    border-color: #780101;
 }
 
 
