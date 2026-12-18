@@ -522,6 +522,32 @@ setArticleImage(
             item.querySelector(".profile-card-menu").hidden =
                 !canManage;
 
+            const deleteButton =
+    item.querySelector(".profile-delete-article");
+
+if (
+    canManage &&
+    initialParams.get("delete-ui") === "1"
+) {
+
+    deleteButton.disabled = false;
+
+    deleteButton.addEventListener("click", function() {
+
+        const menu =
+            item.querySelector(".profile-card-menu");
+
+        menu.open = false;
+
+        openArticleDeleteModal(
+            article.title,
+            menu.querySelector("summary")
+        );
+
+    });
+
+}
+
             grid.append(item);
 
         });
