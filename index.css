@@ -4263,15 +4263,42 @@ header:has(.login) {
 @media screen and (max-width: 640px) {
 
     .profile-identity {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr) 44px;
+        align-items: center;
+        gap: 12px;
     }
 
-    .profile-user-info {
-        flex: 1 1 140px;
+    .profile-avatar {
+        width: 58px;
+        height: 58px;
+    }
+
+    .profile-username {
+        font-size: 21px;
+        overflow-wrap: anywhere;
     }
 
     .profile-actions {
-        margin-left: auto;
+        margin: 0;
+        justify-content: center;
+    }
+
+    .profile-actions .detail-action {
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+
+        padding: 0;
+        gap: 0;
+
+        border-radius: 6px;
+        font-size: 0;
+    }
+
+    .profile-actions .detail-action::before {
+        width: 22px;
+        height: 22px;
     }
 
 }
