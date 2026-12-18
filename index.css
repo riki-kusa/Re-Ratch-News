@@ -4617,3 +4617,64 @@ header:has(.login) {
         transition: none;
     }
 }
+
+/* 記事掲載取り消しモーダル */
+
+.article-delete-modal {
+    width: min(440px, 92vw);
+}
+
+.article-delete-modal h2 {
+    font-size: 21px;
+    margin-bottom: 18px;
+}
+
+.article-delete-title {
+    padding: 12px;
+
+    margin-bottom: 16px;
+
+    background: #f5f5f5;
+    border-radius: 5px;
+
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.article-delete-modal .modal-description {
+    margin-bottom: 16px;
+    line-height: 1.8;
+}
+
+.article-delete-status {
+    color: #777777;
+    font-size: 13px;
+}
+
+.article-delete-actions {
+    display: flex;
+    gap: 10px;
+
+    margin-top: 24px;
+}
+
+.article-delete-actions button {
+    flex: 1;
+    width: auto;
+    margin: 0;
+    font-size: 14px;
+}
+
+@media screen and (max-width: 640px) {
+
+    .article-delete-modal {
+        padding: 24px;
+    }
+
+    .article-delete-modal h2 {
+        font-size: 19px;
+        padding-right: 12px;
+    }
+
+}
