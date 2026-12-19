@@ -1216,41 +1216,22 @@ function openArticleDeleteModal(
         document.querySelector(".article-delete-modal")
     ) return;
 
-    const modal = document.createElement("dialog");
-    modal.className = "site-modal article-delete-modal";
-    modal.setAttribute("aria-labelledby", "article-delete-heading");
-    modal.setAttribute("aria-describedby", "article-delete-description");
+   const template = document.querySelector(
+    "#article-delete-template"
+);
 
-    modal.innerHTML = `
-        <form method="dialog">
-            <button type="submit" class="modal-close"
-                aria-label="閉じる"></button>
+const source = template?.content.querySelector("dialog");
 
-            <h2 id="article-delete-heading">
-                記事の掲載を取り消しますか？
-            </h2>
+if (!source) {
 
-            <p class="article-delete-title"></p>
+    showArticleActionError(
+        new Error("delete_modal_unavailable")
+    );
 
-            <p id="article-delete-description" class="modal-description">
-                Re:Ratch Newsの記事情報は削除されます。
-                Scratchの元作品は削除されません。
-            </p>
+    return;
+}
 
-            <p class="article-delete-status" role="status"></p>
-
-            <div class="article-delete-actions">
-                <button type="submit"
-                    class="modal-secondary" autofocus>
-                    キャンセル
-                </button>
-
-                <button type="button" class="modal-primary">
-                    掲載を取り消す
-                </button>
-            </div>
-        </form>
-    `;
+const modal = source.cloneNode(true);
 
     // タイトルをHTMLとして解釈させず、安全に表示
     modal.querySelector(".article-delete-title")
