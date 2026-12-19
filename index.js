@@ -507,43 +507,31 @@ document.querySelectorAll(".detail-author, .detail-profile-more")
 // 記事の投稿者本人か確認
 getCurrentUser().then(function(viewer) {
 
+    // ユーザー名ではなく不変のScratch IDを比較
     const isOwner =
         viewer !== null &&
-        viewer.username.toLowerCase() ===
-            String(foundArticle.author).toLowerCase();
+        viewer.id === foundArticle.author_id;
 
-    // 本人専用の操作ボタン
     document.querySelector(".detail-owner-actions")
         .hidden = !isOwner;
 
-   // 削除確認モーダルのUI確認用
-const deleteButton =
-    document.querySelector(".detail-delete");
-
-if (isOwner && params.get("delete-ui") === "1") {
-
-    deleteButton.disabled = false;
-
-    deleteButton.addEventListener("click", function() {
-
-        openArticleDeleteModal(
-            foundArticle.title,
-            deleteButton
+    if (isOwner) {
+        bindArticleManagement(
+            foundArticle,
+            document.querySelector(".detail-update"),
+            document.querySelector(".detail-delete"),
+            null,
+            authorProfileURL
         );
-
-    });
-
-}
+    }
 
     // 自分自身へのフォローボタンを非表示
     document.querySelectorAll(".detail-follow")
         .forEach(function(button) {
-
             button.hidden = isOwner;
-
         });
 });
-
+       
 // 記事投稿者の公開プロフィール画像を表示
 rrGetPublicUser(foundArticle.author).then(function(author) {
 
