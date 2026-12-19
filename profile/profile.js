@@ -537,7 +537,9 @@ if (ownsArticle) {
         article,
         menu.querySelector(".profile-update-article"),
         menu.querySelector(".profile-delete-article"),
-        menu
+        menu,
+        null,
+        headerReady
     );
 }
 
