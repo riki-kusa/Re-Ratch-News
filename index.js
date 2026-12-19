@@ -1125,7 +1125,7 @@ function articleActionError(error) {
         not_project_owner: "Scratchの作品の作者が一致しません。",
         scratch_unavailable: "Scratchから作品情報を取得できませんでした。",
         delete_modal_unavailable:"削除確認画面を読み込めませんでした。再読み込みしてください。",
-       already_published:"この記事は既に掲載されています。重複して投稿することはできません。内容を変更する場合は既存の記事を更新してください。"
+       already_published:"この記事は既に掲載されており、重複して投稿することはできません。内容を変更する場合は既存の記事を更新してください。"
     };
 
     return Object.hasOwn(messages, error.message)
