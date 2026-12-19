@@ -4678,3 +4678,13 @@ header:has(.login) {
     }
 
 }
+
+/* 記事操作に失敗した場合の通知 */
+
+.rr-toast-error {
+    border-color: #950101;
+}
+
+.rr-toast-error .rr-toast-icon {
+    color: #950101;
+}
