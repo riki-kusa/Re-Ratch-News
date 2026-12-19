@@ -1110,31 +1110,123 @@ function updateLatestScroll() {
 
 }
 
-function openArticleDeleteModal(articleTitle, returnFocus) {
 
-    if (document.querySelector(".article-delete-modal")) return;
+// 記事操作の二重実行を防止
+const rrArticleBusy = new Set();
+
+// APIのエラー名を利用者向けの文章に変換
+function articleActionError(error) {
+    const messages = {
+        login_required: "ログインし直してください。",
+        article_not_found: "記事が存在しないか、操作する権限がありません。",
+        article_changed: "記事が変更されています。再読み込みしてください。",
+        too_many_requests: "操作回数の上限に達しました。1分ほどお待ちください。",
+        project_not_found: "Scratchの元作品が見つかりません。",
+        project_not_public: "Scratchの元作品が共有されていません。",
+        not_project_owner: "Scratchの作品の作者が一致しません。",
+        scratch_unavailable: "Scratchから作品情報を取得できませんでした。"
+    };
+
+    return Object.hasOwn(messages, error.message)
+        ? messages[error.message]
+        : "処理結果を確認できませんでした。再読み込みしてください。";
+}
+
+// 成功後のトーストを保存し、ページを更新
+function finishArticleAction(message, destination = null) {
+    try {
+        sessionStorage.setItem("rr-toast", message);
+    } catch {}
+
+    if (destination) {
+        location.assign(destination);
+    } else {
+        location.reload();
+    }
+}
+
+// 更新失敗時に赤い通知を表示
+function showArticleActionError(error) {
+    showRRToast(articleActionError(error));
+
+    const toast = document.querySelector(".rr-toast");
+    toast.classList.add("rr-toast-error");
+    toast.querySelector(".rr-toast-icon path")
+        .setAttribute("d", "M12 7v6m0 3h.01");
+}
+
+// 記事詳細とプロフィールで共通のボタン処理
+function bindArticleManagement(
+    article,
+    updateButton,
+    deleteButton,
+    menu = null,
+    deleteDestination = null
+) {
+    updateButton.disabled = false;
+    deleteButton.disabled = false;
+
+    updateButton.addEventListener("click", async function() {
+        if (rrArticleBusy.has(article.id)) return;
+
+        rrArticleBusy.add(article.id);
+
+        const originalText = updateButton.textContent;
+        updateButton.disabled = true;
+        deleteButton.disabled = true;
+        updateButton.textContent = "更新中…";
+
+        try {
+            await rrRequest(
+                "/api/articles/update",
+                { id: article.id },
+                rrToken
+            );
+
+            finishArticleAction("記事を更新しました");
+
+        } catch (error) {
+            rrArticleBusy.delete(article.id);
+            updateButton.disabled = false;
+            deleteButton.disabled = false;
+            updateButton.textContent = originalText;
+            showArticleActionError(error);
+        }
+    });
+
+    deleteButton.addEventListener("click", function() {
+        if (rrArticleBusy.has(article.id)) return;
+
+        if (menu) menu.open = false;
+
+        openArticleDeleteModal(
+            article,
+            menu ? menu.querySelector("summary") : deleteButton,
+            deleteDestination
+        );
+    });
+}
+
+// 掲載取り消しの確認モーダル
+function openArticleDeleteModal(
+    article,
+    returnFocus,
+    destination = null
+) {
+    if (
+        rrArticleBusy.has(article.id) ||
+        document.querySelector(".article-delete-modal")
+    ) return;
 
     const modal = document.createElement("dialog");
-
     modal.className = "site-modal article-delete-modal";
-
-    modal.setAttribute(
-        "aria-labelledby",
-        "article-delete-heading"
-    );
-
-    modal.setAttribute(
-        "aria-describedby",
-        "article-delete-description"
-    );
+    modal.setAttribute("aria-labelledby", "article-delete-heading");
+    modal.setAttribute("aria-describedby", "article-delete-description");
 
     modal.innerHTML = `
         <form method="dialog">
-
-            <button type="submit"
-                class="modal-close"
-                aria-label="閉じる">
-            </button>
+            <button type="submit" class="modal-close"
+                aria-label="閉じる"></button>
 
             <h2 id="article-delete-heading">
                 記事の掲載を取り消しますか？
@@ -1142,70 +1234,101 @@ function openArticleDeleteModal(articleTitle, returnFocus) {
 
             <p class="article-delete-title"></p>
 
-            <p id="article-delete-description"
-                class="modal-description">
-                Re:Ratch Newsへの掲載を取り消す操作です。
-                Scratchの元の作品は削除されません。
+            <p id="article-delete-description" class="modal-description">
+                Re:Ratch Newsの記事情報は削除されます。
+                Scratchの元作品は削除されません。
             </p>
 
-            <p class="article-delete-status">
-                現在、掲載取り消し機能は準備中です。
-            </p>
+            <p class="article-delete-status" role="status"></p>
 
             <div class="article-delete-actions">
-
                 <button type="submit"
-                    class="modal-secondary"
-                    autofocus>
+                    class="modal-secondary" autofocus>
                     キャンセル
                 </button>
 
-                <button type="button"
-                    class="modal-primary"
-                    disabled>
+                <button type="button" class="modal-primary">
                     掲載を取り消す
                 </button>
-
             </div>
-
         </form>
     `;
 
+    // タイトルをHTMLとして解釈させず、安全に表示
     modal.querySelector(".article-delete-title")
-        .textContent = articleTitle;
+        .textContent = article.title;
 
+    const confirm = modal.querySelector(".modal-primary");
+    const status = modal.querySelector(".article-delete-status");
+    const buttons = modal.querySelectorAll("button");
+
+    let busy = false;
+
+    confirm.addEventListener("click", async function() {
+        if (busy || rrArticleBusy.has(article.id)) return;
+
+        busy = true;
+        rrArticleBusy.add(article.id);
+
+        buttons.forEach(button => button.disabled = true);
+        status.textContent = "掲載を取り消しています…";
+
+        try {
+            await rrRequest(
+                "/api/articles/delete",
+                { id: article.id },
+                rrToken
+            );
+
+            modal.close();
+
+            finishArticleAction(
+                "記事の掲載を取り消しました",
+                destination
+            );
+
+        } catch (error) {
+            busy = false;
+            rrArticleBusy.delete(article.id);
+            buttons.forEach(button => button.disabled = false);
+            status.textContent = articleActionError(error);
+        }
+    });
+
+    // 通信中はEscキーやフォーム操作で閉じさせない
+    modal.addEventListener("cancel", function(event) {
+        if (busy) event.preventDefault();
+    });
+
+    modal.querySelector("form").addEventListener("submit", function(event) {
+        if (busy) event.preventDefault();
+    });
+
+    // モーダルを閉じたら元のボタンへフォーカスを戻す
     modal.addEventListener("close", function() {
-
         modal.remove();
 
-        if (returnFocus?.isConnected) {
-            returnFocus.focus();
-        }
-
+        if (returnFocus?.isConnected) returnFocus.focus();
     }, { once: true });
 
+    // モーダルの外側を押した場合に閉じる
     modal.addEventListener("click", function(event) {
+        if (busy || event.target !== modal) return;
 
         const rect = modal.getBoundingClientRect();
 
         if (
-            event.target === modal &&
-            (
-                event.clientX < rect.left ||
-                event.clientX > rect.right ||
-                event.clientY < rect.top ||
-                event.clientY > rect.bottom
-            )
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
         ) {
             modal.close();
         }
-
     });
 
     document.body.append(modal);
-
     modal.showModal();
-
 }
 
 function setupModal(buttonSelector, modalSelector) {
