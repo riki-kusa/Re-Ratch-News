@@ -1,5 +1,5 @@
 
-async function initProfilePage() {
+async function initProfilePage(headerReady) { {
 
     const q = selector => document.querySelector(selector);
 
