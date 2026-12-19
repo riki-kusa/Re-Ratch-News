@@ -522,30 +522,23 @@ setArticleImage(
             item.querySelector(".profile-card-menu").hidden =
                 !canManage;
 
-            const deleteButton =
-    item.querySelector(".profile-delete-article");
+// 記事の作者本人にだけ操作メニューを表示
+const menu = item.querySelector(".profile-card-menu");
 
-if (
+const ownsArticle =
     canManage &&
-    initialParams.get("delete-ui") === "1"
-) {
+    viewer !== null &&
+    viewer.id === article.author_id;
 
-    deleteButton.disabled = false;
+menu.hidden = !ownsArticle;
 
-    deleteButton.addEventListener("click", function() {
-
-        const menu =
-            item.querySelector(".profile-card-menu");
-
-        menu.open = false;
-
-        openArticleDeleteModal(
-            article.title,
-            menu.querySelector("summary")
-        );
-
-    });
-
+if (ownsArticle) {
+    bindArticleManagement(
+        article,
+        menu.querySelector(".profile-update-article"),
+        menu.querySelector(".profile-delete-article"),
+        menu
+    );
 }
 
             grid.append(item);
