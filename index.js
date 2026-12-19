@@ -526,13 +526,14 @@ getCurrentUser().then(function(viewer) {
         .hidden = !isOwner;
 
     if (isOwner) {
-        bindArticleManagement(
-            foundArticle,
-            document.querySelector(".detail-update"),
-            document.querySelector(".detail-delete"),
-            null,
-            authorProfileURL
-        );
+      bindArticleManagement(
+          foundArticle,
+          document.querySelector(".detail-update"),
+          document.querySelector(".detail-delete"),
+          null,
+          authorProfileURL,
+          headerReady
+      );
     }
 
     // 自分自身へのフォローボタンを非表示
