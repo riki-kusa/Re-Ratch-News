@@ -1217,6 +1217,7 @@ deleteButton.addEventListener(
 
     }
 );
+}
 
 // 掲載取り消しの確認モーダル
 function openArticleDeleteModal(
