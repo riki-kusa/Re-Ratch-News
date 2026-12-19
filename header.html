@@ -255,3 +255,53 @@
     </div>
 
 </dialog>
+
+
+<template id="article-delete-template">
+
+    <dialog class="site-modal article-delete-modal"
+        aria-labelledby="article-delete-heading"
+        aria-describedby="article-delete-description">
+
+        <form method="dialog">
+
+            <button type="submit"
+                class="modal-close"
+                aria-label="閉じる">
+            </button>
+
+            <h2 id="article-delete-heading">
+                記事の掲載を取り消しますか？
+            </h2>
+
+            <p class="article-delete-title"></p>
+
+            <p id="article-delete-description"
+                class="modal-description">
+                Re:Ratch Newsの記事情報は削除されます。
+                Scratchの元作品は削除されません。
+            </p>
+
+            <p class="article-delete-status"
+                role="status"></p>
+
+            <div class="article-delete-actions">
+
+                <button type="submit"
+                    class="modal-secondary"
+                    autofocus>
+                    キャンセル
+                </button>
+
+                <button type="button"
+                    class="modal-primary">
+                    掲載を取り消す
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+</template>
