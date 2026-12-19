@@ -673,6 +673,179 @@ if (
     return json({ ok: true, id });
 }
 
+// コメント投稿・返信API
+if (path === "/api/comments/submit") {
+
+    // POST通信だけを許可
+    if (request.method !== "POST") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // 実装がすべて完了するまで公開を停止する
+    if (env.COMMENT_POST_ENABLED !== "true") {
+        return json({ error: "comment_unavailable" }, 503);
+    }
+
+    // ログイン中の会員情報を取得
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    // ログインしていなければ拒否
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    // ブラウザから送られた情報を受け取る
+    let data;
+
+    try {
+        data = await request.json();
+    } catch {
+        return json({ error: "invalid_json" }, 400);
+    }
+
+    // コメント先の記事ID
+    const articleId = data?.article_id;
+
+    // 返信先のコメントID
+    // 指定がなければnull
+    const parentId = data?.parent_id ?? null;
+
+    // IDが正しい整数であるか確認
+    if (
+        !Number.isSafeInteger(articleId) ||
+        articleId <= 0 ||
+        (
+            parentId !== null &&
+            (
+                !Number.isSafeInteger(parentId) ||
+                parentId <= 0
+            )
+        )
+    ) {
+        return json({ error: "invalid_comment_target" }, 400);
+    }
+
+    // 本文が文字列であるか確認
+    // 極端に長い文字列も拒否する
+    if (
+        typeof data?.body !== "string" ||
+        data.body.length > 1000
+    ) {
+        return json({ error: "invalid_comment_body" }, 400);
+    }
+
+    // 本文の前後の空白を除去
+    const body = data.body.trim();
+
+    // 空欄・500文字超過・不正な制御文字を拒否
+    if (
+        !body ||
+        Array.from(body).length > 500 ||
+        body.includes("\0")
+    ) {
+        return json({ error: "invalid_comment_body" }, 400);
+    }
+
+    // 会員単位でコメント投稿回数を制限
+    const limit = await env.ARTICLE_SUBMIT_LIMIT.limit({
+        key: "comment:" + session.id
+    });
+
+    if (!limit.success) {
+        return json({ error: "too_many_requests" }, 429);
+    }
+
+    // 公開記事・返信先を確認した上で保存する
+    const result = await env.DB.prepare(`
+
+        WITH RECURSIVE
+
+        input(
+            article_id, author_id,
+            parent_id, body, created_at
+        ) AS (
+            VALUES (?, ?, ?, ?, ?)
+        ),
+
+        -- 返信先をさかのぼり、返信の深さを確認
+        ancestors(id, parent_id) AS (
+            SELECT c.id, c.parent_id
+            FROM comments AS c, input AS i
+            WHERE c.id = i.parent_id
+            AND c.article_id = i.article_id
+
+            UNION ALL
+
+            SELECT c.id, c.parent_id
+            FROM comments AS c
+            JOIN ancestors AS a
+                ON c.id = a.parent_id
+            JOIN input AS i
+                ON c.article_id = i.article_id
+
+            LIMIT 5
+        )
+
+        INSERT INTO comments (
+            article_id,
+            author_id,
+            parent_id,
+            body,
+            created_at
+        )
+
+        SELECT
+            i.article_id,
+            i.author_id,
+            i.parent_id,
+            i.body,
+            i.created_at
+
+        FROM input AS i
+
+        JOIN articles AS a
+            ON a.id = i.article_id
+
+        LEFT JOIN comments AS p
+            ON p.id = i.parent_id
+            AND p.article_id = i.article_id
+
+        WHERE a.status = 'public'
+
+        AND (
+            i.parent_id IS NULL
+            OR (
+                p.status = 'public'
+                AND (SELECT COUNT(*) FROM ancestors) < 5
+            )
+        )
+
+    `).bind(
+        articleId,
+        session.id,
+        parentId,
+        body,
+        Date.now()
+    ).run();
+
+    // 保存できなかった場合
+    if (result.meta.changes !== 1) {
+        return json({
+            error: "comment_target_unavailable"
+        }, 409);
+    }
+
+    // 投稿成功と新しいコメントIDを返す
+    return json({
+        ok: true,
+        id: result.meta.last_row_id
+    }, 201);
+
+}
+    
 
 // 記事詳細情報を取得するAPI
 if (path === "/api/articles/detail") {
