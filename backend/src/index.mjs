@@ -507,6 +507,173 @@ if (isSubmit) {
     });
 }
 
+
+// 自分の記事の更新・削除
+if (
+    path === "/api/articles/update" ||
+    path === "/api/articles/delete"
+) {
+
+    // POST通信以外は拒否
+    if (request.method !== "POST") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // ログイン中の会員IDを取得
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    let data;
+
+    try {
+        data = await request.json();
+    } catch {
+        return json({ error: "invalid_json" }, 400);
+    }
+
+    // 操作対象の記事IDを取得
+    const id = data?.id;
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return json({ error: "invalid_article_id" }, 400);
+    }
+
+    // ===== 記事削除 =====
+
+    if (path === "/api/articles/delete") {
+
+        // 削除用の回数制限
+        const limit = await env.ARTICLE_SUBMIT_LIMIT.limit({
+            key: "delete:" + session.id
+        });
+
+        if (!limit.success) {
+            return json({ error: "too_many_requests" }, 429);
+        }
+
+        // 本人の公開記事のみ、D1から直接削除する
+        const deleted = await env.DB.prepare(`
+            DELETE FROM articles
+            WHERE id = ?
+            AND author_id = ?
+            AND status = 'public'
+        `).bind(id, session.id).run();
+
+        if (deleted.meta.changes !== 1) {
+            return json({ error: "article_not_found" }, 404);
+        }
+
+        return json({ ok: true, id });
+    }
+
+    // ===== 記事更新 =====
+
+    // Scratchへ通信する前に、本人の記事か確認する
+    const existing = await env.DB.prepare(`
+        SELECT published_at, updated_at
+        FROM articles
+        WHERE id = ?
+        AND author_id = ?
+        AND status = 'public'
+    `).bind(id, session.id).first();
+
+    if (!existing) {
+        return json({ error: "article_not_found" }, 404);
+    }
+
+    // 投稿と更新で共通の回数制限を使用
+    const limit = await env.ARTICLE_SUBMIT_LIMIT.limit({
+        key: String(session.id)
+    });
+
+    if (!limit.success) {
+        return json({ error: "too_many_requests" }, 429);
+    }
+
+    // D1の記事IDと同じScratch作品を取得する
+    const project = await loadProject(id);
+
+    if (project === null) {
+        return json({ error: "project_not_found" }, 404);
+    }
+
+    if (project.id !== id) {
+        return json({ error: "scratch_unavailable" }, 503);
+    }
+
+    if (project.public !== true) {
+        return json({ error: "project_not_public" }, 403);
+    }
+
+    // Scratch側でも作者本人か確認
+    if (project.author?.id !== session.id) {
+        return json({ error: "not_project_owner" }, 403);
+    }
+
+    // 必要な情報が文字列であるか確認する
+    if (
+        typeof project.title !== "string" ||
+        typeof project.instructions !== "string" ||
+        typeof project.description !== "string"
+    ) {
+        return json({ error: "scratch_unavailable" }, 503);
+    }
+
+    // 更新されたクレジットからシリーズ名を取得
+    const match = project.description.match(
+        /\[SERIES:\s*([^\]]+)\]/
+    );
+
+    const seriesName = match
+        ? match[1].trim() || null
+        : null;
+
+    // 新しい更新日時を作る
+    const now = Math.max(
+        Date.now(),
+        existing.updated_at + 1
+    );
+
+    // 記事の内容だけを更新する
+    const updated = await env.DB.prepare(`
+        UPDATE articles
+        SET title = ?,
+            body = ?,
+            credits = ?,
+            series_name = ?,
+            updated_at = ?
+        WHERE id = ?
+        AND author_id = ?
+        AND status = 'public'
+        AND published_at = ?
+        AND updated_at = ?
+    `).bind(
+        project.title,
+        project.instructions,
+        project.description,
+        seriesName,
+        now,
+        id,
+        session.id,
+        existing.published_at,
+        existing.updated_at
+    ).run();
+
+    // 通信中に記事が削除・変更されていた場合
+    if (updated.meta.changes !== 1) {
+        return json({ error: "article_changed" }, 409);
+    }
+
+    return json({ ok: true, id });
+}
+
+
 // 記事詳細情報を取得するAPI
 if (path === "/api/articles/detail") {
 
