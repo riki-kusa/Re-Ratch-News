@@ -192,6 +192,16 @@ placeholder.replaceWith(header);
 
 document.body.append(loginModal, postModal);
 
+const deleteTemplate =
+    template.content.querySelector(
+        "#article-delete-template"
+    );
+
+if (deleteTemplate) {
+    document.body.append(deleteTemplate);
+}
+   
+
 }
 
 
