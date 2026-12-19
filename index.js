@@ -1122,7 +1122,8 @@ function articleActionError(error) {
         project_not_found: "Scratchの元作品が見つかりません。",
         project_not_public: "Scratchの元作品が共有されていません。",
         not_project_owner: "Scratchの作品の作者が一致しません。",
-        scratch_unavailable: "Scratchから作品情報を取得できませんでした。"
+        scratch_unavailable: "Scratchから作品情報を取得できませんでした。",
+        delete_modal_unavailable:"削除確認画面を読み込めませんでした。再読み込みしてください。"
     };
 
     return Object.hasOwn(messages, error.message)
