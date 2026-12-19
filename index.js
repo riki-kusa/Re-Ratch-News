@@ -1160,7 +1160,8 @@ function bindArticleManagement(
     updateButton,
     deleteButton,
     menu = null,
-    deleteDestination = null
+    deleteDestination = null,
+    headerReady = null
 ) {
     updateButton.disabled = false;
     deleteButton.disabled = false;
