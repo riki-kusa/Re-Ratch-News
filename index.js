@@ -2544,10 +2544,23 @@ try {
         
     } catch (error) {
 
+       // 既に掲載されている記事の場合
+if (error.message === "already_published") {
+
+    resetPreview();
+    message.textContent = "";
+
+    if (modal.open) {
+        modal.close();
+    }
+
+    showArticleActionError(error);
+
+    return;
+}
+
         // エラー名と表示メッセージの対応表
         const messages = {
-            already_published:
-                "この作品は既に投稿されています。",
 
             submit_unavailable:
                 "現在は投稿機能の公開準備中です。",
