@@ -1194,8 +1194,18 @@ function bindArticleManagement(
         }
     });
 
-    deleteButton.addEventListener("click", function() {
+deleteButton.addEventListener(
+    "click",
+    async function() {
+
         if (rrArticleBusy.has(article.id)) return;
+
+        await headerReady;
+
+        if (
+            !deleteButton.isConnected ||
+            rrArticleBusy.has(article.id)
+        ) return;
 
         if (menu) menu.open = false;
 
@@ -1204,8 +1214,9 @@ function bindArticleManagement(
             menu ? menu.querySelector("summary") : deleteButton,
             deleteDestination
         );
-    });
-}
+
+    }
+);
 
 // 掲載取り消しの確認モーダル
 function openArticleDeleteModal(
