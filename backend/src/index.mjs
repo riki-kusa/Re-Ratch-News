@@ -893,32 +893,27 @@ if (path === "/api/comments/delete") {
         return json({ error: "too_many_requests" }, 429);
     }
 
-    // 返信がない場合に、コメントを完全に削除
-    const removeStatement = env.DB.prepare(`
-        DELETE FROM comments
+    // 削除対象と操作権限を確認
+    const target = await env.DB.prepare(`
+        SELECT c.article_id
+        FROM comments AS c
 
-        WHERE id = ?
-        AND author_id = ?
-        AND status = 'public'
+        JOIN articles AS a
+            ON a.id = c.article_id
 
-        -- 公開記事のコメントだけを対象とする
-        AND EXISTS (
-            SELECT 1 FROM articles
-            WHERE id = comments.article_id
-            AND status = 'public'
-        )
+        WHERE c.id = ?
+        AND c.author_id = ?
+        AND c.status = 'public'
+        AND a.status = 'public'
 
-        -- 返信が存在しないことを確認
-        AND NOT EXISTS (
-            SELECT 1 FROM comments AS child
-            WHERE child.article_id = comments.article_id
-            AND child.parent_id = comments.id
-        )
+    `).bind(commentId, session.id).first();
 
-    `).bind(commentId, session.id);
+    if (!target) {
+        return json({ error: "comment_not_found" }, 404);
+    }
 
-    // 返信がある場合は本文のみ削除
-    const emptyStatement = env.DB.prepare(`
+    // まず対象コメントの本文を削除する
+    const markDeleted = env.DB.prepare(`
         UPDATE comments
 
         SET body = '',
@@ -926,6 +921,7 @@ if (path === "/api/comments/delete") {
 
         WHERE id = ?
         AND author_id = ?
+        AND article_id = ?
         AND status = 'public'
 
         AND EXISTS (
@@ -934,38 +930,56 @@ if (path === "/api/comments/delete") {
             AND status = 'public'
         )
 
-        -- 返信が存在することを確認
-        AND EXISTS (
-            SELECT 1 FROM comments AS child
-            WHERE child.article_id = comments.article_id
-            AND child.parent_id = comments.id
-        )
+    `).bind(commentId, session.id, target.article_id);
 
-    `).bind(commentId, session.id);
+    // 実行するSQLを格納する
+    const statements = [markDeleted];
 
-    // 2つのSQLを順番にまとめて実行
-    const results = await env.DB.batch([
-        removeStatement,
-        emptyStatement
-    ]);
+    // 最大5階層分、不要なコメントを完全削除する
+    for (let i = 0; i < 5; i++) {
 
-    // 変更された行の合計数
-    const changed =
-        results[0].meta.changes +
-        results[1].meta.changes;
+        statements.push(env.DB.prepare(`
+            DELETE FROM comments
 
-    // 削除できなかった場合
-    if (changed !== 1) {
+            WHERE article_id = ?
+            AND status = 'deleted'
+
+            AND EXISTS (
+                SELECT 1 FROM articles
+                WHERE id = comments.article_id
+                AND status = 'public'
+            )
+
+            AND NOT EXISTS (
+                SELECT 1 FROM comments AS child
+                WHERE child.parent_id = comments.id
+            )
+
+            RETURNING id
+
+        `).bind(target.article_id));
+    }
+
+    // SQLをまとめて実行
+    const results = await env.DB.batch(statements);
+
+    // 削除対象が変更されなかった場合
+    if (results[0].meta.changes !== 1) {
         return json({ error: "comment_not_found" }, 404);
     }
 
-    // 削除成功をブラウザに通知
+    // 完全削除されたコメントのIDを集める
+    const removedIds = results.slice(1)
+        .flatMap(result =>
+            result.results.map(row => row.id)
+        );
+
+    // 削除結果をブラウザへ返す
     return json({
         ok: true,
         id: commentId,
-
-        // 返信を残すためコメントの行を保持したか
-        retained: results[1].meta.changes === 1
+        retained: !removedIds.includes(commentId),
+        removed_ids: removedIds
     });
 
 }
