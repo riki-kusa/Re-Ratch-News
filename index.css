@@ -71,6 +71,33 @@ header {
         calc((100% - 1500px) / 2 + var(--page-gutter))
     ) 0;
 }
+
+/* コメント機能の通信・利用状態 */
+.comment-status {
+    color: #666666;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.comment-status:empty {
+    display: none;
+}
+
+.detail-comments .comment-toolbar[hidden] {
+    display: none;
+}
+
+/* プロフィール画像 */
+.detail-comments .comment-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.detail-comments .comment-avatar.has-avatar::before {
+    display: none;
+}
   
 .header-icon img {
     margin-top: 17px;
