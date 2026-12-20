@@ -2323,7 +2323,7 @@ body[data-page="detail"] .detail-owner-actions[hidden] {
 }
 
 body[data-page="detail"] .detail-delete {
-    color: #777777;
+    color: #950101; 
 }
 
 body[data-page="detail"] .detail-delete::before {
@@ -2331,8 +2331,8 @@ body[data-page="detail"] .detail-delete::before {
 }
 
 body[data-page="detail"] .detail-delete:not(:disabled):hover {
-    color: #950101;
-    border-color: #950101;
+    color: #777777;
+    border-color: #777777;
 }
 
 .detail-comments .comment-list,
