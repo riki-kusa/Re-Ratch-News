@@ -1114,10 +1114,22 @@ header {
     --icon: url("./Lucide-icon/refresh-cw.svg");
 }
 
-.detail-follow,
-.detail-update {
+.detail-follow {
     color: #950101;
     border-color: #950101;
+}
+
+/* 記事更新ボタン */
+.detail-update {
+    color: #555555;
+    background-color: #f3f3f3;
+    border-color: #cccccc;
+}
+
+.detail-update:not(:disabled):hover {
+    color: #333333;
+    background-color: #e5e5e5;
+    border-color: #bbbbbb;
 }
 
 .detail-report {
@@ -2349,9 +2361,11 @@ body[data-page="detail"] .detail-owner-actions[hidden] {
     display: none;
 }
 
+/* 記事削除ボタン */
 body[data-page="detail"] .detail-delete {
+    background-color: #950101;
     border-color: #950101;
-    color: #950101; 
+    color: #ffffff;
 }
 
 body[data-page="detail"] .detail-delete::before {
@@ -2359,8 +2373,9 @@ body[data-page="detail"] .detail-delete::before {
 }
 
 body[data-page="detail"] .detail-delete:not(:disabled):hover {
-    color: #950101;
-    border-color: #950101;
+    background-color: #780101;
+    border-color: #780101;
+    color: #ffffff;
 }
 
 .detail-comments .comment-list,
