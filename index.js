@@ -1596,7 +1596,12 @@ if (article) {
 
     const linkElement = document.querySelector(".topic .news-card");
     linkElement.href = "article/article.html?id=" + article.id;
-    linkElement.style.setProperty("--topic-image", `url("${article.image}")`);
+    imageElement.addEventListener("load", function() {
+        linkElement.style.setProperty(
+           "--topic-image",
+           `url("${imageElement.src}")`
+         );
+     });
 
     const publishedDate = new Date(article.published_at)
         .toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
