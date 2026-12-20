@@ -271,102 +271,741 @@ function setupCarousel(carousel) {
 }
 
 
-function renderComment(comment, container, template,
-                       currentUser, articleAuthor) {
+// コメントの返信構造を作る
+function buildCommentTree(rows) {
+
+    const byId = new Map();
+    const roots = [];
+
+    for (const row of rows) {
+        byId.set(row.id, {
+            ...row,
+            replies: []
+        });
+    }
+
+    for (const comment of byId.values()) {
+
+        if (comment.parent_id === null) {
+            roots.push(comment);
+        } else {
+            const parent = byId.get(comment.parent_id);
+
+            if (parent) {
+                parent.replies.push(comment);
+            }
+        }
+
+    }
+
+    return roots;
+}
+
+
+// 投稿日時を表示用の文章にする
+function commentDate(time) {
+
+    const minutes = Math.max(
+        0,
+        Math.floor((Date.now() - time) / 60000)
+    );
+
+    if (minutes === 0) return "たった今";
+
+    if (minutes < 60) {
+        return minutes + "分前";
+    }
+
+    if (minutes < 1440) {
+        return Math.floor(minutes / 60) + "時間前";
+    }
+
+    return new Date(time).toLocaleDateString("ja-JP", {
+        timeZone: "Asia/Tokyo"
+    });
+
+}
+
+
+// エラー名を利用者向けの文章に変換
+function commentError(error) {
+
+    const messages = {
+        login_required:
+            "ログインし直してください。",
+        comment_unavailable:
+            "コメント投稿機能は公開準備中です。",
+        invalid_comment_body:
+            "コメントは1～500文字で入力してください。",
+        too_many_requests:
+            "操作回数が上限に達しました。1分ほどお待ちください。",
+        comment_target_unavailable:
+            "この記事・返信先には投稿できません。",
+        comment_not_found:
+            "コメントが存在しないか、削除する権限がありません。",
+        delete_modal_unavailable:
+            "削除確認画面を取得できませんでした。"
+    };
+
+    return Object.hasOwn(messages, error.message)
+        ? messages[error.message]
+        : "処理結果を確認できませんでした。再読み込みしてください。";
+
+}
+
+
+// エラーを赤いトースト通知で表示
+function showCommentError(error) {
+
+    showRRToast(commentError(error));
+
+    const toast = document.querySelector(".rr-toast");
+
+    toast?.classList.add("rr-toast-error");
+
+    toast?.querySelector(".rr-toast-icon path")
+        ?.setAttribute("d", "M12 7v6m0 3h.01");
+
+}
+
+
+// 既存の記事削除モーダルをコメント用に再利用
+async function openCommentDeleteModal(
+    comment,
+    focus,
+    context
+) {
+
+    // ヘッダーのHTMLが読み込まれるまで待機
+    await context.headerReady;
+
+    if (
+        context.isBusy() ||
+        !focus.isConnected ||
+        document.querySelector(".article-delete-modal")
+    ) return;
+
+    const source = document
+        .querySelector("#article-delete-template")
+        ?.content.querySelector("dialog");
+
+    if (!source) {
+        showCommentError(
+            new Error("delete_modal_unavailable")
+        );
+        return;
+    }
+
+    const modal = source.cloneNode(true);
+
+    // モーダルの内容をコメント用に変更
+    modal.querySelector("h2").textContent =
+        "コメントを削除しますか？";
+
+    modal.querySelector(".article-delete-title")
+        .textContent = comment.text;
+
+    modal.querySelector(".modal-description")
+        .textContent =
+        "コメントの本文を削除します。他の利用者の返信は残ります。";
+
+    const confirm = modal.querySelector(".modal-primary");
+    const status = modal.querySelector(".article-delete-status");
+    const buttons = modal.querySelectorAll("button");
+
+    confirm.textContent = "削除する";
+
+    let busy = false;
+
+    confirm.addEventListener("click", async function() {
+
+        if (busy || context.isBusy()) return;
+
+        busy = true;
+
+        buttons.forEach(b => b.disabled = true);
+        status.textContent = "削除中…";
+
+        try {
+
+            await context.remove(comment.id);
+
+            modal.close();
+            showRRToast("コメントを削除しました");
+
+        } catch (error) {
+
+            busy = false;
+
+            buttons.forEach(b => b.disabled = false);
+            status.textContent = commentError(error);
+
+        }
+
+    });
+
+    // 通信中のモーダル閉鎖を防止
+    modal.addEventListener("cancel", event => {
+
+        if (busy) event.preventDefault();
+
+    });
+
+    modal.querySelector("form")
+        .addEventListener("submit", event => {
+
+            if (busy) event.preventDefault();
+
+        });
+
+    modal.addEventListener("close", () => {
+
+        modal.remove();
+
+        if (focus.isConnected) focus.focus();
+
+    }, { once: true });
+
+    // モーダルの外側を押した場合に閉じる
+    modal.addEventListener("click", event => {
+
+        if (busy || event.target !== modal) return;
+
+        const r = modal.getBoundingClientRect();
+
+        if (
+            event.clientX < r.left ||
+            event.clientX > r.right ||
+            event.clientY < r.top ||
+            event.clientY > r.bottom
+        ) {
+            modal.close();
+        }
+
+    });
+
+    document.body.append(modal);
+    modal.showModal();
+
+}
+
+
+// コメント1件と、その返信を表示
+function renderComment(
+    comment,
+    container,
+    template,
+    context,
+    depth = 1
+) {
 
     const item =
         template.content.firstElementChild.cloneNode(true);
 
-    item.querySelector(".comment-author").textContent =
-        comment.author;
+    // 公開中か・投稿者本人か確認
+    const published = comment.status === "public";
 
-    item.querySelector(".comment-author").href =
-    "/Re-Ratch-News/profile/profile.html?user=" +
-    encodeURIComponent(comment.author) +
-    "&mode=articles";
+    const owned =
+        published &&
+        context.viewer?.id === comment.author_id;
 
+    const author = item.querySelector(".comment-author");
+    const avatar = item.querySelector(".comment-avatar");
+
+    author.textContent =
+        published ? comment.author : "";
+
+    if (published) {
+
+        author.href =
+            "/Re-Ratch-News/profile/profile.html?user=" +
+            encodeURIComponent(comment.author) +
+            "&mode=articles";
+
+        // Scratchのプロフィール画像を表示
+        const img = document.createElement("img");
+
+        img.alt = "";
+        img.loading = "lazy";
+
+        img.addEventListener("error", () => {
+
+            img.remove();
+            avatar.classList.remove("has-avatar");
+
+        });
+
+        avatar.append(img);
+        avatar.classList.add("has-avatar");
+
+        img.src = rrAvatarURL(comment.author_id);
+
+    } else {
+
+        author.removeAttribute("href");
+
+    }
+
+    // 削除・非表示状態に応じた本文
     item.querySelector(".comment-text").textContent =
-        comment.text;
+        published
+            ? comment.text
+            : comment.status === "hidden"
+                ? "非表示のコメント"
+                : "削除されたコメント";
 
     item.querySelector(".comment-date").textContent =
-        comment.date || "";
+        commentDate(comment.created_at);
 
+    // 記事投稿者のラベル
     item.querySelector(".comment-author-label").hidden =
-        comment.author !== articleAuthor;
+        !published ||
+        comment.author_id !== context.article.author_id;
 
-    const isOwnComment =
-        Boolean(currentUser) &&
-        currentUser === comment.author;
+    // 削除されたコメントの操作ボタンを非表示
+    const toolbar = item.querySelector(".comment-toolbar");
+    toolbar.hidden = !published;
 
-    item.querySelector(".comment-delete").hidden =
-        !isOwnComment;
+    const replyButton = item.querySelector(".comment-reply");
+    const replyForm = item.querySelector(".comment-reply-form");
+    const replyInput = item.querySelector(".comment-reply-input");
+    const replySubmit = replyForm.querySelector(".comment-submit");
 
-    item.querySelector(".comment-report").hidden =
-        !currentUser || isOwnComment;
+    // 投稿可能な会員で、返信の深さが上限未満か確認
+    const canReply =
+        published &&
+        context.canPost &&
+        Boolean(context.viewer) &&
+        depth < 5;
 
-    item.querySelector(".comment-menu").hidden =
-        !currentUser;
+    replyButton.hidden = !canReply;
 
-    item.querySelector(".comment-reply").hidden =
-        !currentUser;
-
-    const replyButton =
-    item.querySelector(".comment-reply");
-
-const replyForm =
-    item.querySelector(".comment-reply-form");
-
-const replyInput =
-    item.querySelector(".comment-reply-input");
-
-replyInput.placeholder =
-    comment.author + " への返信";
-
-replyButton.addEventListener("click", function() {
-
-    replyForm.hidden = !replyForm.hidden;
+    replyForm.hidden =
+        !canReply ||
+        !context.openReplies.has(comment.id);
 
     replyButton.setAttribute(
         "aria-expanded",
         String(!replyForm.hidden)
     );
 
-    if (!replyForm.hidden) {
-        replyInput.focus();
+    // 追加読み込み前の入力内容を復元
+    replyInput.value =
+        context.drafts.get(comment.id) || "";
+
+    replyInput.placeholder =
+        (comment.author || "") + " への返信";
+
+    replySubmit.disabled =
+        !replyInput.value.trim();
+
+    // 返信欄の開閉
+    replyButton.addEventListener("click", () => {
+
+        if (context.isBusy()) return;
+
+        replyForm.hidden = !replyForm.hidden;
+
+        replyButton.setAttribute(
+            "aria-expanded",
+            String(!replyForm.hidden)
+        );
+
+        if (replyForm.hidden) {
+
+            context.openReplies.delete(comment.id);
+
+        } else {
+
+            context.openReplies.add(comment.id);
+            replyInput.focus();
+
+        }
+
+    });
+
+    // 入力内容を一時的に保持
+    replyInput.addEventListener("input", () => {
+
+        context.drafts.set(
+            comment.id,
+            replyInput.value
+        );
+
+        replySubmit.disabled =
+            !replyInput.value.trim();
+
+    });
+
+    // 返信を投稿
+    replySubmit.addEventListener("click", () => {
+
+        context.publish(replyInput, comment.id);
+
+    });
+
+    const menu = item.querySelector(".comment-menu");
+    const deleteButton = item.querySelector(".comment-delete");
+
+    item.querySelector(".comment-report").hidden =
+        !published || !context.viewer || owned;
+
+    deleteButton.hidden = !owned;
+    deleteButton.disabled = !owned;
+
+    menu.hidden = !published || !context.viewer;
+
+    item.querySelector(".comment-menu-target").textContent =
+        (comment.author || "") + " のコメント";
+
+    // 本人の場合のみ削除ボタンを動作させる
+    if (owned) {
+
+        deleteButton.addEventListener("click", () => {
+
+            menu.open = false;
+
+            openCommentDeleteModal(
+                comment,
+                menu.querySelector("summary"),
+                context
+            ).catch(showCommentError);
+
+        });
+
     }
 
-});
-
-
-item.querySelector(".comment-menu-target")
-    .textContent = comment.author + " のコメント";
-
-item.querySelector(".comment-menu summary")
-    .setAttribute(
-        "aria-label",
-        comment.author + " のコメントの操作"
-    );
-
-
-item.querySelector(".comment-like-count")
-    .textContent = comment.likes ?? 0;
-
+    // コメントを画面に追加
     container.append(item);
 
-    const repliesContainer =
-        item.querySelector(".comment-replies");
+    // 返信も同じ関数で表示
+    const replies = item.querySelector(".comment-replies");
 
-    (comment.replies || []).forEach(function(reply) {
+    for (const reply of comment.replies) {
 
         renderComment(
             reply,
-            repliesContainer,
+            replies,
             template,
-            currentUser,
-            articleAuthor
+            context,
+            depth + 1
         );
 
-    });
+    }
+
+}
+
+
+// 記事詳細のコメント欄を初期化
+async function initArticleComments(article, headerReady) {
+
+    const section = document.querySelector(".detail-comments");
+    const list = section.querySelector(".comment-list");
+    const template = section.querySelector("#comment-template");
+    const heading = section.querySelector("h2");
+    const input = section.querySelector(".comment-input");
+    const submit = section.querySelector(".comment-submit");
+    const status = section.querySelector(".comment-status");
+    const more = section.querySelector(".comment-more");
+
+    // 現在のログイン情報
+    const viewer = await getCurrentUser();
+
+    // 取得済みコメントと入力途中の情報
+    const rows = new Map();
+    const drafts = new Map();
+    const openReplies = new Set();
+
+    let after = 0;
+    let hasMore = true;
+    let canPost = false;
+    let busy = false;
+
+
+    // ボタンや入力欄の利用可否を設定
+    function syncControls() {
+
+        const allowed =
+            Boolean(viewer) &&
+            canPost &&
+            !busy;
+
+        input.disabled = !allowed;
+
+        submit.disabled =
+            !allowed || !input.value.trim();
+
+        more.disabled = busy;
+
+        section.querySelectorAll(".comment-reply-form")
+            .forEach(form => {
+
+                const field =
+                    form.querySelector(".comment-reply-input");
+
+                field.disabled = !allowed;
+
+                form.querySelector(".comment-submit").disabled =
+                    !allowed || !field.value.trim();
+
+            });
+
+        section.querySelectorAll(".comment-delete")
+            .forEach(button => {
+
+                button.disabled = busy || button.hidden;
+
+            });
+
+    }
+
+
+    // 取得済みのコメントを画面へ反映
+    function render() {
+
+        const ordered = [...rows.values()]
+            .sort((a, b) => a.id - b.id);
+
+        const count = ordered
+            .filter(c => c.status === "public").length;
+
+        heading.textContent =
+            count +
+            (hasMore ? "件以上のコメント" : "件のコメント");
+
+        list.replaceChildren();
+
+        const context = {
+            article,
+            viewer,
+            canPost,
+            drafts,
+            openReplies,
+            headerReady,
+            publish,
+            remove,
+            isBusy: () => busy
+        };
+
+        for (const comment of buildCommentTree(ordered)) {
+
+            renderComment(
+                comment,
+                list,
+                template,
+                context
+            );
+
+        }
+
+        status.textContent = !canPost
+            ? "現在はコメント投稿機能の公開準備中です。"
+            : !viewer
+                ? "コメントの投稿にはログインが必要です。"
+                : "";
+
+        more.hidden = !hasMore;
+        more.textContent = "さらに表示";
+
+        syncControls();
+
+    }
+
+
+    // 次の50件を取得
+    async function loadMore() {
+
+        if (busy || !hasMore) return;
+
+        busy = true;
+        syncControls();
+
+        status.textContent =
+            "コメントを読み込んでいます…";
+
+        try {
+
+            const data = await rrRequest(
+                "/api/comments/list?article_id=" +
+                article.id +
+                "&after=" + after
+            );
+
+            if (!Array.isArray(data.comments)) {
+                throw new Error("invalid_response");
+            }
+
+            // 取得済みの情報に追加
+            for (const comment of data.comments) {
+
+                rows.set(comment.id, comment);
+
+            }
+
+            after = data.next_after;
+            hasMore = data.has_more === true;
+            canPost = data.can_post === true;
+
+            render();
+
+        } catch (error) {
+
+            status.textContent =
+                "コメントの取得に失敗しました。再試行してください。";
+
+            more.hidden = false;
+            more.textContent = "再試行";
+
+        } finally {
+
+            busy = false;
+            syncControls();
+
+        }
+
+    }
+
+
+    // 通常投稿・返信に共通する処理
+    async function publish(field, parentId = null) {
+
+        if (busy || !viewer || !canPost) return;
+
+        const body = field.value.trim();
+
+        if (!body || Array.from(body).length > 500) {
+
+            showCommentError(
+                new Error("invalid_comment_body")
+            );
+
+            return;
+
+        }
+
+        busy = true;
+        syncControls();
+
+        try {
+
+            const result = await rrRequest(
+                "/api/comments/submit",
+                {
+                    article_id: article.id,
+                    parent_id: parentId,
+                    body
+                },
+                rrToken
+            );
+
+            if (!Number.isSafeInteger(result.id)) {
+                throw new Error("invalid_response");
+            }
+
+            // D1への保存成功後に画面上の情報へ追加
+            rows.set(result.id, {
+                id: result.id,
+                parent_id: parentId,
+                author_id: viewer.id,
+                author: viewer.username,
+                text: body,
+                created_at: result.created_at ?? Date.now(),
+                status: "public"
+            });
+
+            field.value = "";
+
+            drafts.delete(parentId);
+            openReplies.delete(parentId);
+
+            render();
+
+            showRRToast(
+                parentId === null
+                    ? "コメントを投稿しました"
+                    : "返信しました"
+            );
+
+        } catch (error) {
+
+            showCommentError(error);
+
+        } finally {
+
+            busy = false;
+            syncControls();
+
+        }
+
+    }
+
+
+    // 削除APIの結果を画面に反映
+    async function remove(id) {
+
+        if (busy) throw new Error("busy");
+
+        busy = true;
+        syncControls();
+
+        try {
+
+            const result = await rrRequest(
+                "/api/comments/delete",
+                {
+                    comment_id: id
+                },
+                rrToken
+            );
+
+            if (typeof result.retained !== "boolean") {
+                throw new Error("invalid_response");
+            }
+
+            if (result.retained) {
+
+                // 返信があるため本文だけ削除
+                const old = rows.get(id);
+
+                rows.set(id, {
+                    ...old,
+                    author: null,
+                    author_id: null,
+                    text: "",
+                    status: "deleted"
+                });
+
+            } else {
+
+                // 完全に削除されたコメントを除去
+                rows.delete(id);
+
+            }
+
+            drafts.delete(id);
+            openReplies.delete(id);
+
+            render();
+
+        } finally {
+
+            busy = false;
+            syncControls();
+
+        }
+
+    }
+
+
+    // 各ボタンを動作させる
+    input.addEventListener("input", syncControls);
+
+    submit.addEventListener("click", () => publish(input));
+
+    more.addEventListener("click", loadMore);
+
+    // 最初の50件を取得
+    await loadMore();
 
 }
 
