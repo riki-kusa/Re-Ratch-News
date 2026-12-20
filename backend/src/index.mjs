@@ -823,13 +823,30 @@ if (path === "/api/comments/submit") {
             )
         )
 
+        -- 追加に成功したコメントのIDと投稿日時を返す
+        RETURNING id, created_at
+        
     `).bind(
         articleId,
         session.id,
         parentId,
         body,
         Date.now()
-    ).run();
+    ).all();
+
+    // 追加されたコメントが1件であるか確認
+    if (result.results.length !== 1) {
+        return json({
+            error: "comment_target_unavailable"
+        }, 409);
+    }
+
+    // 投稿されたコメントの情報をブラウザに返す
+    return json({
+        ok: true,
+        id: result.results[0].id,
+        created_at: result.results[0].created_at
+    }, 201);
 
     // 保存できなかった場合
     if (result.meta.changes !== 1) {
