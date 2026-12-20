@@ -958,7 +958,10 @@ async function initArticleComments(article, headerReady) {
                 rrToken
             );
 
-            if (typeof result.retained !== "boolean") {
+            if (
+                typeof result.retained !== "boolean" ||
+                !Array.isArray(result.removed_ids)
+            ) {
                 throw new Error("invalid_response");
             }
 
@@ -979,6 +982,15 @@ async function initArticleComments(article, headerReady) {
 
                 // 完全に削除されたコメントを除去
                 rows.delete(id);
+
+            }
+
+            // 完全削除されたコメントを画面上から除去
+            for (const removedId of result.removed_ids) {
+
+               rows.delete(removedId);
+               drafts.delete(removedId);
+               openReplies.delete(removedId);
 
             }
 
