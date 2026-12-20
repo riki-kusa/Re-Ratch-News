@@ -966,6 +966,80 @@ if (path === "/api/comments/delete") {
     });
 
 }
+
+
+// コメント取得API
+if (path === "/api/comments/list") {
+
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    const params = new URL(request.url).searchParams;
+
+    const articleId = Number(params.get("article_id"));
+    const after = Number(params.get("after") ?? 0);
+
+    if (
+        !Number.isSafeInteger(articleId) ||
+        articleId <= 0 ||
+        !Number.isSafeInteger(after) ||
+        after < 0
+    ) {
+        return json({ error: "invalid_comment_target" }, 400);
+    }
+
+    const result = await env.DB.prepare(`
+        SELECT
+            c.id,
+            c.parent_id,
+
+            CASE WHEN c.status = 'public'
+                THEN c.author_id
+                ELSE NULL
+            END AS author_id,
+
+            u.username AS author,
+
+            CASE WHEN c.status = 'public'
+                THEN c.body
+                ELSE ''
+            END AS text,
+
+            c.created_at,
+            c.status
+
+        FROM comments AS c
+
+        JOIN articles AS a
+            ON a.id = c.article_id
+
+        LEFT JOIN users AS u
+            ON u.scratch_id = c.author_id
+            AND c.status = 'public'
+
+        WHERE c.article_id = ?
+        AND a.status = 'public'
+        AND c.id > ?
+
+        ORDER BY c.id ASC
+        LIMIT 51
+
+    `).bind(articleId, after).all();
+
+    const rows = result.results.slice(0, 50);
+
+    return json({
+        comments: rows,
+        has_more: result.results.length > 50,
+        next_after: rows.length
+            ? rows[rows.length - 1].id
+            : after,
+
+        // コメント投稿機能が利用可能か通知
+        can_post: env.COMMENT_POST_ENABLED === "true"
+    });
+}
     
 
 // 記事詳細情報を取得するAPI
