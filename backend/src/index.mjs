@@ -557,17 +557,22 @@ if (
             return json({ error: "too_many_requests" }, 429);
         }
 
-        // 本人の公開記事のみ、D1から直接削除する
+        // ログイン中の本人の公開記事のみ削除する
         const deleted = await env.DB.prepare(`
             DELETE FROM articles
             WHERE id = ?
             AND author_id = ?
             AND status = 'public'
-        `).bind(id, session.id).run();
 
-        if (deleted.meta.changes !== 1) {
-            return json({ error: "article_not_found" }, 404);
-        }
+            -- 直接削除した記事のIDを返す
+            RETURNING id
+
+            `).bind(id, session.id).all();
+
+            // 記事を1件削除できたか確認
+            if (deleted.results.length !== 1) {
+                return json({ error: "article_not_found" }, 404);
+            }
 
         return json({ ok: true, id });
     }
