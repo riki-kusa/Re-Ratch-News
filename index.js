@@ -208,12 +208,34 @@ if (deleteTemplate) {
 
 function setArticleImage(img, url, fallback) {
 
+    // WebP画像のURLから作品IDを取得
+    const match = typeof url === "string"
+        ? url.match(/^\/Re-Ratch-News\/thumbnails\/(\d+)\.webp(?:[?#].*)?$/i)
+        : null;
+
+    let triedOriginal = false;
+
     img.onerror = function() {
+
+        // WebPの読み込みに失敗した場合
+        if (match && !triedOriginal) {
+
+            triedOriginal = true;
+
+            img.src =
+                "https://cdn2.scratch.mit.edu/get_image/project/" +
+                match[1] + "_480x360.png";
+
+            return;
+        }
+
+        // 元画像も取得できなかった場合
         img.onerror = null;
         img.src = fallback;
+
     };
 
-    img.src = url;
+    img.src = url || fallback;
 }
 
 function setupCarousel(carousel) {
