@@ -962,7 +962,10 @@ if (path === "/api/comments/delete") {
     // 削除成功をブラウザに通知
     return json({
         ok: true,
-        id: commentId
+        id: commentId,
+
+        // 返信を残すためコメントの行を保持したか
+        retained: results[1].meta.changes === 1
     });
 
 }
