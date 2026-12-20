@@ -987,7 +987,7 @@ if (path === "/api/comments/delete") {
     const results = await env.DB.batch(statements);
 
     // 削除対象が変更されなかった場合
-    if (results[0].meta.changes !== 1) {
+    if (results[0].results.length !== 1)  {
         return json({ error: "comment_not_found" }, 404);
     }
 
