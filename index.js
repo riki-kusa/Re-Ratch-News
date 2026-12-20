@@ -1248,64 +1248,21 @@ copyButton.addEventListener("click", async function() {
         const linkElement = document.querySelector(".detail-original");
         linkElement.href = "https://scratch.mit.edu/projects/" + foundArticle.id;
 
-        if (params.get("comment-ui") === "1") {
+// 既存のプロフィール表示テスト
+if (params.get("comment-ui") === "1") {
 
-            const authorBio =
-            document.querySelector(".detail-author-bio");
+    const authorBio =
+        document.querySelector(".detail-author-bio");
 
-            authorBio.textContent =
-            "表示例：Scratchでゲームや描画技術の研究をしています。";
+    authorBio.textContent =
+        "表示例：Scratchでゲームや描画技術の研究をしています。";
 
-            authorBio.hidden = false;
-
-    const sampleComments = [
-        {
-            author: "SampleScratcher",
-            text: "とても参考になりました。",
-            date: "2時間前",
-            replies: [
-                {
-                    author: foundArticle.author,
-                    text: "ありがとうございます。",
-                    date: "1時間前",
-                    replies: [
-                        {
-                            author: "SampleScratcher",
-                            text: "次回も楽しみにしています！",
-                            date: "30分前",
-                            replies: []
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            author: "PreviewUser",
-            text: "制作中の作品にも応用できそうです。",
-            date: "10分前",
-            replies: []
-        }
-    ];
-
-    const container =
-        document.querySelector(".comment-list");
-
-    const template =
-        document.querySelector("#comment-template");
-
-    sampleComments.forEach(function(comment) {
-
-        renderComment(
-            comment,
-            container,
-            template,
-            "PreviewUser",
-            foundArticle.author
-        );
-
-    });
+    authorBio.hidden = false;
 
 }
+
+// 実際のコメント機能を開始
+await initArticleComments(foundArticle, headerReady);
     
         return;
     }
