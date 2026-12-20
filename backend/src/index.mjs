@@ -845,6 +845,127 @@ if (path === "/api/comments/submit") {
     }, 201);
 
 }
+
+// コメント削除API
+if (path === "/api/comments/delete") {
+
+    // POST通信のみ許可
+    if (request.method !== "POST") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // ログイン用トークンを取得
+    const token = getRequestToken(request);
+
+    // ログイン中の会員情報を取得
+    const session = await getSession(env.DB, token);
+
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    // ブラウザから送られた情報を取得
+    let data;
+
+    try {
+        data = await request.json();
+    } catch {
+        return json({ error: "invalid_json" }, 400);
+    }
+
+    // 削除するコメントのID
+    const commentId = data?.comment_id;
+
+    // IDの形式を確認
+    if (
+        !Number.isSafeInteger(commentId) ||
+        commentId <= 0
+    ) {
+        return json({ error: "invalid_comment_id" }, 400);
+    }
+
+    // 会員ごとに削除回数を制限
+    const limit = await env.ARTICLE_SUBMIT_LIMIT.limit({
+        key: "comment-delete:" + session.id
+    });
+
+    if (!limit.success) {
+        return json({ error: "too_many_requests" }, 429);
+    }
+
+    // 返信がない場合に、コメントを完全に削除
+    const removeStatement = env.DB.prepare(`
+        DELETE FROM comments
+
+        WHERE id = ?
+        AND author_id = ?
+        AND status = 'public'
+
+        -- 公開記事のコメントだけを対象とする
+        AND EXISTS (
+            SELECT 1 FROM articles
+            WHERE id = comments.article_id
+            AND status = 'public'
+        )
+
+        -- 返信が存在しないことを確認
+        AND NOT EXISTS (
+            SELECT 1 FROM comments AS child
+            WHERE child.article_id = comments.article_id
+            AND child.parent_id = comments.id
+        )
+
+    `).bind(commentId, session.id);
+
+    // 返信がある場合は本文のみ削除
+    const emptyStatement = env.DB.prepare(`
+        UPDATE comments
+
+        SET body = '',
+            status = 'deleted'
+
+        WHERE id = ?
+        AND author_id = ?
+        AND status = 'public'
+
+        AND EXISTS (
+            SELECT 1 FROM articles
+            WHERE id = comments.article_id
+            AND status = 'public'
+        )
+
+        -- 返信が存在することを確認
+        AND EXISTS (
+            SELECT 1 FROM comments AS child
+            WHERE child.article_id = comments.article_id
+            AND child.parent_id = comments.id
+        )
+
+    `).bind(commentId, session.id);
+
+    // 2つのSQLを順番にまとめて実行
+    const results = await env.DB.batch([
+        removeStatement,
+        emptyStatement
+    ]);
+
+    // 変更された行の合計数
+    const changed =
+        results[0].meta.changes +
+        results[1].meta.changes;
+
+    // 削除できなかった場合
+    if (changed !== 1) {
+        return json({ error: "comment_not_found" }, 404);
+    }
+
+    // 削除成功をブラウザに通知
+    return json({
+        ok: true,
+        id: commentId
+    });
+
+}
     
 
 // 記事詳細情報を取得するAPI
