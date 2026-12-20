@@ -951,6 +951,7 @@ if (path === "/api/comments/delete") {
             WHERE id = comments.article_id
             AND status = 'public'
         )
+        RETURNING id
 
     `).bind(commentId, session.id, target.article_id);
 
