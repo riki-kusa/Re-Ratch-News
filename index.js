@@ -3825,14 +3825,14 @@ function initSharedHeader() {
 
     /* ログイン画面 */
 
-    /* ログイン画面の初期化 */
-    initLogin();
+// 通知メニューの初期化
+initNotifications();
 
-    /* 記事投稿画面の初期化 */
-    initPostPreview();
+// ログイン画面の初期化
+initLogin();
 
-    // 通知メニューの初期化
-    initNotifications();
+// 記事投稿画面の初期化
+initPostPreview();
 
 }
 
