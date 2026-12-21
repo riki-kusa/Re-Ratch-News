@@ -3455,6 +3455,56 @@ if (total) {
         );
     }
 
+   // 未読件数だけを取得する
+let countBusy = false;
+let countVersion = 0;
+
+async function refreshUnreadCount() {
+
+    if (menu.hidden || busy || countBusy) return;
+
+    countBusy = true;
+
+    const version = countVersion;
+
+    try {
+
+        const data = await rrRequest(
+            "/api/notifications/list?count_only=1",
+            undefined,
+            rrToken
+        );
+
+        if (
+            !Number.isSafeInteger(data.unread_count) ||
+            data.unread_count < 0
+        ) {
+            throw new Error("invalid_response");
+        }
+
+        if (version === countVersion && !menu.hidden) {
+            showCount(data.unread_count);
+        }
+
+    } catch (error) {
+
+        console.warn(
+            "通知件数を取得できませんでした。",
+            error
+        );
+
+    } finally {
+
+        countBusy = false;
+
+    }
+}
+
+menu.addEventListener(
+    "rr-notification-refresh",
+    refreshUnreadCount
+);
+
 
     // 通知1件分のHTMLを作る
     function createNotice(notice) {
