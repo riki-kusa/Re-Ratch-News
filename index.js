@@ -873,6 +873,40 @@ async function initArticleComments(article, headerReady) {
 
             render();
 
+         // 通知から開いた場合は対象コメントへ移動
+if (
+    Number.isSafeInteger(targetComment) &&
+    targetComment > 0
+) {
+
+    const target = document.getElementById(
+        "comment-" + targetComment
+    );
+
+    if (target) {
+
+        target.classList.add("notification-comment-target");
+
+        target.scrollIntoView({ block: "center" });
+
+        // 同じ移動を繰り返さない
+        targetComment = 0;
+
+    } else if (hasMore) {
+
+        status.textContent =
+            "通知のコメントを探すには「さらに表示」を押してください。";
+
+    } else {
+
+        status.textContent =
+            "通知のコメントは見つかりませんでした。";
+
+        targetComment = 0;
+
+    }
+}
+
         } catch (error) {
 
             status.textContent =
