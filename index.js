@@ -837,6 +837,7 @@ function expandThread(commentId) {
             canPost,
             drafts,
             openReplies,
+            expandedThreads,
             headerReady,
             publish,
             remove,
