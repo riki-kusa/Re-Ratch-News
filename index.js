@@ -3427,6 +3427,17 @@ function initNotifications() {
         badge.textContent =
             count >= 100 ? "99+" : String(count);
 
+       const total = menu.querySelector(
+    ".notification-unread-total"
+);
+
+if (total) {
+
+    total.hidden = count === 0;
+    total.textContent = "未読 " + count + "件";
+
+}
+
         bell.setAttribute(
             "aria-label",
             count === 0
