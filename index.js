@@ -3679,9 +3679,6 @@ item.append(link);
 
             list.replaceChildren();
 
-            badge.hidden = true;
-
-            bell.setAttribute("aria-label", "通知");
 
         }
 
