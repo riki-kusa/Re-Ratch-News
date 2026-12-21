@@ -740,6 +740,31 @@ async function initArticleComments(article, headerReady) {
     const rows = new Map();
     const drafts = new Map();
     const openReplies = new Set();
+const expandedThreads = new Set();
+
+let targetComment = Number(
+    new URLSearchParams(location.search).get("comment")
+);
+
+// 指定したコメントが属する親スレッドを開く
+function expandThread(commentId) {
+
+    let row = rows.get(commentId);
+
+    for (let i = 0; row && i < 5; i++) {
+
+        if (row.parent_id === null) {
+
+            expandedThreads.add(row.id);
+            return;
+
+        }
+
+        row = rows.get(row.parent_id);
+
+    }
+
+}
 
     let after = 0;
     let hasMore = true;
