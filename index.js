@@ -524,6 +524,9 @@ function renderComment(
     const item =
         template.content.firstElementChild.cloneNode(true);
 
+   // コメントごとに固有のHTML上のIDを設定
+   item.id = "comment-" + comment.id;
+
     // 公開中か・投稿者本人か確認
     const published = comment.status === "public";
 
