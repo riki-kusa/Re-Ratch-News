@@ -718,6 +718,74 @@ function renderComment(
 
     }
 
+    // 親コメントだけに返信一覧の開閉ボタンを設置
+    if (depth === 1 && comment.replies.length > 0) {
+
+        const toggle =
+            item.querySelector(".comment-thread-toggle");
+
+        function countReplies(node) {
+
+            return node.replies.reduce(
+                (total, reply) =>
+                    total + 1 + countReplies(reply),
+                0
+            );
+
+        }
+
+        const count = countReplies(comment);
+
+        replies.id = "replies-" + comment.id;
+
+        toggle.hidden = false;
+
+        toggle.setAttribute("aria-controls", replies.id);
+
+        function showThread(expanded) {
+
+            replies.hidden = !expanded;
+
+            item.classList.toggle(
+                "is-thread-collapsed",
+                !expanded
+            );
+
+            toggle.setAttribute(
+                "aria-expanded",
+                String(expanded)
+            );
+
+            toggle.textContent = expanded
+                ? "返信を閉じる"
+                : count + "件の返信を表示";
+
+        }
+
+        showThread(
+            context.expandedThreads.has(comment.id)
+        );
+
+        toggle.addEventListener("click", function() {
+
+            const expanded = replies.hidden;
+
+            if (expanded) {
+
+                context.expandedThreads.add(comment.id);
+
+            } else {
+
+                context.expandedThreads.delete(comment.id);
+
+            }
+
+            showThread(expanded);
+
+        });
+
+    }
+
 }
 
 
