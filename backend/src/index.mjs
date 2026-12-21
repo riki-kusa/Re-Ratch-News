@@ -1180,6 +1180,16 @@ if (path === "/api/notifications/list") {
         )
     `).bind(session.id);
 
+    // 未読件数のみ要求された場合
+if (params.get("count_only") === "1") {
+
+    const row = await unread.first();
+
+    return json({
+        unread_count: row.count
+    });
+}
+
     // 2つのSQLをまとめて実行する
     const results = await env.DB.batch([
         list,
