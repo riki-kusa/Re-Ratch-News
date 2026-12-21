@@ -1009,6 +1009,12 @@ if (
             drafts.delete(parentId);
             openReplies.delete(parentId);
 
+            if (parentId !== null) {
+
+                expandThread(parentId);
+   
+            }
+
             render();
 
             showRRToast(
