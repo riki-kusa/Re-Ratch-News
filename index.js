@@ -3451,27 +3451,80 @@ function initNotifications() {
             "&comment=" + notice.comment_id +
             "#comments";
 
-        // 通知内容
-        const message = document.createElement("strong");
+// 通知の種類
+const type = document.createElement("strong");
 
-        message.textContent = notice.actor +
-            (notice.type === "comment_reply"
-                ? "さんがあなたに返信しました。"
-                : "さんがあなたの記事にコメントしました。");
+type.className = "notification-type";
 
-        // 記事タイトル
-        const title = document.createElement("span");
+type.textContent = notice.type === "comment_reply"
+    ? "コメントへの返信"
+    : "記事へのコメント";
 
-        title.className = "notification-title";
-        title.textContent = notice.article_title;
 
-        // 通知日時
-        const time = document.createElement("time");
+// 通知元ユーザー
+const actor = document.createElement("span");
 
-        time.textContent = commentDate(notice.created_at);
+actor.className = "notification-actor";
+actor.textContent = notice.actor + " さん";
 
-        link.append(message, title, time);
-        item.append(link);
+
+// 記事タイトル
+const title = document.createElement("span");
+
+title.className = "notification-title";
+title.textContent = notice.article_title;
+
+
+// 通知日時
+const time = document.createElement("time");
+
+time.textContent = commentDate(notice.created_at);
+
+
+// 通知内容をまとめる
+const content = document.createElement("div");
+
+content.className = "notification-content";
+
+content.append(type, actor, title, time);
+
+
+// プロフィール画像
+const avatar = document.createElement("span");
+
+avatar.className = "notification-avatar";
+
+if (
+    Number.isSafeInteger(notice.actor_id) &&
+    notice.actor_id > 0
+) {
+
+    const img = document.createElement("img");
+
+    img.alt = "";
+    img.loading = "lazy";
+
+    img.addEventListener("load", () => {
+
+        avatar.classList.add("has-avatar");
+
+    });
+
+    img.addEventListener("error", () => {
+
+        img.remove();
+
+    });
+
+    avatar.append(img);
+
+    img.src = rrAvatarURL(notice.actor_id);
+
+}
+
+link.append(avatar, content);
+
+item.append(link);
 
         // 未読通知の場合
         if (notice.read_at === null) {
