@@ -232,13 +232,45 @@
 
                 <div class="comment-header">
 
-                    <a class="comment-author"></a>
+                    <div class="comment-identity">
 
-                    <span class="comment-author-label" hidden>
-                        [記事投稿者]
-                    </span>
+                        <div class="comment-name-line">
 
-                    <time class="comment-date"></time>
+                            <a class="comment-author"></a>
+
+                            <span class="comment-author-label" hidden>
+                                投稿者
+                            </span>
+
+                        </div>
+
+                        <time class="comment-date"></time>
+
+                    </div>
+
+                    <details class="comment-menu">
+
+                        <summary aria-label="コメントの操作">
+                            …
+                        </summary>
+
+                        <div class="comment-dropdown">
+
+                            <p class="comment-menu-target"></p>
+
+                            <button type="button"
+                                class="comment-report" hidden disabled>
+                                報告する
+                            </button>
+
+                            <button type="button"
+                                class="comment-delete" hidden disabled>
+                                削除する
+                            </button>
+
+                        </div>
+
+                    </details>
 
                 </div>
 
@@ -262,32 +294,6 @@
                         返信
                     </button>
 
-                    <details class="comment-menu">
-
-                        <summary aria-label="コメントの操作">
-                            …
-                        </summary>
-
-                        <div class="comment-dropdown">
-
-                            <p class="comment-menu-target"></p>
-
-                            <button type="button"
-                                class="comment-report"
-                                hidden disabled>
-                                報告する
-                            </button>
-
-                            <button type="button"
-                                class="comment-delete"
-                                hidden disabled>
-                                削除する
-                            </button>
-
-                        </div>
-
-                    </details>
-
                 </div>
 
                 <div class="comment-reply-form" hidden>
@@ -307,6 +313,12 @@
                     </div>
 
                 </div>
+
+                <button type="button"
+                    class="comment-thread-toggle"
+                    aria-expanded="false"
+                    hidden>
+                </button>
 
             </div>
 
