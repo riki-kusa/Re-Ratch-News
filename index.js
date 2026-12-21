@@ -823,9 +823,15 @@ function expandThread(commentId) {
             count +
             (hasMore ? "件以上のコメント" : "件のコメント");
 
-        list.replaceChildren();
+            if (Number.isSafeInteger(targetComment) && targetComment > 0) {
 
-        const context = {
+                expandThread(targetComment);
+
+            }
+
+            list.replaceChildren();
+
+            const context = {
             article,
             viewer,
             canPost,
