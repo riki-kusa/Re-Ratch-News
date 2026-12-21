@@ -2245,8 +2245,6 @@ function rrRenderHeader(user) {
     // 未実装の機能は利用不可
     login.querySelector(".settings-link").disabled = true;
 
-    login.querySelector(".notification-dropdown p")
-        .textContent = "通知機能は準備中です。";
 
     if (!user) return;
 
@@ -3255,6 +3253,282 @@ if (error.message === "already_published") {
     }
 });
     
+
+}
+
+// 通知メニューの初期化
+function initNotifications() {
+
+    const menu = document.querySelector(".notification-menu");
+    if (!menu) return;
+
+    const bell = menu.querySelector(".notification-button");
+    const badge = menu.querySelector(".notification-count");
+    const list = menu.querySelector(".notification-list");
+    const status = menu.querySelector(".notification-status");
+    const more = menu.querySelector(".notification-more");
+
+    if (!bell || !badge || !list || !status || !more) return;
+
+    let before = null;
+    let busy = false;
+    let unreadCount = 0;
+
+    // 未読件数をベルに表示する
+    function showCount(count) {
+
+        unreadCount = count;
+
+        badge.hidden = count === 0;
+
+        badge.textContent =
+            count >= 100 ? "99+" : String(count);
+
+        bell.setAttribute(
+            "aria-label",
+            count === 0
+                ? "通知"
+                : "通知（未読 " + badge.textContent + "件）"
+        );
+    }
+
+
+    // 通知1件分のHTMLを作る
+    function createNotice(notice) {
+
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+
+        link.className = "notification-item";
+
+        // 対象記事・コメントへのリンク
+        link.href =
+            "/Re-Ratch-News/article/article.html?id=" +
+            notice.article_id +
+            "&comment=" + notice.comment_id +
+            "#comments";
+
+        // 通知内容
+        const message = document.createElement("strong");
+
+        message.textContent = notice.actor +
+            (notice.type === "comment_reply"
+                ? "さんがあなたに返信しました。"
+                : "さんがあなたの記事にコメントしました。");
+
+        // 記事タイトル
+        const title = document.createElement("span");
+
+        title.className = "notification-title";
+        title.textContent = notice.article_title;
+
+        // 通知日時
+        const time = document.createElement("time");
+
+        time.textContent = commentDate(notice.created_at);
+
+        link.append(message, title, time);
+        item.append(link);
+
+        // 未読通知の場合
+        if (notice.read_at === null) {
+
+            link.classList.add("is-unread");
+
+            let opening = false;
+
+            link.addEventListener("click", async function(event) {
+
+                if (notice.read_at !== null) return;
+
+                // 新しいタブで開く操作はそのまま許可
+                if (
+                    event.metaKey || event.ctrlKey ||
+                    event.shiftKey || event.altKey
+                ) return;
+
+                // 既読処理が終わるまでページ移動を止める
+                event.preventDefault();
+
+                if (opening) return;
+
+                opening = true;
+
+                try {
+
+                    // Workersに既読処理を依頼
+                    const result = await rrRequest(
+                        "/api/notifications/read",
+                        { id: notice.id },
+                        rrToken
+                    );
+
+                    if (result.ok !== true) {
+                        throw new Error("invalid_response");
+                    }
+
+                    // 画面上でも既読状態に変更
+                    notice.read_at = Date.now();
+
+                    link.classList.remove("is-unread");
+
+                    if (unreadCount < 100) {
+                        showCount(Math.max(0, unreadCount - 1));
+                    }
+
+                    // メニューを閉じて記事へ移動
+                    menu.open = false;
+
+                    location.assign(link.href);
+
+                } catch {
+
+                    status.hidden = false;
+
+                    status.textContent =
+                        "既読処理に失敗しました。もう一度押してください。";
+
+                    opening = false;
+
+                }
+            });
+        }
+
+        return item;
+    }
+
+
+    // 通知一覧を取得する
+    async function loadNotifications(reset) {
+
+        // 通信の重複を防ぐ
+        if (busy) return;
+
+        busy = true;
+
+        // 最新の通知を取得する場合
+        if (reset) {
+
+            before = null;
+
+            list.replaceChildren();
+
+            badge.hidden = true;
+
+            bell.setAttribute("aria-label", "通知");
+
+        }
+
+        status.hidden = false;
+        status.textContent = "通知を読み込んでいます...";
+        more.hidden = true;
+        more.disabled = true;
+
+        try {
+
+            let path = "/api/notifications/list";
+
+            // 古い通知を追加取得する場合
+            if (before !== null) {
+                path += "?before=" + before;
+            }
+
+            // Workersに問い合わせる
+            const data = await rrRequest(
+                path,
+                undefined,
+                rrToken
+            );
+
+            // 取得した情報の形式を確認
+            if (
+                !Array.isArray(data.notifications) ||
+                !Number.isSafeInteger(data.unread_count) ||
+                data.unread_count < 0 ||
+                (
+                    data.has_more &&
+                    (
+                        !Number.isSafeInteger(data.next_before) ||
+                        data.next_before <= 0
+                    )
+                )
+            ) {
+                throw new Error("invalid_response");
+            }
+
+            // 通知のIDなどを確認
+            for (const notice of data.notifications) {
+
+                if (
+                    !Number.isSafeInteger(notice.id) ||
+                    notice.id <= 0 ||
+                    !Number.isSafeInteger(notice.article_id) ||
+                    notice.article_id <= 0 ||
+                    !Number.isSafeInteger(notice.comment_id) ||
+                    notice.comment_id <= 0 ||
+                    !["article_comment", "comment_reply"]
+                        .includes(notice.type)
+                ) {
+                    throw new Error("invalid_response");
+                }
+
+            }
+
+            // 通知を1件ずつ画面へ追加
+            for (const notice of data.notifications) {
+
+                list.append(createNotice(notice));
+
+            }
+
+            showCount(data.unread_count);
+
+            before = data.next_before;
+
+            more.hidden = data.has_more !== true;
+            more.textContent = "さらに表示";
+
+            status.hidden = list.children.length > 0;
+            status.textContent = "通知はありません。";
+
+        } catch {
+
+            status.hidden = false;
+
+            status.textContent =
+                "通知を取得できませんでした。再試行してください。";
+
+            more.hidden = false;
+            more.textContent = "再試行";
+
+        } finally {
+
+            busy = false;
+            more.disabled = false;
+
+        }
+
+    }
+
+
+    // ベルを開いたときだけ最新の通知を取得
+    menu.addEventListener("toggle", function() {
+
+        if (menu.open && !menu.hidden) {
+
+            loadNotifications(true);
+
+        }
+
+    });
+
+
+    // 古い通知の取得・通信失敗時の再試行
+    more.addEventListener("click", function() {
+
+        loadNotifications(false);
+
+    });
 }
 
 function initSharedHeader() {
