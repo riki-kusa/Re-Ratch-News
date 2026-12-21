@@ -1080,6 +1080,191 @@ if (path === "/api/comments/list") {
         can_post: env.COMMENT_POST_ENABLED === "true"
     });
 }
+
+// ===== 通知取得API =====
+if (path === "/api/notifications/list") {
+
+    // GET通信以外は拒否する
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // ログイン中の会員情報を取得する
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    // ログインしていなければ拒否
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    // URLのパラメーターを取得
+    const params = new URL(request.url).searchParams;
+
+    // 指定されたIDより古い通知を取得する
+    // 初回は十分に大きな整数を使用する
+    const before = Number(
+        params.get("before") ?? Number.MAX_SAFE_INTEGER
+    );
+
+    // 正しい正の整数か確認する
+    if (!Number.isSafeInteger(before) || before <= 0) {
+        return json({ error: "invalid_before" }, 400);
+    }
+
+    // 通知の一覧を取得するSQLを準備
+    const list = env.DB.prepare(`
+        SELECT
+            n.id,
+            n.type,
+            n.actor_id,
+            u.username AS actor,
+            n.article_id,
+            a.title AS article_title,
+            n.comment_id,
+            n.created_at,
+            n.read_at
+
+        FROM notifications AS n
+
+        -- 通知を発生させた会員情報を取得
+        JOIN users AS u
+            ON u.scratch_id = n.actor_id
+
+        -- 記事情報を取得
+        JOIN articles AS a
+            ON a.id = n.article_id
+
+        -- コメント情報を照合
+        JOIN comments AS c
+            ON c.id = n.comment_id
+            AND c.article_id = n.article_id
+
+        -- 本人宛ての通知だけを取得
+        WHERE n.recipient_id = ?
+            AND n.id < ?
+
+            -- 非公開の記事やコメントは除外
+            AND a.status = 'public'
+            AND c.status = 'public'
+
+        -- 新しい通知から取得
+        ORDER BY n.id DESC
+
+        LIMIT 31
+
+    `).bind(session.id, before);
+
+    // 未読通知の件数を取得するSQLを準備
+    const unread = env.DB.prepare(`
+        SELECT COUNT(*) AS count FROM (
+            SELECT n.id
+            FROM notifications AS n
+
+            JOIN articles AS a
+                ON a.id = n.article_id
+
+            JOIN comments AS c
+                ON c.id = n.comment_id
+                AND c.article_id = n.article_id
+
+            WHERE n.recipient_id = ?
+                AND n.read_at IS NULL
+                AND a.status = 'public'
+                AND c.status = 'public'
+
+            -- 100件を上限に数える
+            LIMIT 100
+        )
+    `).bind(session.id);
+
+    // 2つのSQLをまとめて実行する
+    const results = await env.DB.batch([
+        list,
+        unread
+    ]);
+
+    // 通知一覧を取り出す
+    const rows = results[0].results;
+
+    // 表示する通知は30件まで
+    const notifications = rows.slice(0, 30);
+
+    // ブラウザに通知情報を返す
+    return json({
+        notifications,
+
+        unread_count: results[1].results[0].count,
+
+        // さらに古い通知が存在するか
+        has_more: rows.length > 30,
+
+        // 次回取得する際の基準ID
+        next_before: rows.length > 30
+            ? notifications[notifications.length - 1].id
+            : null
+    });
+}
+
+
+// ===== 通知既読API =====
+if (path === "/api/notifications/read") {
+
+    // POST通信以外は拒否する
+    if (request.method !== "POST") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // ログイン中の会員情報を取得
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    // ブラウザから送信された情報を取得
+    let data;
+
+    try {
+        data = await request.json();
+    } catch {
+        return json({ error: "invalid_json" }, 400);
+    }
+
+    // 既読にする通知のID
+    const id = data?.id;
+
+    // IDが正しい整数か確認
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return json({
+            error: "invalid_notification_id"
+        }, 400);
+    }
+
+    // 本人宛ての未読通知だけを既読にする
+    await env.DB.prepare(`
+        UPDATE notifications
+
+        SET read_at = ?
+
+        WHERE id = ?
+            AND recipient_id = ?
+            AND read_at IS NULL
+
+    `).bind(
+        Date.now(),
+        id,
+        session.id
+    ).run();
+
+    // 処理完了を返す
+    return json({ ok: true });
+}
     
 
 // 記事詳細情報を取得するAPI
