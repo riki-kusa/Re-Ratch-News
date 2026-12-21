@@ -2383,7 +2383,16 @@ function rrRenderHeader(user) {
 
     login.querySelector(".post-button").hidden = !user;
 
-    login.querySelector(".notification-menu").hidden = !user;
+    const notificationMenu =
+    login.querySelector(".notification-menu");
+
+notificationMenu.hidden = !user;
+
+if (user) {
+    notificationMenu.dispatchEvent(
+        new Event("rr-notification-refresh")
+    );
+}
 
     // 未実装の機能は利用不可
     login.querySelector(".settings-link").disabled = true;
