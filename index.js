@@ -3744,6 +3744,7 @@ item.append(link);
 
             }
 
+            countVersion++;
             showCount(data.unread_count);
 
             before = data.next_before;
