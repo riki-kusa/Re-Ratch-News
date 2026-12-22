@@ -46,6 +46,34 @@ async function initProfilePage(headerReady) {
 
     profilePromise.then(function(user) {
 
+    const button = q(".profile-report");
+
+    if (!user || isOwner || !viewer) return;
+
+    button.hidden = false;
+
+    button.disabled =
+        !RR_REPORTS_ENABLED && !RR_REPORT_PREVIEW;
+
+    button.addEventListener("click", () => {
+
+        openRRReport(
+            "user",
+            {
+                id: user.id,
+                name: user.username || username,
+                meta: "Scratchアカウント",
+                avatarId: user.id
+            },
+            button,
+            headerReady
+        );
+    });
+
+});
+
+    profilePromise.then(function(user) {
+
         if (!user) return;
 
         const avatar = q(".profile-avatar");
