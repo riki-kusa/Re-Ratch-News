@@ -5629,3 +5629,51 @@ body[data-page="detail"] .detail-source .detail-original:hover {
         padding-inline: 8px;
     }
 }
+
+
+.profile-report-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.profile-report {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    min-height: 44px;
+    padding: 8px 10px;
+
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+
+    font: inherit;
+    font-size: 14px;
+    color: #666;
+    cursor: pointer;
+}
+
+.profile-report::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+
+    mask: url("./Lucide-icon/flag.svg")
+        center / contain no-repeat;
+}
+
+.profile-report:not(:disabled):hover {
+    background: #f5f5f5;
+    color: #950101;
+}
+
+.profile-report:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.profile-report[hidden] {
+    display: none;
+}
