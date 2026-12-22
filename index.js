@@ -934,8 +934,31 @@ function renderComment(
     const menu = item.querySelector(".comment-menu");
     const deleteButton = item.querySelector(".comment-delete");
 
-    item.querySelector(".comment-report").hidden =
-        !published || !context.viewer || owned;
+    const reportButton = item.querySelector(".comment-report");
+
+reportButton.hidden =
+    !published || !context.viewer || owned;
+
+reportButton.disabled =
+    !RR_REPORTS_ENABLED && !RR_REPORT_PREVIEW;
+
+reportButton.addEventListener("click", () => {
+
+    menu.open = false;
+
+    openRRReport(
+        "comment",
+        {
+            id: comment.id,
+            name: comment.author,
+            meta: commentDate(comment.created_at),
+            text: comment.text,
+            avatarId: comment.author_id
+        },
+        menu.querySelector("summary"),
+        context.headerReady
+    );
+});
 
     deleteButton.hidden = !owned;
     deleteButton.disabled = !owned;
