@@ -200,8 +200,270 @@ const deleteTemplate =
 if (deleteTemplate) {
     document.body.append(deleteTemplate);
 }
+
+const reportTemplate =
+    template.content.querySelector("#report-template");
+
+if (reportTemplate) {
+    document.body.append(reportTemplate);
+}
    
 
+}
+
+const RR_REPORTS_ENABLED = false;
+
+const RR_REPORT_PREVIEW =
+    new URLSearchParams(location.search)
+        .get("reportPreview") === "1";
+
+const REPORT_OPTIONS = {
+
+    comment: [
+        ["harassment", "誹謗中傷・嫌がらせ"],
+        ["inappropriate", "不適切な発言・表現"],
+        ["discrimination", "差別的な発言"],
+        ["privacy", "個人情報の公開・要求"],
+        ["spam", "スパム・迷惑な宣伝"],
+        ["misinformation", "虚偽情報・なりすまし"],
+        ["dangerous_link", "危険・不適切なサイトへの誘導"],
+        ["other", "その他"]
+    ],
+
+    article: [
+        ["harassment", "誹謗中傷・晒し行為"],
+        ["inappropriate", "不適切・差別的な内容"],
+        ["privacy", "個人情報の公開・収集"],
+        ["misinformation", "虚偽情報・誤解を招く内容"],
+        ["copyright", "無断転載"],
+        ["spam", "スパム・重複投稿"],
+        ["insufficient_content", "記事としての内容不足"],
+        ["dangerous_link", "不明瞭・危険な外部リンク"],
+        ["category_mismatch", "カテゴリーの不一致"],
+        ["other", "その他"]
+    ],
+
+    user: [
+        ["impersonation", "なりすまし"],
+        ["inappropriate_profile", "不適切なプロフィール"],
+        ["harassment", "継続的な嫌がらせ・迷惑行為"],
+        ["privacy", "個人情報の公開・収集"],
+        ["spam", "スパム・不正な宣伝活動"],
+        ["manipulation", "評価・ランキングの不正操作"],
+        ["fraud", "詐欺・悪質な勧誘"],
+        ["other", "その他"]
+    ]
+};
+
+async function openRRReport(type, target, trigger, headerReady) {
+
+    if (!RR_REPORTS_ENABLED && !RR_REPORT_PREVIEW) return;
+
+    const options = REPORT_OPTIONS[type];
+
+    if (!options || !target.id) return;
+
+    if (!await headerReady) return;
+
+    if (document.querySelector(".rr-report-modal[open]")) {
+        return;
+    }
+
+    const source = document
+        .querySelector("#report-template")
+        ?.content.querySelector("dialog");
+
+    if (!source) {
+        console.error("報告モーダルのHTMLが存在しません");
+        return;
+    }
+
+    const modal = source.cloneNode(true);
+    const form = modal.querySelector("form");
+    const q = selector => modal.querySelector(selector);
+
+    const names = {
+        comment: "コメント",
+        article: "記事",
+        user: "ユーザー"
+    };
+
+    q("h2").textContent = names[type] + "を報告";
+
+    q("#report-description").textContent =
+        "この" + names[type] +
+        "を報告する理由を選択してください。";
+
+    // 報告対象の表示
+
+    q(".rr-report-name").textContent = target.name;
+    q(".rr-report-meta").textContent = target.meta || "";
+
+    const body = q(".rr-report-text");
+
+    body.textContent = target.text || "";
+    body.hidden = !target.text;
+
+    const avatar = q(".rr-report-avatar");
+
+    if (target.avatarId) {
+        avatar.src = rrAvatarURL(target.avatarId);
+        avatar.hidden = false;
+
+        avatar.addEventListener("error", () => {
+            avatar.hidden = true;
+        });
+    }
+
+    // 報告理由のラジオボタンを作成
+
+    const fieldset = q(".rr-report-reasons");
+
+    for (const [value, label] of options) {
+
+        const row = document.createElement("label");
+        row.className = "rr-report-reason";
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "reason";
+        input.value = value;
+        input.required = true;
+
+        const text = document.createElement("span");
+        text.textContent = label;
+
+        row.append(input, text);
+        fieldset.append(row);
+    }
+
+    // ユーザー報告のみ詳細を必須にする
+
+    const detail = q("textarea");
+    const guidance = q(".rr-report-guidance");
+
+    if (type === "user") {
+
+        detail.required = true;
+
+        q(".rr-report-detail-label").textContent =
+            "詳細（必須）";
+
+        guidance.hidden = false;
+
+        guidance.textContent =
+            "個別の記事やコメントに問題がある場合は、" +
+            "そのコンテンツを報告してください。";
+    }
+
+    const submit = q(".modal-primary");
+    const status = q(".rr-report-status");
+
+    let busy = false;
+
+    function sync() {
+
+        const reason = new FormData(form).get("reason");
+
+        submit.disabled =
+            busy ||
+            !reason ||
+            (type === "user" && !detail.value.trim());
+    }
+
+    form.addEventListener("input", sync);
+
+    function close() {
+        if (!busy) modal.close();
+    }
+
+    q(".modal-close").addEventListener("click", close);
+    q(".rr-report-cancel").addEventListener("click", close);
+
+    modal.addEventListener("cancel", event => {
+        if (busy) event.preventDefault();
+    });
+
+    modal.addEventListener("close", () => {
+        modal.remove();
+
+        if (trigger?.isConnected) {
+            trigger.focus();
+        }
+    });
+
+    // 報告を送信
+
+    form.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        if (busy || submit.disabled) return;
+
+        if (RR_REPORT_PREVIEW) {
+
+            status.textContent =
+                "UI確認用のため、報告は送信されません。";
+
+            return;
+        }
+
+        const reason = new FormData(form).get("reason");
+
+        busy = true;
+
+        const controls = form.querySelectorAll(
+            "button, input, textarea"
+        );
+
+        controls.forEach(el => el.disabled = true);
+
+        status.textContent = "報告を送信しています…";
+
+        try {
+
+            const result = await rrRequest(
+                "/api/reports/submit",
+                {
+                    target_type: type,
+                    target_id: target.id,
+                    reason,
+                    detail: detail.value.trim()
+                },
+                rrToken
+            );
+
+            if (result.ok !== true) {
+                throw new Error("report_failed");
+            }
+
+            modal.close();
+
+            showRRToast("報告を受け付けました");
+
+        } catch (error) {
+
+            status.textContent =
+                "報告を送信できませんでした。再試行してください。";
+
+        } finally {
+
+            busy = false;
+
+            controls.forEach(el => el.disabled = false);
+
+            sync();
+        }
+    });
+
+    if (RR_REPORT_PREVIEW) {
+        status.textContent = "UI確認用・実際には送信されません。";
+    }
+
+    document.body.append(modal);
+    modal.showModal();
+
+    sync();
 }
 
 
