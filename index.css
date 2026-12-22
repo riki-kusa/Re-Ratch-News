@@ -4980,9 +4980,44 @@ header:has(.login) {
     display: none;
 }
 
+/* 返信一覧の開閉ボタン */
+
+.detail-comments .comment-thread-toggle:not([hidden]) {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+}
+
+
+/* 折りたたみ時の返信線 */
+
 .detail-comments
-.comment-item.is-thread-collapsed > .comment-row::before {
-    display: none;
+.comment-item.is-thread-collapsed:has(> .comment-replies > .comment-item)
+> .comment-row::before {
+
+    display: block;
+
+    bottom: 22px;
+
+    width: calc(var(--avatar-size) / 2 + 10px);
+
+    border-bottom: 1px solid var(--thread-line);
+    border-bottom-left-radius: 12px;
+}
+
+
+/* スマートフォン対応 */
+
+@media screen and (max-width: 768px) {
+
+    .detail-comments
+    .comment-item.is-thread-collapsed:has(> .comment-replies > .comment-item)
+    > .comment-row::before {
+
+        width: calc(var(--avatar-size) / 2 + 6px);
+
+    }
+
 }
 
 
