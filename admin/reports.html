@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+    <title>報告管理 | Re:Ratch News</title>
+    <link rel="stylesheet" href="reports.css">
+    <script src="reports.js" defer></script>
+</head>
+
+<body>
+
+    <header class="admin-header">
+        <a href="../">Re:Ratch News</a>
+        <span>管理画面</span>
+    </header>
+
+    <main class="admin-main">
+
+        <h1>報告管理</h1>
+
+        <p id="admin-status" role="status"></p>
+
+        <div class="report-tabs">
+
+            <button data-status="open" aria-selected="true">
+                未対応
+            </button>
+
+            <button data-status="reviewing" aria-selected="false">
+                対応中
+            </button>
+
+            <button data-status="closed" aria-selected="false">
+                対応済み
+            </button>
+
+        </div>
+
+        <div class="report-filters">
+
+            <select id="report-type" aria-label="報告対象">
+                <option value="all">すべての報告</option>
+                <option value="article">記事</option>
+                <option value="comment">コメント</option>
+                <option value="user">ユーザー</option>
+            </select>
+
+            <select id="report-sort" aria-label="並び順">
+                <option value="oldest">古い順</option>
+                <option value="newest">新しい順</option>
+            </select>
+
+        </div>
+
+        <div class="admin-report-layout">
+
+            <section aria-label="報告一覧">
+
+                <div id="report-list"></div>
+
+                <button id="report-more" hidden>
+                    さらに表示
+                </button>
+
+            </section>
+
+            <section id="report-detail"
+                aria-label="報告の詳細">
+
+                <p>確認する報告を選択してください。</p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <template id="admin-report-detail-template">
+
+        <div class="report-detail-heading">
+
+            <h2 class="report-id"></h2>
+
+            <span class="report-status"></span>
+
+        </div>
+
+        <div class="report-target">
+
+            <h3 class="report-target-name"></h3>
+
+            <p class="report-target-text"></p>
+
+        </div>
+
+        <a class="report-source" hidden>
+            報告対象を確認 ↗
+        </a>
+
+        <dl class="report-information">
+
+            <dt>報告理由</dt>
+            <dd class="report-reason"></dd>
+
+            <dt>報告者による詳細</dt>
+            <dd class="report-description"></dd>
+
+            <dt>報告日時</dt>
+            <dd class="report-date"></dd>
+
+        </dl>
+
+        <form class="report-decision">
+
+            <label>
+                対応メモ
+                <textarea name="note" rows="4"
+                    maxlength="2000"
+                    placeholder="判断理由や対応内容を記入"></textarea>
+            </label>
+
+            <button type="submit" class="primary-action"
+                value="start">
+                対応を開始
+            </button>
+
+            <button type="submit"
+                value="dismiss">
+                問題なしとして終了
+            </button>
+
+            <button type="submit"
+                value="resolve">
+                対応結果を記録して完了
+            </button>
+
+        </form>
+
+    </template>
+
+</body>
+</html>
