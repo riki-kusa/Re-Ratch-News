@@ -5410,3 +5410,222 @@ body[data-page="detail"] .detail-source .detail-original:hover {
     }
 
 }
+/* 報告モーダル */
+
+.site-modal.rr-report-modal {
+    width: min(540px, calc(100% - 24px));
+    padding: 0;
+    border-radius: 12px;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow: hidden;
+}
+
+.rr-report-form {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 88vh;
+    max-height: 88dvh;
+}
+
+.rr-report-header {
+    position: relative;
+    padding: 26px 26px 18px;
+}
+
+.rr-report-header h2 {
+    padding-right: 32px;
+    font-size: 23px;
+    margin-bottom: 7px;
+}
+
+.rr-report-header p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #666;
+}
+
+.rr-report-header .modal-close {
+    top: 18px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+}
+
+.rr-report-content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 26px 22px;
+}
+
+.rr-report-target {
+    padding: 16px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    background: #f6f6f6;
+}
+
+.rr-report-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rr-report-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.rr-report-name {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.rr-report-meta {
+    margin-top: 3px;
+    font-size: 13px;
+    color: #777;
+}
+
+.rr-report-text {
+    font-size: 16px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 9em;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.rr-report-guidance {
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #666;
+}
+
+/* 報告理由 */
+
+.rr-report-reasons {
+    border: 0;
+    margin: 0 0 20px;
+    padding: 0;
+    min-width: 0;
+}
+
+.rr-report-reasons legend {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.rr-report-modal .rr-report-reason {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 8px;
+
+    border-radius: 6px;
+    font-size: 16px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+.rr-report-reason:hover {
+    background: #f5f5f5;
+}
+
+.rr-report-modal .rr-report-reason input {
+    appearance: auto;
+    width: 19px;
+    height: 19px;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: #950101;
+}
+
+.rr-report-modal .rr-report-detail-label {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.rr-report-modal textarea {
+    display: block;
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.65;
+    resize: vertical;
+}
+
+.rr-report-modal textarea:focus {
+    outline: 1px solid #950101;
+    border-color: #950101;
+}
+
+.rr-report-status {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #950101;
+}
+
+.rr-report-status:not(:empty) {
+    margin-top: 12px;
+}
+
+/* 固定フッター */
+
+.rr-report-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 26px;
+    border-top: 1px solid #e5e5e5;
+    background: white;
+}
+
+.rr-report-footer button {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.rr-report-modal [hidden] {
+    display: none !important;
+}
+
+@media (max-width: 640px) {
+
+    .rr-report-header {
+        padding: 20px 18px 15px;
+    }
+
+    .rr-report-content {
+        padding: 0 18px 18px;
+    }
+
+    .rr-report-footer {
+        padding: 12px 18px;
+    }
+
+    .rr-report-footer button {
+        flex: 1;
+        padding-inline: 8px;
+    }
+}
