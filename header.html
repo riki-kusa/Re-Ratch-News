@@ -321,3 +321,85 @@
     </dialog>
 
 </template>
+
+<template id="report-template">
+
+    <dialog class="site-modal rr-report-modal"
+        aria-labelledby="report-heading"
+        aria-describedby="report-description">
+
+        <form class="rr-report-form">
+
+            <div class="rr-report-header">
+
+                <button type="button"
+                    class="modal-close"
+                    aria-label="閉じる">
+                </button>
+
+                <h2 id="report-heading"></h2>
+
+                <p id="report-description"></p>
+
+            </div>
+
+            <div class="rr-report-content">
+
+                <div class="rr-report-target">
+
+                    <div class="rr-report-identity">
+
+                        <img class="rr-report-avatar" alt="" hidden>
+
+                        <div>
+                            <strong class="rr-report-name"></strong>
+                            <p class="rr-report-meta"></p>
+                        </div>
+
+                    </div>
+
+                    <p class="rr-report-text" hidden></p>
+
+                </div>
+
+                <p class="rr-report-guidance" hidden></p>
+
+                <fieldset class="rr-report-reasons">
+                    <legend>報告理由</legend>
+                </fieldset>
+
+                <label class="rr-report-detail-label"
+                    for="report-detail">
+                    詳細（任意）
+                </label>
+
+                <textarea id="report-detail"
+                    name="detail"
+                    maxlength="1000"
+                    rows="4"
+                    placeholder="問題の内容や経緯を入力してください。"></textarea>
+
+                <p class="rr-report-status" role="status"></p>
+
+            </div>
+
+            <div class="rr-report-footer">
+
+                <button type="button"
+                    class="modal-secondary rr-report-cancel">
+                    キャンセル
+                </button>
+
+                <button type="submit"
+                    class="modal-primary"
+                    disabled>
+                    報告する
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+</template>
