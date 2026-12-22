@@ -5343,11 +5343,34 @@ body[data-page="detail"] .detail-source .detail-original:hover {
 
 /* 通知から移動したコメント */
 
+/* 通知から移動したコメントの強調 */
+
 .notification-comment-target > .comment-row {
-    background: #fff3f3;
+
+    background-color: #fff7f7;
+
     border-radius: 6px;
+
+    box-shadow:
+        0 0 0 10px #fff7f7,
+        0 0 0 11px #ecd8d8;
+
 }
 
+
+/* スマートフォンでは余白を少し調整 */
+
+@media screen and (max-width: 768px) {
+
+    .notification-comment-target > .comment-row {
+
+        box-shadow:
+            0 0 0 7px #fff7f7,
+            0 0 0 8px #ecd8d8;
+
+    }
+
+}
 
 /* キーボード操作 */
 
