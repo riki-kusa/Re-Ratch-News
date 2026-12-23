@@ -1,0 +1,1285 @@
+let currentUserId = null;
+
+let currentGeneration = 0;
+
+let resetNotifications = null;
+
+
+const ACTION_LABELS = {
+
+    warning: "運営からの警告",
+
+    correction_required: "内容の訂正要求",
+
+    content_hidden: "投稿の非表示",
+
+    content_restored: "非表示の解除",
+
+    restriction_applied: "投稿制限のお知らせ",
+
+    restriction_revoked: "投稿制限解除のお知らせ"
+};
+
+const RESULT_LABELS = {
+
+    resolved: "ご報告いただいた内容について対応を行いました。",
+
+    dismissed: "審査の結果、今回は違反を確認できませんでした。",
+
+    unavailable: "審査に必要な対象を確認できませんでした。"
+};
+
+const SCOPE_LABELS = {
+
+    article_write: "記事の投稿・更新",
+
+    comment_write: "コメントの投稿・返信",
+
+    profile_edit: "プロフィールの編集",
+
+    all_writes: "記事・コメントの投稿"
+};
+
+
+function node(tag, text = "", className = "") {
+
+    const element = document.createElement(tag);
+
+    element.textContent = text;
+
+    if (className) {
+
+        element.className = className;
+    }
+
+    return element;
+}
+
+
+function integer(value) {
+
+    return Number.isSafeInteger(value) && value > 0;
+}
+
+
+function formatDate(value) {
+
+    if (!integer(value)) return "—";
+
+    return new Date(value).toLocaleString("ja-JP", {
+
+        timeZone: "Asia/Tokyo"
+    });
+}
+
+
+// ========================================
+// 報告時のエラー表示
+// ========================================
+
+export function reportError(error) {
+
+    const messages = {
+
+        login_required:
+            "ログインし直してください。",
+
+        already_reported:
+            "この対象への報告は既に受け付けています。",
+
+        too_many_reports:
+            "報告回数が上限に達しました。しばらくお待ちください。",
+
+        invalid_report_reason:
+            "報告理由を正しく選択してください。",
+
+        invalid_report_detail:
+            "報告の詳細を1000文字以内で入力してください。",
+
+        report_target_unavailable:
+            "この投稿は現在報告できません。",
+
+        report_unavailable:
+            "報告機能は現在公開準備中です。",
+
+        report_body_too_large:
+            "報告内容が長すぎます。"
+    };
+
+    return messages[error.message] ||
+
+        "報告を送信できませんでした。再試行してください。";
+}
+
+
+// ========================================
+// 投稿制限時のエラー表示
+// ========================================
+
+export function restrictionMessage(error) {
+
+    if (
+        error.message !== "posting_restricted"
+    ) return null;
+
+    const data = error.data || {};
+
+    const scope =
+        SCOPE_LABELS[data.scope] ||
+        "投稿";
+
+    const expiry = data.expires_at;
+
+    const expiryText =
+
+        expiry === null
+
+        ? "制限期間：無期限（運営による解除が可能です）。"
+
+        : integer(expiry)
+
+            ? "制限終了予定：" +
+              formatDate(expiry) + "。"
+
+            : "";
+
+    return scope +
+
+        "が制限されています。" +
+
+        expiryText +
+
+        "詳しい理由は通知をご確認ください。";
+}
+
+
+// ========================================
+// 追加CSS
+// ========================================
+
+function installStyles() {
+
+    if (
+        document.getElementById(
+            "rr-moderation-styles"
+        )
+    ) return;
+
+    const style = document.createElement("style");
+
+    style.id = "rr-moderation-styles";
+
+    style.textContent = `
+
+        .rr-admin-notice-button {
+
+            width: 100%;
+
+            border: 0;
+
+            background: transparent;
+
+            text-align: left;
+
+            font: inherit;
+
+            color: inherit;
+        }
+
+        .rr-admin-notice-avatar {
+
+            background: #f4e8e8 !important;
+
+            color: #950101;
+
+            display: flex !important;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-size: 13px;
+
+            font-weight: bold;
+        }
+
+        .rr-admin-notice-avatar::before {
+
+            display: none !important;
+        }
+
+        .rr-notice-detail {
+
+            padding: 14px 16px;
+
+            margin: 0 12px 12px;
+
+            background: #f8f8f8;
+
+            border: 1px solid #e5e5e5;
+
+            border-radius: 6px;
+
+            font-size: 12px;
+
+            line-height: 1.8;
+
+            overflow-wrap: anywhere;
+        }
+
+        .rr-notice-detail p {
+
+            margin: 8px 0;
+
+            white-space: pre-wrap;
+        }
+
+        .rr-notice-detail strong {
+
+            margin-top: 10px;
+
+            display: block;
+
+            color: #333;
+        }
+
+        .rr-notice-expand {
+
+            font-size: 11px;
+
+            color: #950101;
+        }
+
+        .rr-notice-detail[hidden],
+
+        .rr-admin-menu-link[hidden] {
+
+            display: none !important;
+        }
+    `;
+
+    document.head.append(style);
+}
+
+
+// ========================================
+// 運営管理ページへの入口
+// ========================================
+
+export async function setCurrentUser(
+    user,
+    request
+) {
+
+    const id = user?.id ?? null;
+
+    if (currentUserId === id) return;
+
+    currentUserId = id;
+
+    const generation = ++currentGeneration;
+
+    const dropdown = document.querySelector(
+        ".account-dropdown"
+    );
+
+    dropdown?.querySelector(
+        ".rr-admin-menu-link"
+    )?.remove();
+
+    if (resetNotifications) {
+
+        resetNotifications();
+    }
+
+    if (!integer(id) || !dropdown) return;
+
+    try {
+
+        const result = await request(
+            "/api/admin/me"
+        );
+
+        if (
+            currentGeneration !== generation ||
+            currentUserId !== id ||
+            result.moderator !== true ||
+            result.id !== id ||
+            !dropdown.isConnected
+        ) return;
+
+        const button = node(
+
+            "button",
+
+            "運営管理",
+
+            "rr-admin-menu-link"
+        );
+
+        button.type = "button";
+
+        button.addEventListener("click", () => {
+
+            location.assign(
+                "/Re-Ratch-News/admin.html"
+            );
+        });
+
+        const separator =
+            dropdown.querySelector("hr");
+
+        if (separator) {
+
+            separator.before(button);
+
+        } else {
+
+            dropdown.append(button);
+        }
+
+    } catch {
+
+        // 運営以外・管理機能無効時には表示しない
+    }
+}
+
+
+// ========================================
+// 通知詳細
+// ========================================
+
+function addDetail(panel, label, value) {
+
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) return;
+
+    panel.append(
+
+        node("strong", label),
+
+        node("p", String(value))
+    );
+}
+
+
+function createDetail(notice) {
+
+    const panel = node(
+
+        "div",
+
+        "",
+
+        "rr-notice-detail"
+    );
+
+    panel.hidden = true;
+
+    if (notice.type === "report_result") {
+
+        addDetail(
+
+            panel,
+
+            "報告対象",
+
+            notice.report_target_label
+        );
+
+        addDetail(
+
+            panel,
+
+            "審査結果",
+
+            RESULT_LABELS[notice.report_status]
+                || "審査結果をお知らせします。"
+        );
+
+        addDetail(
+
+            panel,
+
+            "運営からの説明",
+
+            notice.review_note
+        );
+
+    } else {
+
+        addDetail(
+
+            panel,
+
+            "処分理由",
+
+            notice.moderation_reason
+        );
+
+        addDetail(
+
+            panel,
+
+            "詳細・訂正要求",
+
+            notice.moderation_detail
+        );
+
+        if (
+            integer(notice.correction_due_at)
+        ) {
+
+            addDetail(
+
+                panel,
+
+                "訂正期限",
+
+                formatDate(
+                    notice.correction_due_at
+                )
+            );
+        }
+
+        if (notice.restriction_scope) {
+
+            addDetail(
+
+                panel,
+
+                "制限対象",
+
+                SCOPE_LABELS[
+                    notice.restriction_scope
+                ] || notice.restriction_scope
+            );
+
+            addDetail(
+
+                panel,
+
+                "制限期間",
+
+                notice.restriction_expires_at === null
+
+                    ? "無期限"
+
+                    : formatDate(
+                        notice.restriction_expires_at
+                    )
+            );
+
+            if (
+                integer(
+                    notice.restriction_revoked_at
+                )
+            ) {
+
+                addDetail(
+
+                    panel,
+
+                    "解除日時",
+
+                    formatDate(
+                        notice.restriction_revoked_at
+                    )
+                );
+            }
+        }
+    }
+
+    return panel;
+}
+
+
+// ========================================
+// 通知メニュー全体の初期化
+// ========================================
+
+export function initNotifications({
+    request,
+    avatar,
+    date
+}) {
+
+    installStyles();
+
+    const menu = document.querySelector(
+        ".notification-menu"
+    );
+
+    if (!menu) return;
+
+    const bell = menu.querySelector(
+        ".notification-button"
+    );
+
+    const badge = menu.querySelector(
+        ".notification-count"
+    );
+
+    const list = menu.querySelector(
+        ".notification-list"
+    );
+
+    const status = menu.querySelector(
+        ".notification-status"
+    );
+
+    const more = menu.querySelector(
+        ".notification-more"
+    );
+
+    const total = menu.querySelector(
+        ".notification-unread-total"
+    );
+
+    if (
+        !bell ||
+        !badge ||
+        !list ||
+        !status ||
+        !more
+    ) return;
+
+    let before = null;
+
+    let busy = false;
+
+    let unreadCount = 0;
+
+    let countVersion = 0;
+
+    let countBusy = false;
+
+    let listVersion = 0;
+
+    const pendingReads = new Set();
+
+
+    function showCount(value) {
+
+        const count = Math.max(0, value);
+
+        unreadCount = count;
+
+        badge.hidden = count === 0;
+
+        badge.textContent =
+
+            count >= 100
+
+                ? "99+"
+
+                : String(count);
+
+        if (total) {
+
+            total.hidden = count === 0;
+
+            total.textContent =
+
+                count >= 100
+
+                    ? "未読100件以上"
+
+                    : "未読 " + count + "件";
+        }
+
+        bell.setAttribute(
+
+            "aria-label",
+
+            count === 0
+
+                ? "通知"
+
+                : "通知（未読 " +
+                  badge.textContent + "件）"
+        );
+    }
+
+
+    function showStatus(text) {
+
+        status.hidden = !text;
+
+        status.textContent = text;
+    }
+
+
+    // ログアウト・別ユーザーへの切替時に
+    // 古い通知や通信結果を引き継がない
+    resetNotifications = function() {
+
+        ++countVersion;
+
+        ++listVersion;
+
+        before = null;
+
+        busy = false;
+
+        countBusy = false;
+
+        pendingReads.clear();
+
+        list.replaceChildren();
+
+        more.hidden = true;
+
+        more.disabled = false;
+
+        menu.open = false;
+
+        showCount(0);
+
+        showStatus("");
+    };
+
+
+    async function refreshCount() {
+
+        if (
+            !integer(currentUserId) ||
+            menu.hidden ||
+            busy ||
+            countBusy
+        ) return;
+
+        countBusy = true;
+
+        const generation = currentGeneration;
+
+        const version = ++countVersion;
+
+        try {
+
+            const data = await request(
+
+                "/api/notifications/list?count_only=1"
+            );
+
+            if (
+
+                generation === currentGeneration &&
+
+                version === countVersion &&
+
+                Number.isSafeInteger(data.unread_count) &&
+
+                data.unread_count >= 0
+            ) {
+
+                showCount(data.unread_count);
+            }
+
+        } catch (error) {
+
+            console.warn(
+                "通知件数を取得できませんでした。",
+                error
+            );
+
+        } finally {
+
+            if (
+                generation === currentGeneration
+            ) {
+
+                countBusy = false;
+            }
+        }
+    }
+
+
+    async function markRead(notice, element) {
+
+        if (notice.read_at !== null) {
+
+            return true;
+        }
+
+        if (pendingReads.has(notice.id)) {
+
+            return false;
+        }
+
+        const generation = currentGeneration;
+
+        pendingReads.add(notice.id);
+
+        try {
+
+            const result = await request(
+
+                "/api/notifications/read",
+
+                { id: notice.id }
+            );
+
+            if (
+                generation !== currentGeneration
+            ) return false;
+
+            if (result.ok !== true) {
+
+                throw new Error("read_failed");
+            }
+
+            notice.read_at = Date.now();
+
+            element.classList.remove("is-unread");
+
+            // 以前の未読件数の通信結果を無効化
+            ++countVersion;
+
+            if (unreadCount < 100) {
+
+                showCount(
+                    Math.max(0, unreadCount - 1)
+                );
+            }
+
+            refreshCount();
+
+            return true;
+
+        } catch {
+
+            if (
+                generation === currentGeneration
+            ) {
+
+                showStatus(
+                    "既読処理に失敗しました。再試行してください。"
+                );
+            }
+
+            return false;
+
+        } finally {
+
+            if (
+                generation === currentGeneration
+            ) {
+
+                pendingReads.delete(notice.id);
+            }
+        }
+    }
+
+
+    // 通常コメント通知
+    function createCommentNotice(notice) {
+
+        const item = node("li");
+
+        const link = node(
+
+            "a",
+
+            "",
+
+            "notification-item"
+        );
+
+        link.href =
+
+            "/Re-Ratch-News/article/article.html?id=" +
+
+            encodeURIComponent(notice.article_id) +
+
+            "&comment=" +
+
+            encodeURIComponent(notice.comment_id) +
+
+            "#comments";
+
+        const picture = node(
+
+            "span",
+
+            "",
+
+            "notification-avatar"
+        );
+
+        if (integer(notice.actor_id)) {
+
+            const image =
+                document.createElement("img");
+
+            image.alt = "";
+
+            image.loading = "lazy";
+
+            image.addEventListener("load", () => {
+
+                picture.classList.add("has-avatar");
+            });
+
+            image.addEventListener("error", () => {
+
+                image.remove();
+            });
+
+            picture.append(image);
+
+            image.src = avatar(notice.actor_id);
+        }
+
+        const content = node(
+
+            "div",
+
+            "",
+
+            "notification-content"
+        );
+
+        content.append(
+
+            node(
+
+                "strong",
+
+                notice.type === "comment_reply"
+
+                    ? "コメントへの返信"
+
+                    : "記事へのコメント",
+
+                "notification-type"
+            ),
+
+            node(
+
+                "span",
+
+                (notice.actor || "") + " さん",
+
+                "notification-actor"
+            ),
+
+            node(
+
+                "span",
+
+                notice.article_title || "",
+
+                "notification-title"
+            ),
+
+            node("time", date(notice.created_at))
+        );
+
+        link.append(picture, content);
+
+        item.append(link);
+
+        if (notice.read_at === null) {
+
+            link.classList.add("is-unread");
+
+            link.addEventListener("click", async event => {
+
+                if (notice.read_at !== null) return;
+
+                if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                ) return;
+
+                event.preventDefault();
+
+                if (await markRead(notice, link)) {
+
+                    menu.open = false;
+
+                    location.assign(link.href);
+                }
+            });
+        }
+
+        return item;
+    }
+
+
+    // 報告結果・処分通知
+    function createModerationNotice(notice) {
+
+        const item = node("li");
+
+        const button = node(
+
+            "button",
+
+            "",
+
+            "notification-item rr-admin-notice-button"
+        );
+
+        button.type = "button";
+
+        button.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+        const picture = node(
+
+            "span",
+
+            "運",
+
+            "notification-avatar rr-admin-notice-avatar"
+        );
+
+        const content = node(
+
+            "div",
+
+            "",
+
+            "notification-content"
+        );
+
+        const title =
+
+            notice.type === "report_result"
+
+                ? "報告結果のお知らせ"
+
+                : ACTION_LABELS[notice.action_type] ||
+                  "運営からのお知らせ";
+
+        const description =
+
+            notice.type === "report_result"
+
+                ? RESULT_LABELS[notice.report_status] ||
+                  "報告の審査結果が届きました。"
+
+                : notice.moderation_reason ||
+                  "詳細をご確認ください。";
+
+        const expand = node(
+
+            "span",
+
+            "詳細を確認 ▾",
+
+            "rr-notice-expand"
+        );
+
+        content.append(
+
+            node(
+
+                "strong",
+
+                title,
+
+                "notification-type"
+            ),
+
+            node(
+
+                "span",
+
+                "運営",
+
+                "notification-actor"
+            ),
+
+            node(
+
+                "span",
+
+                description,
+
+                "notification-title"
+            ),
+
+            node("time", date(notice.created_at)),
+
+            expand
+        );
+
+        button.append(picture, content);
+
+        const panel = createDetail(notice);
+
+        panel.id =
+            "rr-notice-detail-" + notice.id;
+
+        button.setAttribute(
+
+            "aria-controls",
+
+            panel.id
+        );
+
+        if (notice.read_at === null) {
+
+            button.classList.add("is-unread");
+        }
+
+        button.addEventListener("click", async () => {
+
+            const open = panel.hidden;
+
+            panel.hidden = !open;
+
+            button.setAttribute(
+
+                "aria-expanded",
+
+                String(open)
+            );
+
+            expand.textContent =
+
+                open
+
+                    ? "詳細を閉じる ▴"
+
+                    : "詳細を確認 ▾";
+
+            if (open) {
+
+                await markRead(notice, button);
+            }
+        });
+
+        item.append(button, panel);
+
+        return item;
+    }
+
+
+    function validateNotice(notice) {
+
+        if (
+            !notice ||
+            !integer(notice.id) ||
+            !integer(notice.created_at)
+        ) return false;
+
+        if (
+
+            notice.type === "comment_reply" ||
+
+            notice.type === "article_comment"
+        ) {
+
+            return integer(notice.article_id) &&
+
+                integer(notice.comment_id);
+        }
+
+        if (notice.type === "report_result") {
+
+            return integer(notice.report_id);
+        }
+
+        if (notice.type === "moderation_action") {
+
+            return integer(
+                notice.moderation_action_id
+            );
+        }
+
+        return false;
+    }
+
+
+    async function loadNotifications(reset) {
+
+        if (
+            busy ||
+            !integer(currentUserId)
+        ) return;
+
+        busy = true;
+
+        const generation = currentGeneration;
+
+        const version = ++listVersion;
+
+        ++countVersion;
+
+        if (reset) {
+
+            before = null;
+
+            list.replaceChildren();
+        }
+
+        showStatus(
+            "通知を読み込んでいます…"
+        );
+
+        more.hidden = true;
+
+        more.disabled = true;
+
+        try {
+
+            let path = "/api/notifications/list";
+
+            if (before !== null) {
+
+                path += "?before=" + before;
+            }
+
+            const data = await request(path);
+
+            if (
+                generation !== currentGeneration ||
+                version !== listVersion
+            ) return;
+
+            if (
+
+                !Array.isArray(data.notifications) ||
+
+                !Number.isSafeInteger(data.unread_count) ||
+
+                data.unread_count < 0 ||
+
+                (
+                    data.has_more &&
+                    !integer(data.next_before)
+                )
+            ) {
+
+                throw new Error("invalid_response");
+            }
+
+            for (const notice of data.notifications) {
+
+                // 未知の種類が存在しても
+                // 通知一覧全体を停止させない
+                if (!validateNotice(notice)) {
+
+                    continue;
+                }
+
+                const management =
+
+                    notice.type === "report_result" ||
+
+                    notice.type === "moderation_action";
+
+                list.append(
+
+                    management
+
+                        ? createModerationNotice(notice)
+
+                        : createCommentNotice(notice)
+                );
+            }
+
+            before = data.next_before;
+
+            showCount(data.unread_count);
+
+            more.hidden = data.has_more !== true;
+
+            more.textContent = "さらに表示";
+
+            showStatus(
+
+                list.children.length
+
+                    ? ""
+
+                    : "通知はありません。"
+            );
+
+        } catch {
+
+            if (
+                generation !== currentGeneration ||
+                version !== listVersion
+            ) return;
+
+            showStatus(
+
+                "通知を取得できませんでした。再試行してください。"
+            );
+
+            more.hidden = false;
+
+            more.textContent = "再試行";
+
+        } finally {
+
+            if (
+                generation === currentGeneration &&
+                version === listVersion
+            ) {
+
+                busy = false;
+
+                more.disabled = false;
+            }
+        }
+    }
+
+
+    menu.addEventListener(
+
+        "rr-notification-refresh",
+
+        refreshCount
+    );
+
+    menu.addEventListener("toggle", () => {
+
+        if (menu.open && !menu.hidden) {
+
+            loadNotifications(true);
+        }
+    });
+
+    more.addEventListener("click", () => {
+
+        loadNotifications(false);
+    });
+
+    // 他のタブなどから戻ってきた場合にも
+    // 未読件数を更新する
+    document.addEventListener(
+
+        "visibilitychange",
+
+        () => {
+
+            if (!document.hidden) {
+
+                refreshCount();
+            }
+        }
+    );
+
+    // 過度な頻度で通信しないようにする
+    setInterval(() => {
+
+        if (!document.hidden) {
+
+            refreshCount();
+        }
+
+    }, 60000);
+}
