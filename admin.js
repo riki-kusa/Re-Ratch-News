@@ -25,7 +25,7 @@ const TARGET_LABELS = {
 const ACTION_LABELS = {
     warning: "警告",
     correction_required: "訂正要求",
-    content_hidden: "非表示",
+    content_hidden: "公開から削除",
     content_restored: "非表示解除",
     restriction_applied: "投稿制限",
     restriction_revoked: "投稿制限解除"
@@ -428,54 +428,16 @@ async function mutate(form, work) {
 // ========================================
 
 function listPath() {
-
     const params = new URLSearchParams();
-
-    if (state.before !== null) {
-
-        params.set("before", state.before);
-    }
-
+    if (state.before !== null) params.set("before", state.before);
     if (state.tab === "reports") {
-
-        params.set(
-
-            "status",
-
-            q("#report-filter").value
-        );
-
+        params.set("status", q("#report-filter").value);
         return "/api/admin/reports?" + params;
     }
-
-    const subject =
-        q("#subject-filter").value.trim();
-
-    if (subject) {
-
-        const id = Number(subject);
-
-        if (!integer(id)) {
-
-            throw new Error("invalid_subject_id");
-        }
-
-        params.set("subject_user_id", String(id));
-    }
-
-    if (state.tab === "restrictions") {
-
-        return "/api/admin/restrictions?" + params;
-    }
-
-    if (!subject) {
-
-        throw new Error("subject_required");
-    }
-
-    return "/api/admin/actions?" + params;
+    const subject = q("#subject-filter").value.trim();
+    if (subject) params.set("subject", subject);
+    return "/api/admin/" + state.tab + "?" + params;
 }
-
 
 function createRecord(record) {
 
@@ -600,6 +562,8 @@ function createRecord(record) {
 
                 "record-title"
             ),
+            node("p", "対象：" + (record.subject ||
+                String(record.subject_user_id)), "record-meta"),
 
             node(
 
@@ -1068,7 +1032,8 @@ function renderReport(data) {
     renderDecisionForm(
         content,
         report,
-        matchingVersion
+        matchingVersion,
+        data.prior_report_id
     );
 }
 
@@ -1077,553 +1042,181 @@ function renderReport(data) {
 // 審査結果・処分の登録
 // ========================================
 
-function renderDecisionForm(
-    content,
-    report,
-    matchingVersion
-) {
-
+function renderDecisionForm(content, report, matchingVersion, previousId) {
     const panel = section("審査結果を確定");
-
     const form = document.createElement("form");
-
-    const decision = addSelect(
-
-        form,
-
-        "decision",
-
-        "審査結果",
-
-        [
-
-            ["", "選択してください"],
-
-            ["resolved", "違反を確認した"],
-
-            ["dismissed", "違反を確認できず・却下"],
-
-            ["unavailable", "対象を確認できず"]
-        ]
-    );
-
+    const priorId = integer(previousId) ? previousId : null;
+    const decision = addSelect(form, "decision", "審査結果", [
+        ["", "選択してください"],
+        ["resolved", "違反を確認した"],
+        ["dismissed", "違反を確認できず・却下"],
+        ["unavailable", "対象を確認できず"]
+    ]);
     decision.required = true;
-
-    const actionArea = node("div");
-
-    actionArea.hidden = true;
-
-    actionArea.append(
-
-        node("h3", "実施する処分")
-    );
-
-    const warning = addCheckbox(
-
-        actionArea,
-
-        "warning",
-
-        "警告"
-    );
-
-    const correction = addCheckbox(
-
-        actionArea,
-
-        "correction",
-
-        "内容の訂正を要求する"
-    );
-
-    const hide = addCheckbox(
-
-        actionArea,
-
-        "hide",
-
-        "対象の記事・コメントを非表示にする"
-    );
-
-    const canHide =
-
-        report.target_type !== "user" &&
-        matchingVersion;
-
-    hide.disabled = !canHide;
-
-    hide.closest("label").hidden = !canHide;
-
-    const restrict = addCheckbox(
-
-        actionArea,
-
-        "restrict",
-
-        "投稿を制限する"
-    );
-
-    const correctionArea = node("div");
-
-    const correctionDue = addField(
-
-        correctionArea,
-
-        "correction-due",
-
-        "訂正期限（任意）",
-
-        { type: "datetime-local" }
-    );
-
-    correctionArea.hidden = true;
-
-    const restrictionArea = node("div");
-
-    restrictionArea.hidden = true;
-
-    const scope = addSelect(
-
-        restrictionArea,
-
-        "scope",
-
-        "制限対象",
-
-        [
-
-            ["article_write", "記事の投稿・更新"],
-
-            ["comment_write", "コメントの投稿・返信"],
-
-            ["all_writes", "記事・コメントの投稿"]
-        ]
-    );
-
-    const duration = addSelect(
-
-        restrictionArea,
-
-        "duration",
-
-        "制限期間",
-
-        [
-
-            ["1", "1日間"],
-
-            ["3", "3日間"],
-
-            ["7", "7日間"],
-
-            ["30", "30日間"],
-
-            ["custom", "期限を指定する"],
-
-            ["permanent", "無期限"]
-        ]
-    );
-
-    const customArea = node("div");
-
-    customArea.hidden = true;
-
-    const customExpiry = addField(
-
-        customArea,
-
-        "restriction-expiry",
-
-        "制限終了日時",
-
-        { type: "datetime-local" }
-    );
-
-    restrictionArea.append(customArea);
-
-    actionArea.append(
-
-        correctionArea,
-
-        restrictionArea
-    );
-
-    const priorArea = node("div");
-
-    const prior = addField(
-
-        priorArea,
-
-        "prior-report",
-
-        "対応済み報告のID（同一投稿への既存処分を関連付ける場合）",
-
-        { type: "number" }
-    );
-
-    prior.min = "1";
-    prior.step = "1";
-
-    priorArea.hidden =
-        report.target_type === "user";
-
-    actionArea.append(priorArea);
-
-    const explanationArea = node("div");
-
-    const reason = addField(
-
-        explanationArea,
-
-        "action-reason",
-
-        "処分理由",
-
-        { maxLength: 200 }
-    );
-
-    const detail = addField(
-
-        explanationArea,
-
-        "action-detail",
-
-        "処分対象者への詳しい説明・訂正要求",
-
-        {
-
-            multiline: true,
-
-            maxLength: 2000
+    const area = node("div");
+    area.append(node("h3", "実施する処分"));
+    if (priorId !== null) {
+        area.append(node("p",
+            "同じ投稿内容には既に対応済みです。新たな処分は行わず、この報告者へ審査結果を通知します。",
+            "info-box"));
+    }
+    const defs = [
+        ["warning", "警告", "利用ルールに関する警告",
+            "対象の投稿について問題を確認しました。今後は利用ルールを確認し、同様の行為を繰り返さないようお願いします。"],
+        ["correction_required", "内容の訂正を要求する", "投稿内容の訂正が必要",
+            "問題のある内容の訂正をお願いします。訂正の際は利用ルールに従ってください。"],
+        ["content_hidden", "公開サイトから削除", "問題のある投稿の公開停止",
+            "利用ルールに反する投稿を公開サイトから削除しました。運営上必要な記録は保管されます。"],
+        ["restriction_applied", "投稿を制限する", "利用ルールに反する行為による投稿制限",
+            "選択された投稿機能の利用を制限しました。制限の対象と終了日時をご確認ください。"]
+    ];
+    const rows = [];
+    let correctionDue, scope, duration, customExpiry, customArea;
+    const canHide = report.target_type !== "user" && matchingVersion;
+    for (const [type, label, reasonText, detailText] of defs) {
+        const box = node("div");
+        const check = addCheckbox(box, type, label);
+        const fields = node("div");
+        const reason = addField(fields, type+"-reason", "処分理由", {maxLength:200});
+        const detail = addField(fields, type+"-detail", "本人に通知する詳細", {multiline:true,maxLength:2000});
+        reason.value = reasonText;
+        detail.value = detailText;
+        if (type === "correction_required")
+            correctionDue = addField(fields, "correction-due", "訂正期限（任意）", {type:"datetime-local"});
+        if (type === "restriction_applied") {
+            scope = addSelect(fields,"scope","制限対象",[
+                ["article_write","記事の投稿・更新"],
+                ["comment_write","コメントの投稿・返信"],
+                ["all_writes","記事・コメントの投稿"]
+            ]);
+            duration = addSelect(fields,"duration","制限期間",[
+                ["5","5時間"],["12","12時間"],
+                ["24","1日間"],["72","3日間"],
+                ["168","7日間"],["720","30日間"],
+                ["custom","期限を指定する"],["permanent","無期限"]
+            ]);
+            duration.value = "24";
+            customArea = node("div");
+            customExpiry = addField(customArea,"restriction-expiry","制限終了日時",{type:"datetime-local"});
+            fields.append(customArea);
         }
-    );
-
-    actionArea.append(explanationArea);
-
-    form.append(actionArea);
-
-    const note = addField(
-
-        form,
-
-        "review-note",
-
-        "報告者に通知する審査結果",
-
-        {
-
-            multiline: true,
-
-            maxLength: 2000,
-
-            required: true
-        }
-    );
-
-    form.append(
-
-        node(
-
-            "p",
-
-            "報告者への説明と処分対象者への説明は分かれています。説明には他者の個人情報や報告者の身元を記載しないでください。",
-
-            "description"
-        )
-    );
-
-    const buttons = node("div", "", "actions");
-
-    const submit = node(
-
-        "button",
-
-        "審査結果を確定",
-
-        "button primary"
-    );
-
-    submit.type = "submit";
-
-    buttons.append(submit);
-
+        if (type === "content_hidden" && !canHide)
+            box.append(node("p",report.target_type === "user"
+                ? "削除する場合は対象の記事・コメントに対する報告を審査してください。"
+                : "対象の内容が変更されたか、既に公開されていないため削除できません。","description"));
+        box.append(fields);
+        if (priorId === null) area.append(box);
+        rows.push({type,check,fields,reason,detail});
+    }
+    form.append(area);
+    const note = addField(form,"review-note","報告者に通知する審査結果",
+        {multiline:true,maxLength:2000,required:true});
+    form.append(node("p",
+        "テンプレートは編集できます。問題箇所や判断理由を具体的に追記してください。報告者の身元や個人情報は記載しないでください。",
+        "description"));
+    const button = node("button","審査結果を確定","button primary");
+    button.type = "submit";
+    const buttons = node("div","","actions");
+    buttons.append(button);
     form.append(buttons);
-
     panel.append(form);
-
     content.append(panel);
 
-
+    let previousDecision = "";
+    const noteDrafts = Object.create(null);
+    const notes = {
+        resolved: priorId !== null
+            ? "ご報告ありがとうございます。同じ投稿について既に必要な対応を行っています。今回の報告も確認しました。"
+            : "ご報告ありがとうございます。運営が内容を確認し、必要な対応を行いました。",
+        dismissed: "ご報告ありがとうございます。審査の結果、今回は対応が必要な違反を確認できませんでした。",
+        unavailable: "ご報告ありがとうございます。対象の内容を確認できなかったため、今回の審査を終了しました。"
+    };
     function sync() {
-
-        const resolved =
-            decision.value === "resolved";
-
-        actionArea.hidden = !resolved;
-
-        const usePrior =
-            resolved &&
-            !priorArea.hidden &&
-            prior.value.trim() !== "";
-
-        warning.disabled = usePrior;
-
-        correction.disabled = usePrior;
-
-        hide.disabled = usePrior || !canHide;
-
-        restrict.disabled = usePrior;
-
-        correctionArea.hidden =
-            usePrior || !correction.checked;
-
-        restrictionArea.hidden =
-            usePrior || !restrict.checked;
-
-        customArea.hidden =
-            duration.value !== "custom";
-
-        customExpiry.required =
-            resolved &&
-            !usePrior &&
-            restrict.checked &&
+        const resolved = decision.value === "resolved";
+        area.hidden = !resolved;
+        for (const row of rows) {
+            const allowed = resolved && priorId === null &&
+                (row.type !== "content_hidden" || canHide);
+            row.check.disabled = !allowed;
+            const active = allowed && row.check.checked;
+            row.fields.hidden = !active;
+            row.fields.querySelectorAll("input,select,textarea").forEach(el => {el.disabled = !active;});
+            row.reason.required = active;
+            row.detail.required = active;
+        }
+        const restriction = rows.find(row => row.type === "restriction_applied");
+        const custom = !restriction.check.disabled && restriction.check.checked &&
             duration.value === "custom";
-
-        explanationArea.hidden = usePrior;
-
-        reason.required =
-            resolved && !usePrior;
-
-        detail.required =
-            resolved && !usePrior;
-
-        submit.disabled = !decision.value;
+        customArea.hidden = !custom;
+        customExpiry.disabled = !custom;
+        customExpiry.required = custom;
+        button.disabled = !decision.value;
     }
-
-    form.addEventListener("change", sync);
-
-    form.addEventListener("input", sync);
-
+    decision.addEventListener("change", () => {
+        if (previousDecision) noteDrafts[previousDecision] = note.value;
+        previousDecision = decision.value;
+        note.value = noteDrafts[previousDecision] ?? notes[previousDecision] ?? "";
+        sync();
+    });
+    form.addEventListener("change",sync);
     sync();
-
-
-    form.addEventListener("submit", event => {
-
+    form.addEventListener("submit",event=>{
         event.preventDefault();
-
         const result = decision.value;
-
+        const linked = result === "resolved" ? priorId : null;
         const actions = [];
-
-        const priorId =
-
-            result === "resolved" &&
-            !priorArea.hidden &&
-            prior.value.trim()
-
-            ? Number(prior.value)
-
-            : null;
-
-        const baseAction = {
-
-            reason: reason.value.trim(),
-
-            detail: detail.value.trim()
-        };
-
-        if (
-            result === "resolved" &&
-            priorId === null
-        ) {
-
-            if (warning.checked) {
-
-                actions.push({
-
-                    ...baseAction,
-
-                    type: "warning"
-                });
+        for (const row of rows) {
+            if (row.check.disabled || !row.check.checked) continue;
+            const action = {type:row.type, reason:row.reason.value.trim(), detail:row.detail.value.trim()};
+            if (!action.reason || !action.detail) {
+                setStatus("#detail-status","処分理由と詳細を入力してください。",true);
+                return;
             }
-
-            if (correction.checked) {
-
-                actions.push({
-
-                    ...baseAction,
-
-                    type: "correction_required",
-
-                    correction_due_at:
-
-                        correctionDue.value
-
-                        ? new Date(
-                            correctionDue.value
-                        ).getTime()
-
-                        : null
-                });
-            }
-
-            if (
-                hide.checked &&
-                canHide
-            ) {
-
-                actions.push({
-
-                    ...baseAction,
-
-                    type: "content_hidden"
-                });
-            }
-
-            if (restrict.checked) {
-
-                let expiry = null;
-
-                if (duration.value === "custom") {
-
-                    expiry = new Date(
-                        customExpiry.value
-                    ).getTime();
-
-                } else if (
-                    duration.value !== "permanent"
-                ) {
-
-                    expiry = Date.now() +
-
-                        Number(duration.value) *
-                        86400000;
-                }
-
-                if (
-                    expiry !== null &&
-                    (
-                        !integer(expiry) ||
-                        expiry <= Date.now()
-                    )
-                ) {
-
-                    setStatus(
-
-                        "#detail-status",
-
-                        "将来の有効な制限期限を指定してください。",
-
-                        true
-                    );
-
+            if (row.type === "correction_required") {
+                action.correction_due_at = correctionDue.value ? new Date(correctionDue.value).getTime() : null;
+                if (action.correction_due_at !== null &&
+                    (!integer(action.correction_due_at) || action.correction_due_at <= Date.now())) {
+                    setStatus("#detail-status","訂正期限には将来の日時を指定してください。",true);
                     return;
                 }
-
-                actions.push({
-
-                    ...baseAction,
-
-                    type: "restriction_applied",
-
-                    scope: scope.value,
-
-                    expires_at: expiry
-                });
             }
-        }
-
-        if (
-            result === "resolved" &&
-            actions.length === 0 &&
-            priorId === null
-        ) {
-
-            setStatus(
-
-                "#detail-status",
-
-                "処分内容を一つ以上選択してください。",
-
-                true
-            );
-
-            return;
-        }
-
-        if (
-            priorId !== null &&
-            !integer(priorId)
-        ) {
-
-            setStatus(
-
-                "#detail-status",
-
-                "関連付ける報告IDが不正です。",
-
-                true
-            );
-
-            return;
-        }
-
-        const summary = actions.map(
-
-            action => ACTION_LABELS[action.type]
-        ).join("・");
-
-        if (!window.confirm(
-
-            "審査結果：" + STATUS_LABELS[result] +
-
-            "\n処分：" +
-            (summary || (
-                priorId !== null
-                    ? "既存処分との関連付け"
-                    : "なし"
-            )) +
-
-            "\n\n確定後、利用者に通知されます。よろしいですか？"
-        )) return;
-
-        mutate(form, async () => {
-
-            await request(
-
-                "/api/admin/reports/decision",
-
-                {
-
-                    report_id: report.id,
-
-                    review_version:
-                        report.review_version,
-
-                    decision: result,
-
-                    review_note: note.value.trim(),
-
-                    actions,
-
-                    prior_report_id: priorId
+            if (row.type === "restriction_applied") {
+                action.scope = scope.value;
+                action.expires_at = duration.value === "permanent" ? null :
+                    duration.value === "custom" ? new Date(customExpiry.value).getTime() :
+                    Date.now() + Number(duration.value)*3600000;
+                if (action.expires_at !== null &&
+                    (!integer(action.expires_at) || action.expires_at <= Date.now())) {
+                    setStatus("#detail-status","将来の制限終了日時を指定してください。",true);
+                    return;
                 }
-            );
-
+            }
+            actions.push(action);
+        }
+        if (result === "resolved" && !actions.length && linked === null) {
+            setStatus("#detail-status","処分を一つ以上選んでください。",true);
+            return;
+        }
+        if (!note.value.trim()) {
+            setStatus("#detail-status","報告者への審査結果を入力してください。",true);
+            return;
+        }
+        const summary = linked !== null ? "既存の対応結果を報告者へ通知" :
+            actions.map(a=>ACTION_LABELS[a.type]).join("・") || "なし";
+        if (!window.confirm("審査結果："+STATUS_LABELS[result]+"\n処分："+summary+
+            "\n確定後、利用者に通知されます。よろしいですか？")) return;
+        mutate(form,async()=>{
+            await request("/api/admin/reports/decision",{
+                report_id:report.id,review_version:report.review_version,
+                decision:result,review_note:note.value.trim(),
+                actions,prior_report_id:linked
+            });
             await loadList();
-
             await openReport(report.id);
-
-            setStatus(
-
-                "#detail-status",
-
-                "審査結果を確定しました。"
-            );
+            setStatus("#detail-status","審査結果を確定しました。");
         });
     });
 }
-
 
 // ========================================
 // 投稿制限の表示・解除
@@ -1673,10 +1266,11 @@ function openRestriction(record) {
         ])
     );
 
-    if (
-        record.status !== "active" ||
-        record.scratch_id === state.user.id
-    ) return;
+    if (record.status !== "active") return;
+    if (record.scratch_id === state.user.id) {
+        content.append(node("p","自身の投稿制限は解除できません。別の運営担当者に依頼してください。","info-box"));
+        return;
+    }
 
     const panel = section("投稿制限を解除する");
 
@@ -1715,6 +1309,9 @@ function openRestriction(record) {
             maxLength: 2000
         }
     );
+
+    reason.value = "投稿制限の解除";
+    detail.value = "運営による再確認の結果、この投稿制限を解除しました。今後も利用ルールに従ってご利用ください。";
 
     const actions = node(
         "div",
@@ -1806,7 +1403,8 @@ function openAction(record) {
                     || record.action_type
             ],
 
-            ["対象ユーザーID", record.subject_user_id],
+            ["対象ユーザー", record.subject || String(record.subject_user_id)],
+            ["Scratch ID", record.subject_user_id],
 
             [
                 "対象の種類",
@@ -1837,6 +1435,7 @@ function switchTab(tab) {
 
     if (state.mutating) return;
 
+    if (state.tab !== tab) q('#subject-filter').value = '';
     state.tab = tab;
 
     state.selected = null;
