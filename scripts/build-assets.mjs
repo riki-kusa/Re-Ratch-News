@@ -11,32 +11,61 @@ const output = join(dist, "Re-Ratch-News");
 
 // 公開を許可するファイル
 const files = [
-    "index.html", "index.css", "index.js", "header.html",
-    "articles.json", "maintenance.html", "News Link Preview.png",
-    "Re.rogo.png", "Re_Ratch-News.png", "kari.png"
+    "index.html",
+    "index.css",
+    "index.js",
+    "header.html",
+    "articles.json",
+    "maintenance.html",
+    "News Link Preview.png",
+    "Re.rogo.png",
+    "Re_Ratch-News.png",
+    "kari.png",
+
+    // 報告・運営管理関連
+    "admin.html",
+    "admin.js",
+    "moderation-ui.js"
 ];
 
 
 // 公開を許可するフォルダ
 const folders = [
-    "article", "articles", "series", "profile",
-    "tutorial", "Lucide-icon", "lib", "thumbnails"
+    "article",
+    "articles",
+    "series",
+    "profile",
+    "tutorial",
+    "Lucide-icon",
+    "lib",
+    "thumbnails"
 ];
 
 
 // 配信用フォルダの初期化
-await rm(dist, { recursive: true, force: true });
-await mkdir(output, { recursive: true });
+await rm(dist, {
+    recursive: true,
+    force: true
+});
+
+await mkdir(output, {
+    recursive: true
+});
 
 
 // ファイルをコピー
 for (const file of files) {
-    await cp(join(root, file), join(output, file));
+
+    await cp(
+        join(root, file),
+        join(output, file)
+    );
 }
 
 
 // フォルダをコピー
 for (const folder of folders) {
+
     await cp(
         join(root, folder),
         join(output, folder),
@@ -47,10 +76,13 @@ for (const folder of folders) {
 
 // トップページのURLを維持する
 await writeFile(
+
     join(dist, "_redirects"),
+
     "/ /Re-Ratch-News/ 302\n" +
     "/Re-Ratch-News /Re-Ratch-News/ 302\n" +
     "/Re-Ratch-News/ /Re-Ratch-News/index.html 200\n",
+
     "utf8"
 );
 
