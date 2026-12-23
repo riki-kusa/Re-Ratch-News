@@ -702,7 +702,9 @@ if (inserted.meta.changes === 0) {
         id: projectId,
 
         // 投稿機能が利用可能かをブラウザに知らせる
-        canSubmit: env.ARTICLE_SUBMIT_ENABLED === "true",
+        canSubmit:
+        env.ARTICLE_SUBMIT_ENABLED === "true"
+        && !restriction,
 
         title: project.title,
 
