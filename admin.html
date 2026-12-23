@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>運営管理 | Re:Ratch News</title>
+
+    <link rel="icon" href="Re.rogo.png">
+
+    <script src="admin.js" type="module"></script>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --accent: #950101;
+            --border: #dedede;
+            --muted: #757575;
+            --background: #f7f7f7;
+        }
+
+        body {
+            margin: 0;
+            color: #252525;
+            background: var(--background);
+            font-family:
+                "Hiragino Kaku Gothic ProN",
+                "Noto Sans JP",
+                sans-serif;
+            line-height: 1.7;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: default;
+            opacity: .5;
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        input:focus-visible,
+        textarea:focus-visible,
+        select:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+        }
+
+        a {
+            color: var(--accent);
+        }
+
+        header {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            max-width: 1600px;
+            margin: auto;
+            padding: 20px 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .branding {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .branding img {
+            width: 170px;
+            height: auto;
+        }
+
+        .branding span {
+            font-size: 14px;
+            color: var(--muted);
+            border-left: 1px solid var(--border);
+            padding-left: 20px;
+        }
+
+        #account {
+            font-size: 13px;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+
+        main {
+            max-width: 1600px;
+            padding: 36px;
+            margin: auto;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin: 0 0 24px;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 15px;
+        }
+
+        h3 {
+            font-size: 15px;
+        }
+
+        nav {
+            display: flex;
+            gap: 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            border: 0;
+            background: transparent;
+            padding: 12px 4px;
+            color: var(--muted);
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab[aria-selected="true"] {
+            color: var(--accent);
+            font-weight: bold;
+            border-bottom-color: var(--accent);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns:
+                minmax(280px, 1fr)
+                minmax(0, 1.65fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .panel-head {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-head h2 {
+            margin: 0;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .toolbar input,
+        .toolbar select {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .panel-body {
+            padding: 22px;
+        }
+
+        .record-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .record-list li + li {
+            border-top: 1px solid #eee;
+        }
+
+        .record {
+            text-align: left;
+            width: 100%;
+            padding: 18px 22px;
+            background: #fff;
+            border: none;
+            display: block;
+            color: inherit;
+            overflow-wrap: anywhere;
+        }
+
+        .record:hover {
+            background: #fafafa;
+        }
+
+        .record.is-selected {
+            box-shadow: inset 3px 0 var(--accent);
+            background: #fcf5f5;
+        }
+
+        .record-title {
+            font-size: 14px;
+            display: block;
+            margin: 5px 0;
+        }
+
+        .record-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 11px;
+            padding: 2px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            color: #666;
+            background: #f5f5f5;
+        }
+
+        .badge[data-status="pending"] {
+            color: #8c5c00;
+            background: #fff8e8;
+            border-color: #ead9b1;
+        }
+
+        .badge[data-status="reviewing"],
+        .badge[data-status="active"] {
+            color: #950101;
+            background: #fff0f0;
+            border-color: #e4c1c1;
+        }
+
+        .badge[data-status="resolved"],
+        .badge[data-status="revoked"] {
+            color: #3b7547;
+            background: #edf7ef;
+            border-color: #bdd7c3;
+        }
+
+        .facts {
+            display: grid;
+            grid-template-columns:
+                minmax(90px, 125px) minmax(0, 1fr);
+            gap: 8px 16px;
+            font-size: 13px;
+        }
+
+        .facts dt {
+            color: var(--muted);
+        }
+
+        .facts dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .section {
+            border-top: 1px solid var(--border);
+            margin-top: 22px;
+            padding-top: 20px;
+        }
+
+        .section:first-child {
+            padding-top: 0;
+            margin-top: 0;
+            border-top: 0;
+        }
+
+        .description {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .snapshot {
+            margin: 12px 0;
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 5px;
+            background: #fafafa;
+        }
+
+        .snapshot summary {
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .snapshot pre,
+        .plain-text {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        .snapshot pre {
+            max-height: 320px;
+            overflow: auto;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            min-width: 0;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 5px;
+            padding: 10px 12px;
+            color: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        label.field {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 16px 0 5px;
+        }
+
+        .choice {
+            display: flex;
+            gap: 9px;
+            align-items: flex-start;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+
+        .choice input {
+            width: auto;
+            margin-top: 5px;
+            accent-color: var(--accent);
+        }
+
+        .button {
+            border: 1px solid #d5d5d5;
+            background: white;
+            color: #333;
+            border-radius: 5px;
+            padding: 9px 15px;
+            font-size: 13px;
+        }
+
+        .button:hover:not(:disabled) {
+            background: #f5f5f5;
+        }
+
+        .primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .primary:hover:not(:disabled) {
+            background: #780101;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        #list-more {
+            display: block;
+            margin: 15px auto;
+        }
+
+        .message {
+            font-size: 13px;
+            color: var(--muted);
+            padding: 10px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .message.is-error {
+            color: var(--accent);
+        }
+
+        .list-message {
+            padding: 0 22px;
+        }
+
+        .info-box {
+            padding: 14px;
+            background: #f8f8f8;
+            border-radius: 5px;
+            margin-top: 12px;
+        }
+
+        .info-box.is-warning {
+            background: #fff8ef;
+            color: #865524;
+        }
+
+        footer {
+            padding: 30px;
+            text-align: center;
+            color: #777;
+            font-size: 12px;
+        }
+
+        @media (max-width: 800px) {
+
+            main {
+                padding: 20px 14px;
+            }
+
+            .header-inner {
+                padding: 14px;
+            }
+
+            .branding {
+                gap: 10px;
+            }
+
+            .branding img {
+                width: 130px;
+            }
+
+            .branding span {
+                padding-left: 10px;
+                font-size: 12px;
+            }
+
+            .workspace {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .panel-body {
+                padding: 16px;
+            }
+
+            nav {
+                gap: 16px;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+        <div class="header-inner">
+
+            <div class="branding">
+                <a href="/Re-Ratch-News/">
+                    <img
+                        src="/Re-Ratch-News/Re_Ratch-News.png"
+                        alt="Re:Ratch News">
+                </a>
+
+                <span>運営管理</span>
+            </div>
+
+            <span id="account"></span>
+
+        </div>
+    </header>
+
+
+    <main>
+
+        <h1>運営管理</h1>
+
+        <p id="page-status" role="status">
+            運営権限を確認しています…
+        </p>
+
+        <div id="admin-app" hidden>
+
+            <nav aria-label="管理メニュー">
+
+                <button class="tab"
+                    data-tab="reports"
+                    aria-selected="true">
+                    報告管理
+                </button>
+
+                <button class="tab"
+                    data-tab="restrictions"
+                    aria-selected="false">
+                    投稿制限
+                </button>
+
+                <button class="tab"
+                    data-tab="actions"
+                    aria-selected="false">
+                    処分履歴
+                </button>
+
+            </nav>
+
+
+            <div class="workspace">
+
+                <section class="panel">
+
+                    <div class="panel-head">
+
+                        <h2 id="list-heading">
+                            報告一覧
+                        </h2>
+
+                        <div class="toolbar">
+
+                            <select id="report-filter"
+                                aria-label="報告の状態">
+
+                                <option value="pending">
+                                    対応待ち
+                                </option>
+
+                                <option value="reviewing">
+                                    審査中
+                                </option>
+
+                                <option value="resolved">
+                                    対応済み
+                                </option>
+
+                                <option value="dismissed">
+                                    却下済み
+                                </option>
+
+                                <option value="unavailable">
+                                    対象を確認できず
+                                </option>
+
+                                <option value="all">
+                                    すべて
+                                </option>
+
+                            </select>
+
+                            <input id="subject-filter"
+                                type="number"
+                                min="1"
+                                step="1"
+                                placeholder="ScratchユーザーID"
+                                aria-label="ScratchユーザーID"
+                                hidden>
+
+                            <button class="button"
+                                type="button"
+                                id="reload-list">
+                                更新
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <p id="list-status"
+                        class="message list-message"
+                        role="status"></p>
+
+                    <ul id="record-list"
+                        class="record-list"></ul>
+
+                    <button id="list-more"
+                        class="button"
+                        type="button"
+                        hidden>
+                        さらに表示
+                    </button>
+
+                </section>
+
+
+                <section class="panel" id="detail-panel">
+
+                    <div class="panel-head">
+                        <h2 id="detail-heading">
+                            報告詳細
+                        </h2>
+                    </div>
+
+                    <div class="panel-body">
+
+                        <p id="detail-status"
+                            class="message"
+                            role="status"></p>
+
+                        <div id="detail-content">
+                            <p class="description">
+                                一覧から確認する項目を選択してください。
+                            </p>
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+        <p>
+            <a href="/Re-Ratch-News/">
+                Re:Ratch Newsに戻る
+            </a>
+        </p>
+
+    </main>
+
+    <footer>
+        Re:Ratch News
+    </footer>
+
+</body>
+</html>
