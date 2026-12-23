@@ -3,11 +3,13 @@
     "name": "reratch-news",
 
     // 実行するJavaScript
-    "main": "src/index.mjs",
+    "main": "src/worker.mjs",
 
     // Workersの動作仕様の基準日
     "compatibility_date": "2026-12-11",
+
     "keep_vars": true,
+
     "ratelimits": [
         {
             "name": "ARTICLE_PREVIEW_LIMIT",
@@ -26,6 +28,7 @@
             }
         }
     ],
+
     // 静的ファイルの配信設定
     "assets": {
         "directory": "./dist",
@@ -36,13 +39,8 @@
     // D1との接続設定
     "d1_databases": [
         {
-            // JavaScriptではenv.DBで操作する
             "binding": "DB",
-
-            // 作成したD1の名前
             "database_name": "reratch-news-dev-db",
-
-            // D1固有の識別番号
             "database_id": "0aa7f060-273b-4ca4-b0bc-04ecbe882df5"
         }
     ]
