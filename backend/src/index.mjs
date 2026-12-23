@@ -388,6 +388,84 @@ if (path === "/api/articles/thumbnail-candidates") {
 
     }
 
+
+// 報告受付API
+if (path === "/api/reports/submit") {
+
+    // POST通信以外を拒否
+    if (request.method !== "POST") {
+
+        return json({
+            error: "method_not_allowed"
+        }, 405);
+    }
+
+    // 報告受付機能が無効な場合
+    if (env.REPORT_POST_ENABLED !== "true") {
+
+        return json({
+            error: "report_unavailable"
+        }, 503);
+    }
+
+    // ログイン状態を取得
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    // 未ログインの場合
+    if (!session) {
+
+        return json({
+            error: "login_required"
+        }, 401);
+    }
+
+    // 報告の連続送信を制限
+    const limit = await env.ARTICLE_PREVIEW_LIMIT.limit({
+        key: "report:" + session.id
+    });
+
+    if (!limit.success) {
+
+        return json({
+            error: "too_many_reports"
+        }, 429);
+    }
+
+    // 報告情報を読み取る
+    const parsed = await readReportJson(request);
+
+    if (parsed.error) {
+
+        return json({
+            error: parsed.error
+        }, parsed.status);
+    }
+
+    // 報告内容を確認して登録
+    const result = await submitReport(
+        env.DB,
+        session.id,
+        parsed.data
+    );
+
+    // 登録に失敗
+    if (!result.ok) {
+
+        return json({
+            error: result.error
+        }, result.status);
+    }
+
+    // 登録成功
+    return json({
+        ok: true,
+        report_id: result.report_id
+    }, 201);
+}
+
 // 記事情報の取得APIにアクセスした場合だけ実行する
 // プレビューまたは投稿確定の場合
 if (
