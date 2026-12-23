@@ -870,34 +870,57 @@ if (restriction) {
     );
 
     // 記事の内容だけを更新する
-    const updated = await env.DB.prepare(`
-        UPDATE articles
-        SET title = ?,
-            body = ?,
-            credits = ?,
-            series_name = ?,
-            updated_at = ?
-        WHERE id = ?
-        AND author_id = ?
-        AND status = 'public'
-        AND published_at = ?
-        AND updated_at = ?
-    `).bind(
-        project.title,
-        project.instructions,
-        project.description,
-        seriesName,
-        now,
-        id,
-        session.id,
-        existing.published_at,
-        existing.updated_at
-    ).run();
+const updated = await env.DB.prepare(`
+    UPDATE articles
+
+    SET title = ?,
+        body = ?,
+        credits = ?,
+        series_name = ?,
+        updated_at = ?
+
+    WHERE id = ?
+      AND author_id = ?
+      AND status = 'public'
+      AND published_at = ?
+      AND updated_at = ?
+      AND ${NO_ACTIVE_WRITE_RESTRICTION}
+
+`).bind(
+    project.title,
+    project.instructions,
+    project.description,
+    seriesName,
+    now,
+    id,
+    session.id,
+    existing.published_at,
+    existing.updated_at,
+    session.id,
+    "article_write"
+).run();
 
     // 通信中に記事が削除・変更されていた場合
-    if (updated.meta.changes !== 1) {
-        return json({ error: "article_changed" }, 409);
+if (updated.meta.changes !== 1) {
+
+    const currentRestriction =
+        await findActiveRestriction(
+            env.DB,
+            session.id,
+            "article_write"
+        );
+
+    if (currentRestriction) {
+
+        return restrictionResponse(
+            currentRestriction
+        );
     }
+
+    return json({
+        error: "article_changed"
+    }, 409);
+}
 
     return json({ ok: true, id });
 }
