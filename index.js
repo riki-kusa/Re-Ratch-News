@@ -211,7 +211,7 @@ if (reportTemplate) {
 
 }
 
-const RR_REPORTS_ENABLED = false;
+let RR_REPORTS_ENABLED = false;
 
 const RR_REPORT_PREVIEW =
     new URLSearchParams(location.search)
@@ -443,7 +443,7 @@ async function openRRReport(type, target, trigger, headerReady) {
 
         } catch (error) {
 
-            status.textContent =
+            status.textContent = rrModerationUI?.reportError(error) ||
                 "報告を送信できませんでした。再試行してください。";
 
         } finally {
@@ -613,6 +613,9 @@ function commentDate(time) {
 
 // エラー名を利用者向けの文章に変換
 function commentError(error) {
+    const restrictionText = rrModerationUI?.restrictionMessage(error);
+    if (restrictionText) return restrictionText;
+
 
     const messages = {
         login_required:
@@ -1637,6 +1640,23 @@ getCurrentUser().then(function(viewer) {
       );
     }
 
+    // 記事の報告機能
+    const reportButton = document.querySelector(".detail-report");
+    if (reportButton) {
+        reportButton.hidden = !viewer || isOwner;
+        reportButton.disabled = !RR_REPORTS_ENABLED && !RR_REPORT_PREVIEW;
+        if (viewer && !isOwner) {
+            reportButton.addEventListener("click", () => {
+                openRRReport("article", {
+                    id: foundArticle.id,
+                    name: foundArticle.title,
+                    meta: foundArticle.author,
+                    avatarId: foundArticle.author_id
+                }, reportButton, headerReady);
+            });
+        }
+    }
+
     // 自分自身へのフォローボタンを非表示
     document.querySelectorAll(".detail-follow")
         .forEach(function(button) {
@@ -2178,6 +2198,9 @@ const rrArticleBusy = new Set();
 
 // APIのエラー名を利用者向けの文章に変換
 function articleActionError(error) {
+    const restrictionText = rrModerationUI?.restrictionMessage(error);
+    if (restrictionText) return restrictionText;
+
     const messages = {
         login_required: "ログインし直してください。",
         article_not_found: "記事が存在しないか、操作する権限がありません。",
@@ -2539,7 +2562,9 @@ async function rrRequest(path, body, token = null) {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || "api_error");
+            const error = new Error(data.error || "api_error");
+        error.data = data;
+        throw error;
         }
 
         return data;
@@ -2671,6 +2696,9 @@ function rrRenderHeader(user) {
     const notificationMenu =
     login.querySelector(".notification-menu");
 
+if (rrModerationUI) {
+    rrModerationUI.setCurrentUser(user, (path, body) => rrRequest(path, body, rrToken));
+}
 notificationMenu.hidden = !user;
 
 if (user) {
@@ -3493,7 +3521,7 @@ if (article.canSubmit === true) {
     submitButton.disabled = true;
 
     submitMessage.textContent =
-        "現在は記事投稿機能の公開準備中です。";
+        "現在は記事を投稿できません。公開状況や運営からの通知をご確認ください。";
 }
 
             message.textContent = "記事情報を取得しました。";
@@ -3655,9 +3683,13 @@ if (error.message === "already_published") {
         };
 
         // エラーに応じた文章を表示
-        message.textContent =
-            messages[error.message] ||
+        const restrictionText = rrModerationUI?.restrictionMessage(error);
+        message.textContent = restrictionText || messages[error.message] ||
             "投稿結果を確認できませんでした。再試行してください。";
+        if (restrictionText) {
+            readyUrl = null;
+            submitMessage.textContent = restrictionText;
+        }
 
         // 投稿回数制限の場合
         if (error.message === "too_many_requests") {
@@ -4111,7 +4143,15 @@ function initSharedHeader() {
     /* ログイン画面 */
 
 // 通知メニューの初期化
-initNotifications();
+if (rrModerationUI) {
+    rrModerationUI.initNotifications({
+        request: (path, body) => rrRequest(path, body, rrToken),
+        avatar: rrAvatarURL,
+        date: commentDate
+    });
+} else {
+    initNotifications();
+}
 
 // ログイン画面の初期化
 initLogin();
@@ -4202,6 +4242,15 @@ async function startSite() {
     }
 }
 
-startSite();
+let rrModerationUI = null;
 
+import("/Re-Ratch-News/moderation-ui.js")
+    .then(module => {
+        rrModerationUI = module;
+        RR_REPORTS_ENABLED = true;
+    })
+    .catch(error => {
+        console.error("管理機能の読み込みに失敗しました。", error);
+    })
+    .then(() => startSite());
 
