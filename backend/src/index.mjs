@@ -503,7 +503,16 @@ if (
         );
     }
 
-    
+    const restriction = await findActiveRestriction(
+    env.DB,
+    session.id,
+    "article_write"
+);
+
+if (isSubmit && restriction) {
+
+    return restrictionResponse(restriction);
+}
 
     // 送信されたJSONを格納する変数
     let data;
