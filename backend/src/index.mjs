@@ -949,6 +949,17 @@ if (path === "/api/comments/submit") {
         return json({ error: "login_required" }, 401);
     }
 
+    const restriction = await findActiveRestriction(
+    env.DB,
+    session.id,
+    "comment_write"
+);
+
+if (restriction) {
+
+    return restrictionResponse(restriction);
+}
+
     // ブラウザから送られた情報を受け取る
     let data;
 
