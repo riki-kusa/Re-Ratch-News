@@ -672,9 +672,26 @@ const prepared = statement.bind(
     const inserted = await prepared.run();
 
     // 記事が追加されなかった場合
-    if (inserted.meta.changes === 0) {
-        return json({ error: "already_published" }, 409);
+if (inserted.meta.changes === 0) {
+
+    const currentRestriction =
+        await findActiveRestriction(
+            env.DB,
+            session.id,
+            "article_write"
+        );
+
+    if (currentRestriction) {
+
+        return restrictionResponse(
+            currentRestriction
+        );
     }
+
+    return json({
+        error: "already_published"
+    }, 409);
+}
 
     // 投稿成功を伝える
     return json({ ok: true, id: projectId }, 201);
