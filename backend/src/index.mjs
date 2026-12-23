@@ -1078,6 +1078,8 @@ if (restriction) {
 
         WHERE a.status = 'public'
 
+        AND ${NO_ACTIVE_WRITE_RESTRICTION}
+
         AND (
             i.parent_id IS NULL
             OR (
@@ -1090,19 +1092,36 @@ if (restriction) {
         RETURNING id, created_at
         
     `).bind(
-        articleId,
-        session.id,
-        parentId,
-        body,
-        Date.now()
+    articleId,
+    session.id,
+    parentId,
+    body,
+    Date.now(),
+    session.id,
+    "comment_write"
     ).all();
 
     // 追加されたコメントが1件であるか確認
     if (result.results.length !== 1) {
-        return json({
-            error: "comment_target_unavailable"
-        }, 409);
+
+    const currentRestriction =
+        await findActiveRestriction(
+            env.DB,
+            session.id,
+            "comment_write"
+        );
+
+    if (currentRestriction) {
+
+        return restrictionResponse(
+            currentRestriction
+        );
     }
+
+    return json({
+        error: "comment_target_unavailable"
+    }, 409);
+}
 
     // 投稿されたコメントの情報をブラウザに返す
     return json({
