@@ -638,31 +638,36 @@ if (isSubmit) {
     const now = Date.now();
 
     // SQLを準備する
-    const statement = env.DB.prepare(`
-        INSERT INTO articles (
-            id, author_id, author, title,
-            body, credits, image,
-            published_at, updated_at, series_name
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO NOTHING
-    `);
+const statement = env.DB.prepare(`
+    INSERT INTO articles (
+        id, author_id, author, title,
+        body, credits, image,
+        published_at, updated_at, series_name
+    )
+
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+
+    WHERE ${NO_ACTIVE_WRITE_RESTRICTION}
+
+    ON CONFLICT(id) DO NOTHING
+`);
 
     // SQLの「?」に値を順番に設定する
-    const prepared = statement.bind(
-        projectId,
-        session.id,
-        session.username,
-        project.title,
-        project.instructions,
-        project.description,
-        "/Re-Ratch-News/thumbnails/" +
-            projectId + ".webp",
-        now,
-        now,
-        seriesName
-    );
-
+const prepared = statement.bind(
+    projectId,
+    session.id,
+    session.username,
+    project.title,
+    project.instructions,
+    project.description,
+    "/Re-Ratch-News/thumbnails/" +
+        projectId + ".webp",
+    now,
+    now,
+    seriesName,
+    session.id,
+    "article_write"
+);
     // SQLを実行する
     const inserted = await prepared.run();
 
