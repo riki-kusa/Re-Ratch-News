@@ -57,6 +57,81 @@ function json(data, status = 200, headers = {}) {
     });
 }
 
+// 投稿制限中の応答
+function restrictionResponse(restriction) {
+
+    return json({
+        error: "posting_restricted",
+        scope: restriction.scope,
+        expires_at: restriction.expires_at,
+        action_id: restriction.action_id
+    }, 403);
+}
+
+
+// 報告データを安全に読み取る
+async function readReportJson(request) {
+
+    if (!request.body) {
+        return {
+            error: "invalid_json",
+            status: 400
+        };
+    }
+
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder(
+        "utf-8", { fatal: true }
+    );
+
+    let size = 0;
+    let text = "";
+
+    try {
+
+        while (true) {
+
+            const { done, value } = await reader.read();
+
+            if (done) break;
+
+            size += value.byteLength;
+
+            // 16KiBを超えるリクエストを拒否
+            if (size > 16384) {
+
+                await reader.cancel();
+
+                return {
+                    error: "report_body_too_large",
+                    status: 413
+                };
+            }
+
+            text += decoder.decode(value, {
+                stream: true
+            });
+        }
+
+        text += decoder.decode();
+
+        return {
+            data: JSON.parse(text)
+        };
+
+    } catch {
+
+        return {
+            error: "invalid_json",
+            status: 400
+        };
+
+    } finally {
+
+        reader.releaseLock();
+    }
+}
+
 
 // 読み取りを許可するサイトのオリジン
 const SITE_ORIGIN = "https://riki-kusa.github.io";
