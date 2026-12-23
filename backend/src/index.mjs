@@ -792,6 +792,17 @@ if (
 
     // ===== 記事更新 =====
 
+    const restriction = await findActiveRestriction(
+    env.DB,
+    session.id,
+    "article_write"
+);
+
+if (restriction) {
+
+    return restrictionResponse(restriction);
+}
+
     // Scratchへ通信する前に、本人の記事か確認する
     const existing = await env.DB.prepare(`
         SELECT published_at, updated_at
