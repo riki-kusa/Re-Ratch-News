@@ -517,13 +517,21 @@ async function reportDetail(db, params) {
 
     `).bind(id).all();
 
+    // 同一投稿・同一版への既存の処分を自動で探す
+    const prior = report.target_type === "user" ? null : await db.prepare(
+        "SELECT p.id FROM reports p WHERE p.id <> ? AND p.status = 'resolved' " +
+        "AND p.target_type = ? AND p.target_id = ? AND p.target_version = ? " +
+        "AND p.subject_user_id = ? AND EXISTS " +
+        "(SELECT 1 FROM moderation_action_reports l WHERE l.report_id = p.id) " +
+        "ORDER BY p.id DESC LIMIT 1"
+    ).bind(report.id, report.target_type, report.target_id,
+        report.target_version, report.subject_user_id).first();
+
     return json({
-
         report,
-
         current_target: currentTarget,
-
-        actions: actions.results
+        actions: actions.results,
+        prior_report_id: prior?.id ?? null
     });
 }
 
@@ -1470,93 +1478,30 @@ async function decideReport(db, moderatorId, data) {
 // 投稿制限一覧
 // ========================================
 
-async function listRestrictions(db, params) {
-
-    const before = getBefore(params);
-
-    const subjectParam =
-        params.get("subject_user_id");
-
-    const subjectId =
-        subjectParam === null
-            ? null
-            : Number(subjectParam);
-
-    if (
-        subjectId !== null &&
-        !positiveInteger(subjectId)
-    ) {
-
-        throw new ApiError(
-            "invalid_subject_id",
-            400
-        );
-    }
-
-    const now = Date.now();
-
-    const result = await db.prepare(`
-
-        SELECT
-
-            ur.*,
-
-            u.username,
-
-            m.reason,
-
-            m.detail,
-
-            CASE
-
-                WHEN ur.revoked_at IS NOT NULL
-                    THEN 'revoked'
-
-                WHEN ur.expires_at IS NOT NULL
-                  AND ur.expires_at <= ?
-                    THEN 'expired'
-
-                WHEN ur.starts_at > ?
-                    THEN 'scheduled'
-
-                ELSE 'active'
-
-            END AS status
-
-        FROM user_restrictions AS ur
-
-        JOIN users AS u
-            ON u.scratch_id = ur.scratch_id
-
-        JOIN moderation_actions AS m
-            ON m.id = ur.action_id
-
-        WHERE ur.id < ?
-
-          AND (
-              ? IS NULL
-              OR ur.scratch_id = ?
-          )
-
-        ORDER BY ur.id DESC
-
-        LIMIT 31
-
-    `).bind(
-
-        now,
-        now,
-
-        before,
-
-        subjectId,
-        subjectId
-
-    ).all();
-
-    return json(paginate(result.results));
+// ユーザー名または数値IDで絞り込み。空欄なら全件。
+function subjectFilter(params) {
+    const value = (params.get("subject") ??
+        params.get("subject_user_id") ?? "").trim();
+    if (value.length > 64) throw new ApiError("invalid_subject_id", 400);
+    return value || null;
 }
 
+async function listRestrictions(db, params) {
+    const before = getBefore(params);
+    const subject = subjectFilter(params);
+    const now = Date.now();
+    const result = await db.prepare(
+        "SELECT ur.*, u.username, m.reason, m.detail, CASE " +
+        "WHEN ur.revoked_at IS NOT NULL THEN 'revoked' " +
+        "WHEN ur.expires_at IS NOT NULL AND ur.expires_at <= ? THEN 'expired' " +
+        "WHEN ur.starts_at > ? THEN 'scheduled' ELSE 'active' END AS status " +
+        "FROM user_restrictions ur JOIN users u ON u.scratch_id = ur.scratch_id " +
+        "JOIN moderation_actions m ON m.id = ur.action_id " +
+        "WHERE ur.id < ? AND (? IS NULL OR u.username = ? COLLATE NOCASE " +
+        "OR CAST(ur.scratch_id AS TEXT) = ?) ORDER BY ur.id DESC LIMIT 31"
+    ).bind(now, now, before, subject, subject, subject).all();
+    return json(paginate(result.results));
+}
 
 // ========================================
 // 投稿制限の解除
@@ -1758,52 +1703,17 @@ async function revokeRestriction(
 // ========================================
 
 async function listActions(db, params) {
-
     const before = getBefore(params);
-
-    const subjectId = Number(
-        params.get("subject_user_id")
-    );
-
-    if (!positiveInteger(subjectId)) {
-
-        throw new ApiError(
-            "invalid_subject_id",
-            400
-        );
-    }
-
-    const result = await db.prepare(`
-
-        SELECT
-
-            m.*,
-
-            u.username AS moderator
-
-        FROM moderation_actions AS m
-
-        JOIN users AS u
-            ON u.scratch_id = m.moderator_id
-
-        WHERE m.subject_user_id = ?
-
-          AND m.id < ?
-
-        ORDER BY m.id DESC
-
-        LIMIT 31
-
-    `).bind(
-
-        subjectId,
-        before
-
-    ).all();
-
+    const subject = subjectFilter(params);
+    const result = await db.prepare(
+        "SELECT m.*, u.username AS moderator, s.username AS subject " +
+        "FROM moderation_actions m JOIN users u ON u.scratch_id = m.moderator_id " +
+        "LEFT JOIN users s ON s.scratch_id = m.subject_user_id " +
+        "WHERE m.id < ? AND (? IS NULL OR s.username = ? COLLATE NOCASE " +
+        "OR CAST(m.subject_user_id AS TEXT) = ?) ORDER BY m.id DESC LIMIT 31"
+    ).bind(before, subject, subject, subject).all();
     return json(paginate(result.results));
 }
-
 
 // ========================================
 // 通知取得API
