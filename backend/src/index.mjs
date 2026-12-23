@@ -21,6 +21,31 @@ import {
     loadProject
 } from "./articles.mjs";
 
+import {
+    findActiveRestriction,
+    submitReport
+} from "./moderation.mjs";
+
+
+const NO_ACTIVE_WRITE_RESTRICTION = `
+    NOT EXISTS (
+        SELECT 1
+        FROM user_restrictions AS ur
+        WHERE ur.scratch_id = ?
+          AND ur.scope IN (?, 'all_writes')
+          AND ur.starts_at <=
+              CAST(unixepoch('subsec') * 1000 AS INTEGER)
+          AND (
+              ur.expires_at IS NULL
+              OR ur.expires_at >
+                  CAST(unixepoch('subsec') * 1000 AS INTEGER)
+          )
+          AND ur.revoked_at IS NULL
+    )
+`;
+
+
+
 // JSON形式の応答を作る
 function json(data, status = 200, headers = {}) {
     return Response.json(data, {
