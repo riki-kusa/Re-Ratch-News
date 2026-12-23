@@ -472,6 +472,19 @@
             }
         }
 
+        .admin-heading {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .admin-heading::before {
+            content: "";
+            width: 18px;
+            height: 18px;
+            background: #950101;
+            -webkit-mask: url('/Re-Ratch-News/Lucide-icon/shield-check.svg') center / contain no-repeat;
+            mask: url('/Re-Ratch-News/Lucide-icon/shield-check.svg') center / contain no-repeat;
+        }
     </style>
 
 </head>
@@ -488,7 +501,7 @@
                         alt="Re:Ratch News">
                 </a>
 
-                <span>運営管理</span>
+                <span class="admin-heading">運営管理</span>
             </div>
 
             <span id="account"></span>
@@ -572,11 +585,10 @@
                             </select>
 
                             <input id="subject-filter"
-                                type="number"
-                                min="1"
-                                step="1"
-                                placeholder="ScratchユーザーID"
-                                aria-label="ScratchユーザーID"
+                                type="search"
+                                maxlength="64"
+                                placeholder="ユーザー名・ID（空欄で全件）"
+                                aria-label="ユーザー名またはScratch IDで検索"
                                 hidden>
 
                             <button class="button"
