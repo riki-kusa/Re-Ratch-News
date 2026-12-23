@@ -11,7 +11,7 @@ const ACTION_LABELS = {
 
     correction_required: "内容の訂正要求",
 
-    content_hidden: "投稿の非表示",
+    content_hidden: "投稿の公開停止",
 
     content_restored: "非表示の解除",
 
@@ -85,7 +85,7 @@ export function reportError(error) {
             "ログインし直してください。",
 
         already_reported:
-            "この対象への報告は既に受け付けています。",
+            "この対象は既に報告済みです。審査の重複を防ぐため、同じ版の記事・コメントへの報告は1回のみ受け付けます。記事が更新された場合は再度報告できます。ユーザーへの報告は、同じ対象の審査中には再送できません。",
 
         too_many_reports:
             "報告回数が上限に達しました。しばらくお待ちください。",
@@ -203,9 +203,21 @@ function installStyles() {
             font-weight: bold;
         }
 
+        .rr-admin-notice-avatar {
+            background: #950101 !important;
+        }
         .rr-admin-notice-avatar::before {
-
-            display: none !important;
+            display: block !important;
+            background-color: #fff;
+            -webkit-mask: url('/Re-Ratch-News/Lucide-icon/shield-check.svg') center / contain no-repeat;
+            mask: url('/Re-Ratch-News/Lucide-icon/shield-check.svg') center / contain no-repeat;
+        }
+        .rr-admin-menu-link {
+            --icon: url('/Re-Ratch-News/Lucide-icon/shield-check.svg');
+        }
+        .rr-sanction-notice .notification-type,
+        .rr-sanction-notice .notification-title {
+            color: #950101 !important;
         }
 
         .rr-notice-detail {
@@ -917,6 +929,10 @@ export function initNotifications({
     function createModerationNotice(notice) {
 
         const item = node("li");
+        if (notice.type === "moderation_action" &&
+            !["restriction_revoked","content_restored"].includes(notice.action_type)) {
+            item.classList.add("rr-sanction-notice");
+        }
 
         const button = node(
 
@@ -938,7 +954,7 @@ export function initNotifications({
 
             "span",
 
-            "運",
+            "",
 
             "notification-avatar rr-admin-notice-avatar"
         );
