@@ -68,6 +68,46 @@ function restrictionResponse(restriction) {
     }, 403);
 }
 
+// 記事の高評価数と本人の操作状態を取得するSQL
+const ARTICLE_REACTION_FIELDS = `
+    (
+        SELECT COUNT(*)
+        FROM article_likes AS l
+        WHERE l.article_id = a.id
+    ) AS like_count,
+
+    EXISTS (
+        SELECT 1
+        FROM article_likes AS l
+        WHERE l.article_id = a.id
+        AND l.user_id = ?
+    ) AS liked,
+
+    EXISTS (
+        SELECT 1
+        FROM article_saves AS s
+        WHERE s.article_id = a.id
+        AND s.user_id = ?
+    ) AS saved
+`;
+
+
+// SQLの取得結果をブラウザ向けに整形する
+function formatArticleReactions(row, userId) {
+
+    return {
+        like_count: row.like_count,
+
+        liked: userId === null
+            ? null
+            : row.liked === 1,
+
+        saved: userId === null
+            ? null
+            : row.saved === 1
+    };
+}
+
 
 // 報告データを安全に読み取る
 async function readReportJson(request) {
