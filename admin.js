@@ -1,6 +1,8 @@
 const q = selector => document.querySelector(selector);
 
 const STATUS_LABELS = {
+    accepted: "認容済み",
+    rejected: "棄却済み",
     pending: "対応待ち",
     reviewing: "審査中",
     resolved: "対応済み",
@@ -57,6 +59,7 @@ const REASON_LABELS = {
 };
 
 const ERRORS = {
+    appeal_changed: "既に審査が確定したか、審査権限がありません。再取得してください。",
 
     login_required:
         "ログインが必要です。",
@@ -434,6 +437,7 @@ function listPath() {
         params.set("status", q("#report-filter").value);
         return "/api/admin/reports?" + params;
     }
+    if(state.tab==="appeals") params.set("status",q("#appeal-filter").value);
     const subject = q("#subject-filter").value.trim();
     if (subject) params.set("subject", subject);
     return "/api/admin/" + state.tab + "?" + params;
@@ -503,6 +507,12 @@ function createRecord(record) {
             }
         });
 
+    } else if (state.tab === "appeals") {
+        button.append(statusBadge(record.status),
+            node("strong",record.username||String(record.appellant_id),"record-title"),
+            node("p",ACTION_LABELS[record.action_type]||record.action_type,"record-meta"),
+            node("p",date(record.created_at),"record-meta"));
+        button.addEventListener("click",()=>{if(!state.mutating)openAppeal(record);});
     } else if (state.tab === "restrictions") {
 
         button.append(
@@ -562,6 +572,7 @@ function createRecord(record) {
 
                 "record-title"
             ),
+            record.appeal_status ? node("p", "異議申し立て："+(STATUS_LABELS[record.appeal_status]||record.appeal_status),"record-meta") : document.createTextNode(""),
             node("p", "対象：" + (record.subject ||
                 String(record.subject_user_id)), "record-meta"),
 
@@ -920,6 +931,7 @@ function renderReport(data) {
 
                 facts([
 
+                    ["異議申し立て", STATUS_LABELS[action.appeal_status]||"—"],
                     ["処分理由", action.reason],
 
                     ["詳細", action.detail],
@@ -1403,6 +1415,7 @@ function openAction(record) {
                     || record.action_type
             ],
 
+            ["異議申し立て", STATUS_LABELS[record.appeal_status]||"—"],
             ["対象ユーザー", record.subject || String(record.subject_user_id)],
             ["Scratch ID", record.subject_user_id],
 
@@ -1431,6 +1444,68 @@ function openAction(record) {
 // 管理タブ
 // ========================================
 
+function appealEffect(record){
+    if(record.status!=="accepted")return "—";
+    if(record.appeal_effect==="restriction_revoked")return "対象の投稿制限を解除しました。";
+    if(record.appeal_effect==="content_restored")return "対象の投稿を復元しました。";
+    if(record.action_type==="content_hidden")return "認容しましたが、対象の現在の状態から自動復元は行っていません。";
+    if(record.action_type==="restriction_applied")return "対象の制限は既に終了・解除済み、または有効な制限がありません。";
+    return "原処分を取り消しました。";
+}
+
+function openAppeal(record){
+    ++state.detailVersion;
+    selectRecord(record.id);
+    q("#detail-heading").textContent="異議申し立て #"+record.id;
+    setStatus("#detail-status","");
+    const content=q("#detail-content");
+    content.replaceChildren(statusBadge(record.status),facts([
+        ["申立人",record.username],
+        ["対象処分",ACTION_LABELS[record.action_type]||record.action_type],
+        ["処分理由",record.reason],
+        ["処分詳細",record.action_detail],
+        ["当初の担当者",record.moderator],
+        ["申立日時",date(record.created_at)],
+        ["申立内容",record.body],
+        ["審査結果",record.review_detail],
+        ["実際の対応",appealEffect(record)],
+        ["審査担当者",record.reviewer],
+        ["審査日時",date(record.reviewed_at)]
+    ]));
+    if(!["pending","reviewing"].includes(record.status))return;
+    if(record.can_review!==1){
+        content.append(node("p","当事者であるため、この申し立ては審査できません。","info-box"));
+        return;
+    }
+    if(record.moderator_id===state.user.id)content.append(node("p",
+        "当初の処分担当者です。可能であれば別の運営担当者による審査を推奨します。","info-box"));
+    const panel=section("審査結果を確定"),form=document.createElement("form");
+    const decision=addSelect(form,"appeal-decision","審査結果",[
+        ["","選択してください"],["accepted","認容する（原処分を取り消す）"],
+        ["rejected","棄却する（原処分を維持）"]
+    ]);
+    decision.required=true;
+    const detail=addField(form,"appeal-review-detail","本人への回答・判断理由",
+        {multiline:true,maxLength:2000,required:true});
+    form.append(node("p","認容時は、対象の制限を解除し、条件を満たす非公開投稿を復元します。投稿の安全性を確認してから確定してください。個人情報は記載しないでください。","description"));
+    const button=node("button","審査結果を確定","button primary");
+    button.type="submit";
+    form.append(button);panel.append(form);content.append(panel);
+    form.addEventListener("submit",event=>{
+        event.preventDefault();
+        if(!detail.value.trim()){setStatus("#detail-status","判断理由を入力してください。",true);return;}
+        if(!window.confirm("審査結果を確定し、本人に通知します。よろしいですか？"))return;
+        mutate(form,async()=>{
+            await request("/api/admin/appeals/decision",{
+                appeal_id:record.id,decision:decision.value,review_detail:detail.value.trim()
+            });
+            await loadList();
+            content.replaceChildren(node("p","審査結果を確定しました。一覧から詳細を確認できます。","description"));
+            setStatus("#detail-status","審査結果を確定しました。");
+        });
+    });
+}
+
 function switchTab(tab) {
 
     if (state.mutating) return;
@@ -1456,8 +1531,8 @@ function switchTab(tab) {
     q("#report-filter").hidden =
         tab !== "reports";
 
-    q("#subject-filter").hidden =
-        tab === "reports";
+    q("#appeal-filter").hidden=tab!=="appeals";
+    q("#subject-filter").hidden = tab === "reports";
 
     q("#list-heading").textContent = {
 
@@ -1465,7 +1540,8 @@ function switchTab(tab) {
 
         restrictions: "投稿制限一覧",
 
-        actions: "処分履歴"
+        actions: "処分履歴",
+        appeals: "異議申し立て一覧"
 
     }[tab];
 
@@ -1475,7 +1551,8 @@ function switchTab(tab) {
 
         restrictions: "投稿制限詳細",
 
-        actions: "処分詳細"
+        actions: "処分詳細",
+        appeals: "異議申し立て詳細"
 
     }[tab];
 
@@ -1553,6 +1630,8 @@ async function start() {
                     () => switchTab(button.dataset.tab)
                 );
             });
+
+        q("#appeal-filter").addEventListener("change",()=>switchTab("appeals"));
 
         q("#report-filter").addEventListener(
 
