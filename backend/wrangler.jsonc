@@ -10,7 +10,7 @@
 
     "keep_vars": true,
 
-    "ratelimits": [
+        "ratelimits": [
         {
             "name": "ARTICLE_PREVIEW_LIMIT",
             "namespace_id": "2001",
@@ -26,8 +26,16 @@
                 "limit": 3,
                 "period": 60
             }
+        },
+        {
+            "name": "ARTICLE_REACTION_LIMIT",
+            "namespace_id": "2003",
+            "simple": {
+                "limit": 30,
+                "period": 60
+            }
         }
-    ],
+    ],    
 
     // 静的ファイルの配信設定
     "assets": {
