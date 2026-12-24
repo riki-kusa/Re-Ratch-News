@@ -418,9 +418,8 @@ async function initProfilePage(headerReady) {
         ? mockFollowers.length
         : null,
 
-    saved: null,
+    saved: null
 
-    liked: null
 
 };
 
@@ -434,9 +433,7 @@ const modeUnits = {
 
     followers: "人",
 
-    saved: "件の記事",
-
-    liked: "件の記事"
+    saved: "件の記事"
 
 };
 
@@ -491,7 +488,7 @@ q(".profile-content-title").textContent =
 
             loadPublicPage(mode, requestVersion, 0);
 
-        } else if (mode === "saved" || mode === "liked") {
+        } else if (mode === "saved") {
 
             showEmpty("この機能は現在準備中です。");
             
