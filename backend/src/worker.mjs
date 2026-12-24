@@ -1,4 +1,5 @@
 import originalWorker from "./index.mjs";
+import { createAppealHandlers } from "./appeals.mjs";
 
 import { getSession } from "./session.mjs";
 import { readSessionCookie } from "./cookie.mjs";
@@ -501,7 +502,8 @@ async function reportDetail(db, params) {
 
             m.*,
 
-            u.username AS moderator
+            u.username AS moderator,
+            (SELECT status FROM moderation_appeals ap WHERE ap.action_id=m.id AND ap.appellant_id=m.subject_user_id) AS appeal_status
 
         FROM moderation_action_reports AS link
 
@@ -522,7 +524,7 @@ async function reportDetail(db, params) {
         "SELECT p.id FROM reports p WHERE p.id <> ? AND p.status = 'resolved' " +
         "AND p.target_type = ? AND p.target_id = ? AND p.target_version = ? " +
         "AND p.subject_user_id = ? AND EXISTS " +
-        "(SELECT 1 FROM moderation_action_reports l WHERE l.report_id = p.id) " +
+        "(SELECT 1 FROM moderation_action_reports l WHERE l.report_id=p.id AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=l.action_id AND ap.status='accepted')) " +
         "ORDER BY p.id DESC LIMIT 1"
     ).bind(report.id, report.target_type, report.target_id,
         report.target_version, report.subject_user_id).first();
@@ -987,6 +989,7 @@ async function decideReport(db, moderatorId, data) {
                     ON link.report_id = previous.id
 
                 WHERE previous.id = ?
+                  AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=link.action_id AND ap.status='accepted')
 
                   AND previous.status = 'resolved'
 
@@ -1021,6 +1024,7 @@ async function decideReport(db, moderatorId, data) {
                 FROM reports AS previous
 
                 WHERE previous.id <> reports.id
+                  AND EXISTS (SELECT 1 FROM moderation_action_reports l WHERE l.report_id=previous.id AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=l.action_id AND ap.status='accepted'))
 
                   AND previous.status = 'resolved'
 
@@ -1128,6 +1132,7 @@ async function decideReport(db, moderatorId, data) {
                     ON previous.report_id = ?
 
                 WHERE ${DECISION_GUARD}
+                  AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=previous.action_id AND ap.status='accepted')
 
             `).bind(
 
@@ -1706,7 +1711,8 @@ async function listActions(db, params) {
     const before = getBefore(params);
     const subject = subjectFilter(params);
     const result = await db.prepare(
-        "SELECT m.*, u.username AS moderator, s.username AS subject " +
+        "SELECT m.*, u.username AS moderator, s.username AS subject, " +
+        "(SELECT status FROM moderation_appeals ap WHERE ap.action_id=m.id AND ap.appellant_id=m.subject_user_id) AS appeal_status " +
         "FROM moderation_actions m JOIN users u ON u.scratch_id = m.moderator_id " +
         "LEFT JOIN users s ON s.scratch_id = m.subject_user_id " +
         "WHERE m.id < ? AND (? IS NULL OR s.username = ? COLLATE NOCASE " +
@@ -1749,7 +1755,13 @@ const NOTIFICATION_FROM = `
 
         AND m.subject_user_id = n.recipient_id
 
-        AND n.type = 'moderation_action'
+        AND n.type IN ('moderation_action','appeal_result')
+
+    LEFT JOIN moderation_appeals AS ap
+        ON ap.action_id=m.id AND ap.appellant_id=n.recipient_id
+
+    LEFT JOIN moderation_actions AS rev
+        ON rev.operation_key='appeal:'||ap.id
 
     LEFT JOIN user_restrictions AS ur
 
@@ -1796,9 +1808,9 @@ const NOTIFICATION_VISIBLE = `
 
         OR (
 
-            n.type = 'moderation_action'
-
+            n.type IN ('moderation_action','appeal_result')
             AND m.id IS NOT NULL
+            AND (n.type='moderation_action' OR ap.status IN ('accepted','rejected'))
         )
     )
 `;
@@ -1859,7 +1871,8 @@ async function listNotifications(
 
                 WHEN n.type IN (
                     'report_result',
-                    'moderation_action'
+                    'moderation_action',
+                    'appeal_result'
                 )
 
                     THEN '運営'
@@ -1907,7 +1920,13 @@ async function listNotifications(
 
             ur.expires_at AS restriction_expires_at,
 
-            ur.revoked_at AS restriction_revoked_at
+            ur.revoked_at AS restriction_revoked_at,
+            ap.id AS appeal_id,
+            ap.status AS appeal_status,
+            ap.body AS appeal_body,
+            ap.created_at AS appeal_created_at,
+            ap.review_detail AS appeal_review_detail,
+            rev.action_type AS appeal_effect
 
         ${NOTIFICATION_FROM}
 
@@ -1953,6 +1972,10 @@ async function listNotifications(
 // 運営用APIの振り分け
 // ========================================
 
+const appeals=createAppealHandlers({
+    ApiError,json,positiveInteger,requiredText,getBefore,paginate,subjectFilter
+});
+
 async function handleAdmin(
     request,
     env,
@@ -1983,6 +2006,14 @@ async function handleAdmin(
     }
 
     switch (url.pathname) {
+
+        case "/api/admin/appeals":
+            requireMethod(request,"GET");
+            return appeals.list(env.DB,session.id,url.searchParams);
+
+        case "/api/admin/appeals/decision":
+            requireMethod(request,"POST");
+            return appeals.decide(env.DB,session.id,await readJson(request));
 
         // 運営権限確認
         case "/api/admin/me":
@@ -2117,6 +2148,8 @@ export default {
         const adminRoute =
             url.pathname.startsWith("/api/admin/");
 
+        const appealRoute = url.pathname === "/api/appeals";
+
         // 既存の通知一覧APIを拡張する
         const notificationRoute =
             url.pathname === "/api/notifications/list";
@@ -2125,7 +2158,7 @@ export default {
         // 既存のWorkerに処理を任せる
         if (
             request.method === "OPTIONS" ||
-            (!adminRoute && !notificationRoute)
+            (!adminRoute && !notificationRoute && !appealRoute)
         ) {
 
             return originalWorker.fetch(
@@ -2168,6 +2201,11 @@ export default {
                     url
                 );
 
+            } else if (appealRoute) {
+                requireMethod(request,"POST");
+                if(env.MODERATION_ADMIN_ENABLED!=="true")
+                    throw new ApiError("moderation_unavailable",503);
+                response=await appeals.submit(env.DB,session.id,await readJson(request));
             } else {
 
                 requireMethod(request, "GET");
