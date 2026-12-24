@@ -374,8 +374,8 @@ header {
     --icon: url("./Lucide-icon/bookmark.svg");
 }
 
-.settings-link {
-    --icon: url("./Lucide-icon/settings.svg");
+.account-dropdown .settings-link[hidden] {
+    display: none;
 }
 
 .logout-button {
