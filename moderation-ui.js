@@ -217,10 +217,58 @@ function installStyles() {
         .rr-admin-menu-link {
             --icon: url('/Re-Ratch-News/Lucide-icon/shield-check.svg');
         }
-        .rr-sanction-notice .notification-type,
-        .rr-sanction-notice .notification-title {
-            color: #950101 !important;
-        }
+        /* 処分通知 */
+
+.rr-sanction-notice > .rr-admin-notice-button {
+    background: #fff2f2;
+    box-shadow: inset 4px 0 0 #950101;
+}
+
+/* 未読の処分通知 */
+
+.rr-sanction-notice > .rr-admin-notice-button.is-unread {
+    background: #fce2e2;
+}
+
+.rr-sanction-notice > .rr-admin-notice-button:hover {
+    background: #f9dddd;
+}
+
+.rr-sanction-notice > .rr-admin-notice-button.is-unread:hover {
+    background: #f9d5d5;
+}
+
+/* 感嘆符付きの盾アイコン */
+
+.rr-sanction-notice .rr-admin-notice-avatar::before {
+    -webkit-mask:
+        url('/Re-Ratch-News/Lucide-icon/shield-alert.svg')
+        center / contain no-repeat;
+
+    mask:
+        url('/Re-Ratch-News/Lucide-icon/shield-alert.svg')
+        center / contain no-repeat;
+
+    background-color: #ffffff;
+}
+
+/* 通知の文字色 */
+
+.rr-sanction-notice .notification-type {
+    color: #950101;
+    font-weight: 700;
+}
+
+.rr-sanction-notice .notification-title {
+    color: #662020;
+}
+
+/* 展開した詳細欄 */
+
+.rr-sanction-notice .rr-notice-detail {
+    background: #fff7f7;
+    border-color: #e6b7b7;
+}
 
         .rr-notice-detail {
 
