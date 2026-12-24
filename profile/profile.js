@@ -192,11 +192,10 @@ async function initProfilePage(headerReady) {
         series: "参加シリーズ",
         following: "フォロー中",
         followers: "フォロワー",
-        saved: "保存した記事",
-        liked: "高評価した記事"
+        saved: "保存した記事"
     };
 
-    const privateModes = ["saved", "liked"];
+    const privateModes = ["saved"];
 
     const grid = q(".profile-grid");
     const people = q(".profile-people");
