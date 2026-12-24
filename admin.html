@@ -540,6 +540,10 @@
                     処分履歴
                 </button>
 
+                <button class="tab" data-tab="appeals" aria-selected="false">
+                    異議申し立て
+                </button>
+
             </nav>
 
 
@@ -582,6 +586,14 @@
                                     すべて
                                 </option>
 
+                            </select>
+
+                            <select id="appeal-filter" aria-label="申し立ての状態" hidden>
+                                <option value="all">すべて</option>
+                                <option value="pending">対応待ち</option>
+                                <option value="reviewing">審査中</option>
+                                <option value="accepted">認容済み</option>
+                                <option value="rejected">棄却済み</option>
                             </select>
 
                             <input id="subject-filter"
