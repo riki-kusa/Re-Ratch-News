@@ -217,14 +217,28 @@ async function initProfilePage(headerReady) {
     let countRequest = null;
 
     function requestProfilePage(mode, offset, order) {
-        const params = new URLSearchParams({
-            user: username,
-            mode: mode,
-            sort: order === "old" ? "old" : "new",
-            offset: String(offset)
-        });
-        return rrRequest("/api/articles/profile?" + params);
+
+    // 保存記事の場合は本人専用APIを利用
+    if (mode === "saved") {
+
+        return rrRequest(
+            "/api/me/saves?offset=" +
+            encodeURIComponent(offset),
+            undefined,
+            rrToken
+        );
     }
+
+    // 従来の公開プロフィールの取得処理
+    const params = new URLSearchParams({
+        user: username,
+        mode: mode,
+        sort: order === "old" ? "old" : "new",
+        offset: String(offset)
+    });
+
+    return rrRequest("/api/articles/profile?" + params);
+}
 
     function updateCounts(data) {
         if (!Number.isSafeInteger(data.article_count) ||
