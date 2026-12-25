@@ -5631,51 +5631,40 @@ body[data-page="detail"] .detail-source .detail-original:hover {
 }
 
 
-.profile-report-actions {
-    display: flex;
-    justify-content: flex-end;
-}
+/* プロフィールの報告ボタン */
 
-.profile-report {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+.profile-actions .profile-report {
+    --icon: url("./Lucide-icon/flag.svg");
 
-    min-height: 44px;
-    padding: 8px 10px;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
 
+    color: #777777;
+    border-color: transparent;
     background: transparent;
-    border: none;
-    border-radius: 6px;
-
-    font: inherit;
-    font-size: 14px;
-    color: #666;
-    cursor: pointer;
 }
 
-.profile-report::before {
-    content: "";
-    width: 18px;
-    height: 18px;
-    background: currentColor;
-
-    mask: url("./Lucide-icon/flag.svg")
-        center / contain no-repeat;
-}
-
-.profile-report:not(:disabled):hover {
-    background: #f5f5f5;
+.profile-actions .profile-report:not(:disabled):hover {
     color: #950101;
+    background: #f5f5f5;
+    border-color: transparent;
 }
 
-.profile-report:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
+@media (max-width: 640px) {
 
-.profile-report[hidden] {
-    display: none;
+    .profile-identity {
+        grid-template-columns: 58px minmax(0, 1fr) auto;
+    }
+
+    .profile-actions {
+        gap: 6px;
+    }
+
+    .profile-actions .profile-report {
+        width: 44px;
+        height: 44px;
+    }
 }
 
 /* コメント高評価：選択中は親指アイコンの塗りつぶし版を使用 */
