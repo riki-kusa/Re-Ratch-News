@@ -2388,7 +2388,9 @@ if (!session) {
 return json({
     user: {
         id: session.id,
-        username: session.username
+        username: session.username,
+        display_name: session.display_name,
+        bio: session.bio
     },
     expires_at: session.expires_at
 });
