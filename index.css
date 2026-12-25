@@ -3222,7 +3222,7 @@ body[data-page="profile"] .profile-main {
     border-color: #950101;
 }
 
-.profile-follow-button[aria-pressed="true"] {
+.detail-follow[aria-pressed="true"] {
     background-color: #950101;
     color: #ffffff;
     border-color: #950101;
@@ -3230,7 +3230,7 @@ body[data-page="profile"] .profile-main {
     --icon: url("./Lucide-icon/circle-check.svg");
 }
 
-.profile-follow-button[aria-pressed="true"]:not(:disabled):hover {
+.detail-follow[aria-pressed="true"]:not(:disabled):hover {
     background-color: #780101;
     color: #ffffff;
     border-color: #780101;
@@ -5678,9 +5678,11 @@ body[data-page="detail"] .detail-source .detail-original:hover {
     display: none;
 }
 
-<p class="detail-reaction-status"
-    role="status"
-    hidden></p>
+/* コメント高評価：選択中は親指アイコンの塗りつぶし版を使用 */
+.detail-comments .comment-like[aria-pressed="true"]::before {
+    -webkit-mask: url("./Lucide-icon/thumbs-up-filled.svg") center / contain no-repeat;
+    mask: url("./Lucide-icon/thumbs-up-filled.svg") center / contain no-repeat;
+}
 
 /* 高評価済み */
 
