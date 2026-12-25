@@ -400,10 +400,18 @@ async function initProfilePage(headerReady) {
 }
 
     more.addEventListener("click", function() {
-        if (currentMode === "articles" || currentMode === "series") {
-            loadPublicPage(currentMode, version, nextOffset);
-        }
-    });
+
+    if (
+        ["articles", "series", "saved"]
+            .includes(currentMode)
+    ) {
+        loadPublicPage(
+            currentMode,
+            version,
+            nextOffset
+        );
+    }
+});
 
 
     function profileURL(mode, user = username) {
