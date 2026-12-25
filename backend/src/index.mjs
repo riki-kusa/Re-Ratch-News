@@ -1789,6 +1789,86 @@ if (
         reactions
     });
 }
+
+// ログイン中の本人の保存記事を取得するAPI
+if (path === "/api/me/saves") {
+
+    // 読み取り処理なのでGET通信のみ許可
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // 本人確認
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    // 何件目から取得するか指定
+    const params = new URL(request.url).searchParams;
+    const offset = Number(params.get("offset") ?? 0);
+
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+        return json({ error: "invalid_offset" }, 400);
+    }
+
+    const pageSize = 20;
+
+    // 保存テーブルと記事テーブルを結合
+    const result = await env.DB.prepare(`
+        SELECT
+            a.id,
+            a.author_id,
+            a.author,
+            a.title,
+            a.image,
+            a.published_at
+
+        FROM article_saves AS s
+
+        JOIN articles AS a
+          ON a.id = s.article_id
+
+        WHERE s.user_id = ?
+          AND a.status = 'public'
+
+        ORDER BY s.created_at DESC, s.article_id DESC
+
+        LIMIT ? OFFSET ?
+    `).bind(
+        session.id,
+        pageSize + 1,
+        offset
+    ).all();
+
+    // 取得した記事を最大20件に制限
+    const response = {
+        articles: result.results.slice(0, pageSize),
+
+        has_more: result.results.length > pageSize
+    };
+
+    // 初回取得時のみ保存記事の総数を集計
+    if (offset === 0) {
+
+        const count = await env.DB.prepare(`
+            SELECT COUNT(*) AS count
+            FROM article_saves AS s
+            JOIN articles AS a
+              ON a.id = s.article_id
+            WHERE s.user_id = ?
+              AND a.status = 'public'
+        `).bind(session.id).first();
+
+        response.saved_count = count.count;
+    }
+
+    return json(response);
+}
     
 
 // 記事詳細情報を取得するAPI
