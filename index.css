@@ -3227,7 +3227,7 @@ body[data-page="profile"] .profile-main {
     color: #ffffff;
     border-color: #950101;
 
-    --icon: url("./Lucide-icon/circle-check.svg");
+    --icon: url("./Lucide-icon/user-round-check.svg");
 }
 
 .detail-follow[aria-pressed="true"]:not(:disabled):hover {
