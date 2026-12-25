@@ -5718,3 +5718,17 @@ body[data-page="detail"]
     border-radius: 50%;
     object-fit: cover;
 }
+
+/* プロフィールのコンテンツ表示領域 */
+
+body[data-page="profile"] .profile-content {
+    min-height: calc(100vh - 64px);
+    min-height: calc(100svh - 64px);
+}
+
+/* 記事一覧ページ */
+
+body[data-page="archive"] .archive {
+    min-height: calc(100vh - 64px);
+    min-height: calc(100svh - 64px);
+}
