@@ -34,6 +34,8 @@
 
 <section class="profile-overview">
 
+<form class="profile-edit-form">
+
     <div class="profile-identity">
 
         <span class="profile-avatar"></span>
@@ -41,6 +43,26 @@
         <div class="profile-user-info">
 
             <h1 class="profile-username"></h1>
+
+            <!-- 編集時のみ表示 -->
+
+            <div class="profile-name-editor" hidden>
+
+                <label for="profile-display-name-input">
+                    表示名
+                </label>
+
+                <input
+                    type="text"
+                    id="profile-display-name-input"
+                    maxlength="40"
+                    autocomplete="off">
+
+                <p class="profile-edit-hint">
+                    Scratchのユーザー名は変更されません。
+                </p>
+
+            </div>
 
             <p class="profile-joined" hidden></p>
 
@@ -53,30 +75,69 @@
 
         <div class="profile-actions">
 
-    <button type="button"
-        class="detail-action profile-edit-button"
-        data-owner-only hidden>
-        プロフィールを編集
-    </button>
+            <button type="button"
+                class="detail-action profile-edit-button"
+                data-owner-only hidden>
+                プロフィールを編集
+            </button>
 
-    <button type="button"
-        class="detail-action detail-follow profile-follow-button"
-        disabled>
-        フォロー
-    </button>
+            <button type="button"
+                class="detail-action detail-follow profile-follow-button"
+                disabled>
+                フォロー
+            </button>
 
-    <button type="button"
-        class="detail-action profile-report"
-        aria-label="ユーザーを報告"
-        title="ユーザーを報告"
-        hidden disabled>
-    </button>
+            <button type="button"
+                class="detail-action profile-report"
+                aria-label="ユーザーを報告"
+                title="ユーザーを報告"
+                hidden disabled>
+            </button>
 
-</div>
+        </div>
 
     </div>
 
+    <!-- 通常の自己紹介 -->
+
     <p class="profile-bio" hidden></p>
+
+    <!-- 編集時のみ表示 -->
+
+    <div class="profile-bio-editor" hidden>
+
+        <label for="profile-bio-input">
+            自己紹介
+        </label>
+
+        <textarea
+            id="profile-bio-input"
+            maxlength="200"
+            rows="4"
+            placeholder="自己紹介を入力してください。"></textarea>
+
+        <p class="profile-bio-counter">
+            0 / 200
+        </p>
+
+    </div>
+
+    <div class="profile-edit-controls" hidden>
+
+        <button type="button"
+            class="profile-edit-cancel">
+            キャンセル
+        </button>
+
+        <button type="submit"
+            class="profile-edit-save"
+            disabled>
+            保存する
+        </button>
+
+    </div>
+
+</form>
 
 
     <div class="profile-stats">
