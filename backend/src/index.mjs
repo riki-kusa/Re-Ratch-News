@@ -2396,6 +2396,175 @@ return json({
 });
     }
 
+    // 本人のプロフィールを編集するAPI
+if (path === "/api/me/profile") {
+
+    // POST通信のみ許可する
+    if (request.method !== "POST") {
+        return json({
+            error: "method_not_allowed"
+        }, 405);
+    }
+
+    // ログイン状態を確認する
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    if (!session) {
+        return json({
+            error: "login_required"
+        }, 401);
+    }
+
+    // 既存の通信回数制限を別のキーで利用する
+    const limit = await env.ARTICLE_PREVIEW_LIMIT.limit({
+        key: "profile:" + session.id
+    });
+
+    if (!limit.success) {
+        return json({
+            error: "too_many_requests"
+        }, 429);
+    }
+
+    // JSONの読み取りと通信データ量の制限
+    const parsed = await readReportJson(request);
+
+    if (parsed.error) {
+        return json({
+            error: parsed.status === 413
+                ? "body_too_large"
+                : parsed.error
+        }, parsed.status);
+    }
+
+    const data = parsed.data;
+
+    // 送信された値が文字列か確認
+    if (
+        typeof data?.display_name !== "string" ||
+        typeof data?.bio !== "string"
+    ) {
+        return json({
+            error: "invalid_profile"
+        }, 400);
+    }
+
+    // 前後の空白を除去し、文字表現を正規化
+    const displayName = data.display_name
+        .normalize("NFC")
+        .trim();
+
+    // 改行コードを統一する
+    const bio = data.bio
+        .replace(/\r\n?/g, "\n")
+        .trim();
+
+    // 表示名の文字数を確認
+    if (Array.from(displayName).length > 50) {
+        return json({
+            error: "invalid_display_name"
+        }, 400);
+    }
+
+    // 制御文字や一部の文字方向操作文字を拒否
+    if (
+        /[\p{Cc}\p{Cs}\u2028\u2029\u202A-\u202E\u2066-\u2069]/u
+            .test(displayName)
+    ) {
+        return json({
+            error: "invalid_display_name"
+        }, 400);
+    }
+
+    // 見えない文字だけで構成された表示名を禁止
+    if (
+        displayName !== "" &&
+        displayName.replace(/[\s\p{Cf}]/gu, "") === ""
+    ) {
+        return json({
+            error: "invalid_display_name"
+        }, 400);
+    }
+
+    // 自己紹介の文字数と制御文字を確認
+    if (
+        Array.from(bio).length > 300 ||
+        /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\p{Cs}]/u
+            .test(bio)
+    ) {
+        return json({
+            error: "invalid_bio"
+        }, 400);
+    }
+
+    // プロフィール編集制限を確認する
+    const restriction = await findActiveRestriction(
+        env.DB,
+        session.id,
+        "profile_edit"
+    );
+
+    if (restriction) {
+        return restrictionResponse(restriction);
+    }
+
+    // 空欄ならScratchユーザー名を使用する設定に戻す
+    const storedName = displayName === ""
+        ? null
+        : displayName;
+
+    // 本人のプロフィール情報だけを更新
+    const result = await env.DB.prepare(`
+        UPDATE users
+
+        SET display_name = ?,
+            bio = ?
+
+        WHERE scratch_id = ?
+          AND ${NO_ACTIVE_WRITE_RESTRICTION}
+
+        RETURNING
+            scratch_id AS id,
+            username,
+            COALESCE(display_name, username) AS display_name,
+            bio
+    `).bind(
+        storedName,
+        bio,
+        session.id,
+        session.id,
+        "profile_edit"
+    ).all();
+
+    const user = result.results[0] ?? null;
+
+    // 更新直前に制限が適用された場合にも対応
+    if (!user) {
+
+        const restriction = await findActiveRestriction(
+            env.DB,
+            session.id,
+            "profile_edit"
+        );
+
+        if (restriction) {
+            return restrictionResponse(restriction);
+        }
+
+        return json({
+            error: "profile_update_failed"
+        }, 409);
+    }
+
+    // 更新された情報を返す
+    return json({
+        user
+    });
+}
+
     // 公開プロフィールの会員情報を取得
     if (path === "/api/profile") {
 
