@@ -3158,8 +3158,11 @@ if (user) {
 
     if (!user) return;
 
-    login.querySelector(".account-name")
-        .textContent = user.username;
+    const accountDisplayName =
+    user.display_name || user.username;
+
+   login.querySelector(".account-name")
+    .textContent = accountDisplayName;
 
     const icon = login.querySelector(".login-icon");
 
