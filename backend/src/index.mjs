@@ -1346,6 +1346,9 @@ if (path === "/api/comments/list") {
         return json({ error: "invalid_comment_target" }, 400);
     }
 
+    const session = await getSession(env.DB, getRequestToken(request));
+    const viewerId = session?.id ?? null;
+
     const result = await env.DB.prepare(`
         SELECT
             c.id,
@@ -1364,7 +1367,13 @@ if (path === "/api/comments/list") {
             END AS text,
 
             c.created_at,
-            c.status
+            c.status,
+            CASE WHEN c.status='public' THEN (
+                SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id=c.id
+            ) ELSE 0 END AS like_count,
+            CASE WHEN c.status='public' AND ? IS NOT NULL THEN EXISTS (
+                SELECT 1 FROM comment_likes l WHERE l.comment_id=c.id AND l.user_id=?
+            ) ELSE NULL END AS liked
 
         FROM comments AS c
 
@@ -1382,9 +1391,12 @@ if (path === "/api/comments/list") {
         ORDER BY c.id ASC
         LIMIT 51
 
-    `).bind(articleId, after).all();
+    `).bind(viewerId, viewerId, articleId, after).all();
 
-    const rows = result.results.slice(0, 50);
+    const rows = result.results.slice(0, 50).map(row => ({
+        ...row,
+        liked: row.liked === null ? null : row.liked === 1
+    }));
 
     return json({
         comments: rows,
@@ -1591,6 +1603,119 @@ if (path === "/api/notifications/read") {
 
     // 処理完了を返す
     return json({ ok: true });
+}
+
+// コメントの高評価とフォロー：登録・解除・状態取得
+if ([
+    "/api/comments/like",
+    "/api/follows/state",
+    "/api/follows/set"
+].includes(path)) {
+    const read = path === "/api/follows/state";
+    const comment = path === "/api/comments/like";
+    if (request.method !== (read ? "GET" : "POST")) {
+        return json({error:"method_not_allowed"},405);
+    }
+
+    const session = await getSession(env.DB,getRequestToken(request));
+    const viewerId = session?.id ?? null;
+    let id, active;
+
+    if (read) {
+        id = Number(new URL(request.url).searchParams.get("user_id"));
+    } else {
+        if (!session) return json({error:"login_required"},401);
+        if (!env.ARTICLE_REACTION_LIMIT) return json({error:"reaction_unavailable"},503);
+        const limit = await env.ARTICLE_REACTION_LIMIT.limit({key:String(session.id)});
+        if (!limit.success) return json({error:"too_many_requests"},429);
+
+        const parsed = await readReportJson(request);
+        if (parsed.error) return json({error:parsed.status===413?"body_too_large":parsed.error},parsed.status);
+        id = comment ? parsed.data?.comment_id : parsed.data?.user_id;
+        active = parsed.data?.active;
+        if (typeof active !== "boolean") return json({error:"invalid_state"},400);
+    }
+
+    if(!Number.isSafeInteger(id)||id<=0) return json({error:"invalid_social_target"},400);
+    if(!read&&!comment&&id===viewerId) return json({error:"self_follow"},400);
+
+    // 公開対象の数と本人の状態だけを取得する
+    const stateQuery = comment
+        ? env.DB.prepare(
+            "SELECT c.id AS comment_id, " +
+            "(SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id=c.id) AS like_count, " +
+            "EXISTS(SELECT 1 FROM comment_likes l WHERE l.comment_id=c.id AND l.user_id=?) AS liked " +
+            "FROM comments c JOIN articles a ON a.id=c.article_id " +
+            "WHERE c.id=? AND c.status='public' AND a.status='public'"
+          ).bind(viewerId,id)
+        : env.DB.prepare(
+            "SELECT u.scratch_id AS user_id, " +
+            "(SELECT COUNT(*) FROM user_follows f WHERE f.followed_id=u.scratch_id) AS follower_count, " +
+            "(SELECT COUNT(*) FROM user_follows f WHERE f.follower_id=u.scratch_id) AS following_count, " +
+            "EXISTS(SELECT 1 FROM user_follows f WHERE f.followed_id=u.scratch_id AND f.follower_id=?) AS following " +
+            "FROM users u WHERE u.scratch_id=?"
+          ).bind(viewerId,id);
+
+    const format = row => comment
+        ? {comment_id:row.comment_id,like_count:row.like_count,liked:row.liked===1}
+        : {user_id:row.user_id,follower_count:row.follower_count,following_count:row.following_count,
+            following:viewerId===null?null:row.following===1};
+
+    const missing = () => json({error:comment?"comment_not_found":"follow_target_not_found"},404);
+
+    if(read){
+        const row=await stateQuery.first();
+        return row?json(format(row)):missing();
+    }
+
+    // 記事の高評価と同じ全投稿制限を適用する。解除は可能。
+    if(active){
+        const restriction=await findActiveRestriction(env.DB,viewerId,"all_writes");
+        if(restriction)return restrictionResponse(restriction);
+    }
+
+    let change;
+    if(comment){
+        change=active
+            ? env.DB.prepare(
+                "INSERT INTO comment_likes(user_id,comment_id,created_at) " +
+                "SELECT ?,c.id,? FROM comments c JOIN articles a ON a.id=c.article_id " +
+                "WHERE c.id=? AND c.status='public' AND a.status='public' AND " +
+                NO_ACTIVE_WRITE_RESTRICTION +
+                " ON CONFLICT(user_id,comment_id) DO NOTHING"
+              ).bind(viewerId,Date.now(),id,viewerId,"all_writes")
+            : env.DB.prepare(
+                "DELETE FROM comment_likes WHERE user_id=? AND comment_id=? AND EXISTS (" +
+                "SELECT 1 FROM comments c JOIN articles a ON a.id=c.article_id " +
+                "WHERE c.id=? AND c.status='public' AND a.status='public')"
+              ).bind(viewerId,id,id);
+    }else{
+        change=active
+            ? env.DB.prepare(
+                "INSERT INTO user_follows(follower_id,followed_id,created_at) " +
+                "SELECT ?,u.scratch_id,? FROM users u WHERE u.scratch_id=? AND " +
+                NO_ACTIVE_WRITE_RESTRICTION +
+                " ON CONFLICT(follower_id,followed_id) DO NOTHING"
+              ).bind(viewerId,Date.now(),id,viewerId,"all_writes")
+            : env.DB.prepare(
+                "DELETE FROM user_follows WHERE follower_id=? AND followed_id=?"
+              ).bind(viewerId,id);
+    }
+
+    // 書き込みと結果取得を一括実行
+    const results=await env.DB.batch([change,stateQuery]);
+    const row=results[1].results[0]??null;
+    if(!row)return missing();
+
+    const state=format(row);
+    if((comment?state.liked:state.following)!==active){
+        if(active){
+            const restriction=await findActiveRestriction(env.DB,viewerId,"all_writes");
+            if(restriction)return restrictionResponse(restriction);
+        }
+        return json({error:"state_conflict",state},409);
+    }
+    return json(state);
 }
 
 // 記事の高評価・保存を登録、または解除するAPI
@@ -2512,6 +2637,9 @@ export default {
                 : null
         );
 
+        return worker.fetch(request, env);
+    }
+};
         return worker.fetch(request, env);
     }
 };
