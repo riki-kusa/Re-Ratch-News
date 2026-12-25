@@ -784,52 +784,92 @@ if (ownsArticle) {
         }
     }
 
-    const bioInput = q("#profile-bio-input");
-    const bioCounter = q(".profile-bio-counter");
-    const editButton = q(".profile-edit-button");
-    const editModal = q(".profile-edit-modal");
-        // 自己紹介の保存機能が完成するまで無効化
-    editButton.disabled = true;
+ const editForm = q(".profile-edit-form");
 
-    function updateBioCounter() {
+const editButton = q(".profile-edit-button");
+const cancelButton = q(".profile-edit-cancel");
 
-        bioCounter.textContent =
-            bioInput.value.length + " / 200";
+const usernameHeading = q(".profile-username");
+const displayNameInput = q("#profile-display-name-input");
 
-    }
+const bioDisplay = q(".profile-bio");
+const bioInput = q("#profile-bio-input");
+const bioCounter = q(".profile-bio-counter");
 
-    editButton.addEventListener("click", function() {
+const nameEditor = q(".profile-name-editor");
+const bioEditor = q(".profile-bio-editor");
+const editControls = q(".profile-edit-controls");
 
-        bioInput.value = bio;
+const profileActions = q(".profile-actions");
 
-        updateBioCounter();
+// 自分自身のプロフィールのみ編集可能
+editButton.disabled = !isOwner;
 
-    });
+// 編集開始前の自己紹介の表示状態
+let wasBioHidden = true;
 
-    setupModal(
-        ".profile-edit-button",
-        ".profile-edit-modal"
-    );
+function updateBioCounter() {
 
-    bioInput.addEventListener("input", updateBioCounter);
+    bioCounter.textContent =
+        bioInput.value.length + " / 200";
+}
 
-    q(".profile-edit-form")
-        .addEventListener("submit", function(event) {
+// プロフィール編集開始
 
-            event.preventDefault();
+editButton.addEventListener("click", function() {
 
-            if (!isMock || !isOwner || bioInput.value.length > 200) {
-                return;
-            }
+    if (!isOwner) return;
 
-            bio = bioInput.value.trim();
+    // 現在の情報を入力欄に反映
+    displayNameInput.value =
+        usernameHeading.textContent.trim();
 
-            q(".profile-bio").textContent = bio;
-            q(".profile-bio").hidden = !bio;
+    bioInput.value = bioDisplay.textContent;
 
-            editModal.querySelector(".modal-close").click();
+    wasBioHidden = bioDisplay.hidden;
 
-        });
+    updateBioCounter();
+
+    // 通常表示を隠す
+    usernameHeading.hidden = true;
+    bioDisplay.hidden = true;
+    profileActions.hidden = true;
+
+    // 編集欄を表示
+    nameEditor.hidden = false;
+    bioEditor.hidden = false;
+    editControls.hidden = false;
+
+    editForm.classList.add("is-editing");
+});
+
+// 編集をキャンセル
+
+cancelButton.addEventListener("click", function() {
+
+    nameEditor.hidden = true;
+    bioEditor.hidden = true;
+    editControls.hidden = true;
+
+    // 元のプロフィール表示に戻す
+    usernameHeading.hidden = false;
+    bioDisplay.hidden = wasBioHidden;
+    profileActions.hidden = false;
+
+    editForm.classList.remove("is-editing");
+
+    editButton.focus();
+});
+
+// 自己紹介の文字数表示
+bioInput.addEventListener("input", updateBioCounter);
+
+// 保存機能が完成するまでは送信しない
+editForm.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+});
 
 
 
