@@ -122,7 +122,8 @@ async function initProfilePage(headerReady) {
         ? "ScratchでゲームやWebサイトを制作しています。\n主に技術解説や開発記録を投稿しています。"
         : "";
 
-    let followed = false;
+    let followingCount = null;
+    let followerCount = null;
 
     if (isMock) {
 
@@ -161,28 +162,22 @@ async function initProfilePage(headerReady) {
         });
 
     const followButton = q(".profile-follow-button");
+    followButton.hidden=isOwner;
+    followButton.disabled=true;
 
-    followButton.hidden = isOwner;
-    followButton.disabled = !isMock;
-
-    followButton.setAttribute("aria-pressed", "false");
-
-    followButton.addEventListener("click", function() {
-
-        followed = !followed;
-
-        followButton.textContent =
-            followed ? "フォロー中" : "フォロー";
-
-        followButton.setAttribute(
-            "aria-pressed", String(followed)
-        );
-
-        q(".profile-follower-count").textContent =
-            mockFollowers.length + Number(followed);
-
+    profilePromise.then(user=>{
+        if(!user)return;
+        return initRRFollow(user.id,viewer,[followButton],headerReady,data=>{
+            followingCount=data.following_count;
+            followerCount=data.follower_count;
+            q(".profile-following-count").textContent=followingCount.toLocaleString("ja-JP");
+            q(".profile-follower-count").textContent=followerCount.toLocaleString("ja-JP");
+            if(currentMode==="following"||currentMode==="followers"){
+                const count=currentMode==="following"?followingCount:followerCount;
+                q(".profile-content-title").textContent=count+"人";
+            }
+        });
     });
-
 
     /* 以下の続きにタブ切り替え処理を記述 */
 
@@ -504,13 +499,9 @@ async function initProfilePage(headerReady) {
 
     series: seriesCount,
 
-    following: isMock
-        ? mockFollowing.length
-        : null,
+    following: followingCount,
 
-    followers: isMock
-        ? mockFollowers.length
-        : null,
+    followers: followerCount,
 
     saved: null
 
@@ -711,7 +702,7 @@ if (ownsArticle) {
 
         if (!isMock) {
 
-            showEmpty("フォロー情報は現在取得できません。");
+            showEmpty("フォロー・フォロワーの詳細一覧は公開していません。");
 
             return;
 
@@ -821,6 +812,5 @@ if (ownsArticle) {
     renderProfileMode();
 
 }
-
 
 
