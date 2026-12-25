@@ -140,17 +140,31 @@ const TARGET_QUERIES = {
     `,
 
     user: `
-        SELECT
-            u.scratch_id AS subject_user_id,
-            u.scratch_id AS target_id,
-            NULL AS article_id,
-            0 AS target_version,
-            substr(u.username, 1, 300) AS target_label,
-            substr(u.username, 1, 12000) AS target_snapshot
+    SELECT
+        u.scratch_id AS subject_user_id,
+        u.scratch_id AS target_id,
+        NULL AS article_id,
+        0 AS target_version,
 
-        FROM users AS u
-        JOIN input AS i ON i.target_id = u.scratch_id
-    `
+        substr(u.username, 1, 300) AS target_label,
+
+        substr(
+            'Scratchユーザー名: ' ||
+            u.username || char(10) ||
+
+            '表示名: ' ||
+            COALESCE(u.display_name, u.username) ||
+            char(10) ||
+
+            '自己紹介: ' ||
+            COALESCE(u.bio, ''),
+
+            1, 12000
+        ) AS target_snapshot
+
+    FROM users AS u
+    JOIN input AS i ON i.target_id = u.scratch_id
+`
 };
 
 
