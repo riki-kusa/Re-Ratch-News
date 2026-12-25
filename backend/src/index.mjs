@@ -2420,10 +2420,14 @@ return json({
         }
 
         const user = await env.DB.prepare(`
-            SELECT scratch_id AS id, username
-            FROM users
-            WHERE username = ? COLLATE NOCASE
-        `).bind(username).first();
+    SELECT
+        scratch_id AS id,
+        username,
+        COALESCE(display_name, username) AS display_name,
+        bio
+    FROM users
+    WHERE username = ? COLLATE NOCASE
+`).bind(username).first();
 
         return json({ user: user ?? null });
     }
