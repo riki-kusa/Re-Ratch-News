@@ -5677,3 +5677,7 @@ body[data-page="detail"] .detail-source .detail-original:hover {
 .profile-report[hidden] {
     display: none;
 }
+
+<p class="detail-reaction-status"
+    role="status"
+    hidden></p>
