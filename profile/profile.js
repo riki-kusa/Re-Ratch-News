@@ -267,65 +267,137 @@ async function initProfilePage(headerReady) {
             });
     }
 
-    async function loadPublicPage(mode, requestVersion, offset) {
-        if (requestVersion !== version || loading) return;
+    async function loadPublicPage(
+    mode,
+    requestVersion,
+    offset
+) {
 
-        loading = true;
-        more.disabled = true;
-        more.textContent = "読み込み中…";
-        if (offset === 0) showEmpty("読み込み中…");
+    // 本人以外は保存記事を取得しない
+    if (mode === "saved" && !isOwner) return;
 
-        try {
-            const data = await requestProfilePage(mode, offset, sort.value);
+    if (requestVersion !== version || loading) return;
 
-            // 並び替え・タブ切替後に古い応答が到着しても表示しない
-            if (requestVersion !== version) return;
+    loading = true;
+    more.disabled = true;
+    more.textContent = "読み込み中…";
 
-            const list = mode === "articles" ? data.articles : data.series;
-            if (!Array.isArray(list)) {
-                throw new Error("invalid_profile_response");
+    if (offset === 0) {
+        showEmpty("読み込み中…");
+    }
+
+    try {
+
+        const data = await requestProfilePage(
+            mode,
+            offset,
+            sort.value
+        );
+
+        // タブを切り替えていたら古い応答を無視
+        if (requestVersion !== version) return;
+
+        // シリーズ以外では記事一覧を使用
+        const list = mode === "series"
+            ? data.series
+            : data.articles;
+
+        if (
+            !Array.isArray(list) ||
+            typeof data.has_more !== "boolean"
+        ) {
+            throw new Error("invalid_profile_response");
+        }
+
+        // 保存記事の件数
+        if (mode === "saved") {
+
+            if (offset === 0) {
+
+                if (
+                    !Number.isSafeInteger(data.saved_count) ||
+                    data.saved_count < 0
+                ) {
+                    throw new Error("invalid_saved_count");
+                }
+
+                q(".profile-content-title").textContent =
+                    data.saved_count + "件の記事";
             }
 
+        } else {
+
+            // 従来の記事数とシリーズ数の表示処理
             updateCounts(data);
-            q(".profile-content-title").textContent = mode === "articles"
-                ? articleCount + "件の記事"
-                : seriesCount + "件のシリーズ";
 
-            empty.hidden = true;
+            q(".profile-content-title").textContent =
+                mode === "articles"
+                    ? articleCount + "件の記事"
+                    : seriesCount + "件のシリーズ";
+        }
 
-            if (mode === "articles") {
-                if (offset === 0 && list.length === 0) {
-                    showEmpty("表示できる記事がありません。");
-                }
-                renderProfileArticles(list, isOwner);
-            } else {
-                if (offset === 0 && list.length === 0) {
-                    showEmpty("参加しているシリーズはありません。");
-                }
-                renderProfileSeries(list);
+        empty.hidden = true;
+
+        // 記事カードの表示
+        if (mode !== "series") {
+
+            if (offset === 0 && list.length === 0) {
+
+                showEmpty(
+                    mode === "saved"
+                        ? "保存した記事はありません。"
+                        : "表示できる記事がありません。"
+                );
             }
 
-            nextOffset = offset + list.length;
-            more.textContent = "もっと見る";
-            more.hidden = !data.has_more || list.length === 0;
+            // 保存記事には投稿者用の管理ボタンを表示しない
+            renderProfileArticles(
+                list,
+                mode === "articles" && isOwner
+            );
 
-        } catch {
-            if (requestVersion !== version) return;
+        } else {
 
-            // 追加取得が失敗した場合も既に表示したカードは残す
-            showEmpty(offset === 0
-                ? "プロフィール情報を取得できませんでした。"
-                : "続きの情報を取得できませんでした。");
-            more.textContent = "再試行";
-            more.hidden = false;
-
-        } finally {
-            if (requestVersion === version) {
-                loading = false;
-                more.disabled = false;
+            if (offset === 0 && list.length === 0) {
+                showEmpty(
+                    "参加しているシリーズはありません。"
+                );
             }
+
+            renderProfileSeries(list);
+        }
+
+        nextOffset = offset + list.length;
+
+        more.textContent = "もっと見る";
+
+        more.hidden =
+            !data.has_more || list.length === 0;
+
+    } catch (error) {
+
+        if (requestVersion !== version) return;
+
+        showEmpty(
+            error.message === "login_required"
+                ? "保存記事を見るには再度ログインしてください。"
+                : offset === 0
+                    ? "プロフィール情報を取得できませんでした。"
+                    : "続きの情報を取得できませんでした。"
+        );
+
+        more.textContent = "再試行";
+        more.hidden = false;
+
+    } finally {
+
+        if (requestVersion === version) {
+
+            loading = false;
+            more.disabled = false;
         }
     }
+}
 
     more.addEventListener("click", function() {
         if (currentMode === "articles" || currentMode === "series") {
