@@ -5740,3 +5740,20 @@ body[data-page="archive"] .archive {
     background: transparent;
     color: #950101;
 }
+
+/* 記事の報告ボタン */
+
+body[data-page="detail"] .detail-actions > .detail-report {
+    padding: 8px 12px;
+
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+}
+
+body[data-page="detail"]
+.detail-report:not(:disabled):hover {
+    background: #f5f5f5;
+    border-color: transparent;
+    color: #950101;
+}
