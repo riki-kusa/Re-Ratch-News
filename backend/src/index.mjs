@@ -1592,6 +1592,203 @@ if (path === "/api/notifications/read") {
     // 処理完了を返す
     return json({ ok: true });
 }
+
+// 記事の高評価・保存を登録、または解除するAPI
+if (
+    path === "/api/articles/like" ||
+    path === "/api/articles/save"
+) {
+
+    // データを書き換えるためPOST通信のみ許可
+    if (request.method !== "POST") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // 現在ログインしているユーザーを取得
+    const session = await getSession(
+        env.DB,
+        getRequestToken(request)
+    );
+
+    if (!session) {
+        return json({ error: "login_required" }, 401);
+    }
+
+    // 通信回数を制限
+    const limit = await env.ARTICLE_REACTION_LIMIT.limit({
+        key: String(session.id)
+    });
+
+    if (!limit.success) {
+        return json({ error: "too_many_requests" }, 429);
+    }
+
+    // 既存の安全なJSON読み取り処理を再利用
+    const parsed = await readReportJson(request);
+
+    if (parsed.error) {
+        return json({
+            error: parsed.status === 413
+                ? "body_too_large"
+                : parsed.error
+        }, parsed.status);
+    }
+
+    const data = parsed.data;
+    const articleId = data?.article_id;
+    const active = data?.active;
+
+    // 記事IDが正の安全な整数か確認
+    if (
+        !Number.isSafeInteger(articleId) ||
+        articleId <= 0
+    ) {
+        return json({ error: "invalid_article_id" }, 400);
+    }
+
+    // 登録・解除の指定が真偽値であるか確認
+    if (typeof active !== "boolean") {
+        return json({ error: "invalid_state" }, 400);
+    }
+
+    // APIのURLに応じて操作対象のテーブルを決定
+    const isLike = path === "/api/articles/like";
+
+    const table = isLike
+        ? "article_likes"
+        : "article_saves";
+
+    // 全投稿制限中の高評価登録を禁止
+    if (isLike && active) {
+
+        const restriction = await findActiveRestriction(
+            env.DB,
+            session.id,
+            "all_writes"
+        );
+
+        if (restriction) {
+            return restrictionResponse(restriction);
+        }
+    }
+
+    // 実行するSQLを格納する変数
+    let statement;
+
+    // 登録する場合
+    if (active) {
+
+        // 高評価の場合はSQL実行時にも処分状態を確認
+        const restrictionCondition = isLike
+            ? `AND ${NO_ACTIVE_WRITE_RESTRICTION}`
+            : "";
+
+        const values = [
+            session.id,
+            Date.now(),
+            articleId
+        ];
+
+        if (isLike) {
+            values.push(session.id, "all_writes");
+        }
+
+        statement = env.DB.prepare(`
+            INSERT INTO ${table}
+                (user_id, article_id, created_at)
+
+            SELECT ?, a.id, ?
+            FROM articles AS a
+            WHERE a.id = ?
+              AND a.status = 'public'
+              ${restrictionCondition}
+
+            ON CONFLICT(user_id, article_id)
+            DO NOTHING
+        `).bind(...values);
+
+    // 解除する場合
+    } else {
+
+        statement = env.DB.prepare(`
+            DELETE FROM ${table}
+            WHERE user_id = ?
+              AND article_id = ?
+              AND EXISTS (
+                  SELECT 1
+                  FROM articles
+                  WHERE id = ?
+                    AND status = 'public'
+              )
+        `).bind(
+            session.id,
+            articleId,
+            articleId
+        );
+    }
+
+    // 操作の実行と、その直後の状態取得をまとめる
+    const results = await env.DB.batch([
+        statement,
+
+        env.DB.prepare(`
+            SELECT ${ARTICLE_REACTION_FIELDS}
+            FROM articles AS a
+            WHERE a.id = ?
+              AND a.status = 'public'
+        `).bind(
+            session.id,
+            session.id,
+            articleId
+        )
+    ]);
+
+    const row = results[1].results[0] ?? null;
+
+    // 存在しない記事や非公開記事は拒否
+    if (row === null) {
+        return json({ error: "article_not_found" }, 404);
+    }
+
+    // 現在の状態を取得
+    const reactions = formatArticleReactions(
+        row,
+        session.id
+    );
+
+    const actualState = isLike
+        ? reactions.liked
+        : reactions.saved;
+
+    // 要求された状態にならなかった場合
+    if (actualState !== active) {
+
+        // SQL実行直前に処分された可能性を確認
+        if (isLike && active) {
+
+            const restriction = await findActiveRestriction(
+                env.DB,
+                session.id,
+                "all_writes"
+            );
+
+            if (restriction) {
+                return restrictionResponse(restriction);
+            }
+        }
+
+        return json({
+            error: "state_conflict",
+            reactions
+        }, 409);
+    }
+
+    // 操作完了後の正確な状態を返す
+    return json({
+        article_id: articleId,
+        reactions
+    });
+}
     
 
 // 記事詳細情報を取得するAPI
