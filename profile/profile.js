@@ -35,14 +35,53 @@ async function initProfilePage(headerReady) {
 
     /* プロフィールの基本情報 */
 
-    document.title = username + " | Re:Ratch News";
+// 取得したプロフィール情報を画面に反映する
+function renderProfileIdentity(user) {
 
-    q(".profile-username").textContent = username;
+    // Scratchのユーザー名
+    const scratchName = user?.username || username;
 
-    // 閲覧している人のプロフィール情報
-    const profilePromise = isOwner
-        ? Promise.resolve(viewer)
-        : rrGetPublicUser(username);
+    // 表示名がなければScratchユーザー名を使用
+    const displayName =
+        user?.display_name || scratchName;
+
+    // 自己紹介がない場合は空文字列
+    const profileBio = user?.bio || "";
+
+    document.title =
+        displayName + " | Re:Ratch News";
+
+    q(".profile-username").textContent =
+        displayName;
+
+    const bioElement = q(".profile-bio");
+
+    bioElement.textContent = profileBio;
+    bioElement.hidden = !profileBio;
+
+    // Scratchユーザー名とプロフィールへのリンク
+    const scratchLink = q(".profile-scratch-link");
+
+    scratchLink.href =
+        "https://scratch.mit.edu/users/" +
+        encodeURIComponent(scratchName) + "/";
+
+    scratchLink.textContent =
+        "@" + scratchName + " ↗";
+
+    scratchLink.title = "Scratchプロフィール";
+}
+
+// 取得前の情報を表示
+renderProfileIdentity(isOwner ? viewer : null);
+
+// 閲覧している人のプロフィール情報
+const profilePromise = isOwner
+    ? Promise.resolve(viewer)
+    : rrGetPublicUser(username);
+
+// APIから取得した情報を表示する
+profilePromise.then(renderProfileIdentity);
 
     profilePromise.then(function(user) {
 
@@ -91,10 +130,6 @@ async function initProfilePage(headerReady) {
         image.src = rrAvatarURL(user.id, 100);
 
     });
-
-    q(".profile-scratch-link").href =
-        "https://scratch.mit.edu/users/" +
-        encodeURIComponent(username) + "/";
 
     q(".profile-article-count").textContent = "—";
 
