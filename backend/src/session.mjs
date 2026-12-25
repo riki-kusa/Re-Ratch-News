@@ -21,8 +21,10 @@ export async function getSession(db, token) {
     // 有効なセッションと会員情報を取得
     return await db.prepare(`
         SELECT u.scratch_id AS id,
-               u.username,
-               s.expires_at
+          u.username,
+          COALESCE(u.display_name, u.username) AS display_name,
+          u.bio,
+          s.expires_at
 
         FROM sessions AS s
 
