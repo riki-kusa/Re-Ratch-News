@@ -584,7 +584,7 @@ q(".profile-content-title").textContent =
 
                 loadPublicPage(mode, requestVersion, 0);
 
-        }
+        
             
         } else if (mode === "following") {
 
