@@ -3176,7 +3176,7 @@ if (user) {
 
         if (image.isConnected) {
             icon.textContent =
-                user.username.charAt(0).toUpperCase();
+                Array.from(accountDisplayName)[0].toUpperCase();
         }
     };
 
