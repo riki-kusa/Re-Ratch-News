@@ -578,13 +578,13 @@ q(".profile-content-title").textContent =
 
         /* 各タブの内容 */
 
-        if (mode === "articles" || mode === "series") {
+        if (
+                ["articles", "series", "saved"].includes(mode)
+        ) {
 
-            loadPublicPage(mode, requestVersion, 0);
+                loadPublicPage(mode, requestVersion, 0);
 
-        } else if (mode === "saved") {
-
-            showEmpty("この機能は現在準備中です。");
+        }
             
         } else if (mode === "following") {
 
