@@ -1834,10 +1834,12 @@ let data;
 try {
 
     // 指定IDの記事をWorkersから取得する
-    data = await rrRequest(
-        "/api/articles/detail?id=" +
-        encodeURIComponent(articleId)
-    );
+   data = await rrRequest(
+    "/api/articles/detail?id=" +
+    encodeURIComponent(articleId),
+    undefined,
+    rrToken
+);
 
 } catch (error) {
 
