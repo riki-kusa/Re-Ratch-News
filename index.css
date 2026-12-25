@@ -5897,3 +5897,30 @@ body[data-page="detail"]
         min-height: 44px;
     }
 }
+
+/* プロフィール編集時のエラー表示 */
+
+.profile-edit-status {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #950101;
+}
+
+.profile-edit-status[hidden] {
+    display: none;
+}
+
+/* 長い表示名によるレイアウトの崩れを防ぐ */
+
+.profile-user-info {
+    min-width: 0;
+}
+
+.profile-username {
+    overflow-wrap: anywhere;
+}
+
+.profile-bio {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
