@@ -5732,3 +5732,11 @@ body[data-page="archive"] .archive {
     min-height: calc(100vh - 64px);
     min-height: calc(100svh - 64px);
 }
+
+/* コメント高評価のホバー背景を削除 */
+
+.detail-comments
+.comment-toolbar > .comment-like:not(:disabled):hover {
+    background: transparent;
+    color: #950101;
+}
