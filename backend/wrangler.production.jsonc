@@ -1,13 +1,7 @@
 {
-    // Workerの名前
     "name": "reratch-news",
-
-    // 実行するJavaScript
     "main": "src/worker.mjs",
-
-    // Workersの動作仕様の基準日
     "compatibility_date": "2026-12-11",
-
     "keep_vars": true,
 
     "ratelimits": [
@@ -26,17 +20,23 @@
                 "limit": 3,
                 "period": 60
             }
+        },
+        {
+            "name": "ARTICLE_REACTION_LIMIT",
+            "namespace_id": "2003",
+            "simple": {
+                "limit": 30,
+                "period": 60
+            }
         }
     ],
 
-    // 静的ファイルの配信設定
     "assets": {
         "directory": "./dist",
         "run_worker_first": false,
         "html_handling": "none"
     },
 
-    // D1との接続設定
     "d1_databases": [
         {
             "binding": "DB",
