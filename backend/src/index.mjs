@@ -1605,6 +1605,54 @@ if (path === "/api/notifications/read") {
     return json({ ok: true });
 }
 
+// 公開フォロー・フォロワー一覧
+if (path === "/api/follows/list") {
+    if (request.method !== "GET") {
+        return json({error:"method_not_allowed"},405);
+    }
+
+    const params = new URL(request.url).searchParams;
+    const id = Number(params.get("user_id"));
+    const mode = params.get("mode");
+    const offset = Number(params.get("offset") ?? "0");
+
+    if (!Number.isSafeInteger(id) || id <= 0 ||
+        !["following","followers"].includes(mode) ||
+        !Number.isSafeInteger(offset) || offset < 0) {
+        return json({error:"invalid_follow_request"},400);
+    }
+
+    // 列名は固定された候補から選ぶ
+    const own = mode === "following" ? "follower_id" : "followed_id";
+    const other = mode === "following" ? "followed_id" : "follower_id";
+
+    const target = await env.DB.prepare(
+        "SELECT scratch_id FROM users WHERE scratch_id=?"
+    ).bind(id).first();
+    if (!target) return json({error:"follow_target_not_found"},404);
+
+    // ユーザー情報と公開記事数を取得
+    const [list,count] = await env.DB.batch([
+        env.DB.prepare(
+            "SELECT u.scratch_id AS id,u.username, " +
+            "(SELECT COUNT(*) FROM articles a " +
+            "WHERE a.author_id=u.scratch_id AND a.status='public') AS article_count " +
+            "FROM user_follows f JOIN users u ON u.scratch_id=f." + other +
+            " WHERE f." + own + "=? " +
+            "ORDER BY f.created_at DESC,u.scratch_id DESC LIMIT 31 OFFSET ?"
+        ).bind(id,offset),
+        env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM user_follows WHERE " + own + "=?"
+        ).bind(id)
+    ]);
+
+    return json({
+        users:list.results.slice(0,30),
+        has_more:list.results.length>30,
+        total:count.results[0].total
+    });
+}
+
 // コメントの高評価とフォロー：登録・解除・状態取得
 if ([
     "/api/comments/like",
@@ -2637,9 +2685,6 @@ export default {
                 : null
         );
 
-        return worker.fetch(request, env);
-    }
-};
         return worker.fetch(request, env);
     }
 };
