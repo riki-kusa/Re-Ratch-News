@@ -819,10 +819,13 @@ if (ownsArticle) {
         }
     }
 
- const editForm = q(".profile-edit-form");
+/* プロフィール編集 */
+
+const editForm = q(".profile-edit-form");
 
 const editButton = q(".profile-edit-button");
 const cancelButton = q(".profile-edit-cancel");
+const saveButton = q(".profile-edit-save");
 
 const usernameHeading = q(".profile-username");
 const displayNameInput = q("#profile-display-name-input");
@@ -834,38 +837,102 @@ const bioCounter = q(".profile-bio-counter");
 const nameEditor = q(".profile-name-editor");
 const bioEditor = q(".profile-bio-editor");
 const editControls = q(".profile-edit-controls");
-
+const editStatus = q(".profile-edit-status");
 const profileActions = q(".profile-actions");
 
-// 自分自身のプロフィールのみ編集可能
+// 編集中かどうか
+let editing = false;
+
+// API通信中かどうか
+let busy = false;
+
+// 編集前の情報
+let originalName = "";
+let originalBio = "";
+
+// 本人以外の編集を禁止
 editButton.disabled = !isOwner;
 
-// 編集開始前の自己紹介の表示状態
-let wasBioHidden = true;
 
-function updateBioCounter() {
+// 編集画面のメッセージを表示する
+function showEditStatus(message) {
 
-    bioCounter.textContent =
-        bioInput.value.length + " / 200";
+    editStatus.textContent = message;
+    editStatus.hidden = !message;
 }
 
-// プロフィール編集開始
 
+// 現在入力されている内容を取得する
+function getDraftProfile() {
+
+    return {
+        display_name: displayNameInput.value
+            .normalize("NFC")
+            .trim(),
+
+        bio: bioInput.value
+            .replace(/\r\n?/g, "\n")
+            .trim()
+    };
+}
+
+
+// 入力欄・保存ボタンの状態を更新する
+function updateEditControls() {
+
+    const draft = getDraftProfile();
+
+    const nameLength =
+        Array.from(draft.display_name).length;
+
+    const bioLength =
+        Array.from(draft.bio).length;
+
+    bioCounter.textContent =
+        bioLength + " / 200";
+
+    // 編集前と内容が異なるか確認
+    const changed =
+        draft.display_name !== originalName ||
+        draft.bio !== originalBio;
+
+    // 通信中は全ての編集操作を無効化
+    displayNameInput.disabled = busy;
+    bioInput.disabled = busy;
+    cancelButton.disabled = busy;
+
+    // 内容に変更がない場合や文字数超過時は保存不可
+    saveButton.disabled =
+        !editing ||
+        busy ||
+        !changed ||
+        nameLength > 40 ||
+        bioLength > 200;
+
+    saveButton.textContent = busy
+        ? "保存中…"
+        : "保存する";
+}
+
+
+// プロフィール編集開始
 editButton.addEventListener("click", function() {
 
-    if (!isOwner) return;
+    if (!isOwner || busy) return;
 
-    // 現在の情報を入力欄に反映
-    displayNameInput.value =
-        usernameHeading.textContent.trim();
+    // 現在表示されている情報を入力欄に反映
+    originalName = usernameHeading.textContent;
 
-    bioInput.value = bioDisplay.textContent;
+    originalBio = bioDisplay.textContent;
 
-    wasBioHidden = bioDisplay.hidden;
+    displayNameInput.value = originalName;
+    bioInput.value = originalBio;
 
-    updateBioCounter();
+    editing = true;
 
-    // 通常表示を隠す
+    showEditStatus("");
+
+    // 通常表示を非表示
     usernameHeading.hidden = true;
     bioDisplay.hidden = true;
     profileActions.hidden = true;
@@ -876,39 +943,172 @@ editButton.addEventListener("click", function() {
     editControls.hidden = false;
 
     editForm.classList.add("is-editing");
+
+    updateEditControls();
+
+    displayNameInput.focus();
 });
 
-// 編集をキャンセル
 
-cancelButton.addEventListener("click", function() {
+// 編集画面を閉じる共通処理
+function closeEditor() {
 
+    editing = false;
+
+    // 編集欄を非表示
     nameEditor.hidden = true;
     bioEditor.hidden = true;
     editControls.hidden = true;
 
-    // 元のプロフィール表示に戻す
+    // 通常表示へ戻す
     usernameHeading.hidden = false;
-    bioDisplay.hidden = wasBioHidden;
+    bioDisplay.hidden = !bioDisplay.textContent;
     profileActions.hidden = false;
 
     editForm.classList.remove("is-editing");
 
+    showEditStatus("");
+
     editButton.focus();
+}
+
+
+// 編集をキャンセルする
+cancelButton.addEventListener("click", function() {
+
+    if (busy) return;
+
+    closeEditor();
 });
 
-// 自己紹介の文字数表示
-bioInput.addEventListener("input", updateBioCounter);
 
-// 保存機能が完成するまでは送信しない
-editForm.addEventListener("submit", function(event) {
+// 入力内容が変更された際の処理
+function onProfileInput() {
 
+    showEditStatus("");
+
+    updateEditControls();
+}
+
+displayNameInput.addEventListener(
+    "input",
+    onProfileInput
+);
+
+bioInput.addEventListener(
+    "input",
+    onProfileInput
+);
+
+
+// プロフィールの保存処理
+editForm.addEventListener("submit", async function(event) {
+
+    // 通常のフォーム送信を停止
     event.preventDefault();
 
+    if (
+        !isOwner ||
+        !editing ||
+        busy ||
+        saveButton.disabled
+    ) {
+        return;
+    }
+
+    const draft = getDraftProfile();
+
+    busy = true;
+
+    showEditStatus("");
+
+    updateEditControls();
+
+    try {
+
+        // Workerに表示名と自己紹介を送信
+        const result = await rrRequest(
+            "/api/me/profile",
+            draft,
+            rrToken
+        );
+
+        const user = result.user;
+
+        // 更新された情報が本人のものか確認
+        if (
+            !user ||
+            user.id !== viewer.id ||
+            typeof user.username !== "string" ||
+            typeof user.display_name !== "string" ||
+            typeof user.bio !== "string"
+        ) {
+            throw new Error("invalid_response");
+        }
+
+        // 現在のユーザー情報を更新
+        Object.assign(viewer, user);
+
+        // 共通のログイン情報にも反映
+        rrSaveSession(rrToken, viewer);
+
+        // 更新されたプロフィールを画面に反映
+        renderProfileIdentity(viewer);
+
+        // 編集画面を閉じる
+        closeEditor();
+
+        // 共通ヘッダーも更新する
+        headerReady.then(function(ready) {
+
+            if (ready) {
+                rrRenderHeader(viewer);
+            }
+
+        }).catch(function(error) {
+
+            console.warn(
+                "ヘッダーの更新に失敗:",
+                error
+            );
+        });
+
+        // 成功通知を表示する
+        showRRToast("プロフィールを更新しました");
+
+    } catch (error) {
+
+        // エラーに対応したメッセージ
+        const messages = {
+            login_required:
+                "ログインの有効期限が切れました。再度ログインしてください。",
+
+            posting_restricted:
+                "現在、プロフィールの編集が制限されています。",
+
+            invalid_display_name:
+                "表示名が正しくありません。入力内容を確認してください。",
+
+            invalid_bio:
+                "自己紹介が正しくありません。入力内容を確認してください。",
+
+            too_many_requests:
+                "操作が多すぎます。しばらくしてから再試行してください。"
+        };
+
+        // 保存に失敗しても入力内容を保持する
+        showEditStatus(
+            messages[error.message] ||
+            "プロフィールの更新結果を確認できませんでした。再試行してください。"
+        );
+
+    } finally {
+
+        busy = false;
+
+        updateEditControls();
+    }
 });
-
-
-
-
 
     /* メニュー外のクリック */
 
