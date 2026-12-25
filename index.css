@@ -5681,3 +5681,30 @@ body[data-page="detail"] .detail-source .detail-original:hover {
 <p class="detail-reaction-status"
     role="status"
     hidden></p>
+
+/* 高評価済み */
+
+body[data-page="detail"]
+.detail-action.detail-like[aria-pressed="true"] {
+    --icon: url("./Lucide-icon/thumbs-up-filled.svg");
+
+    color: #950101;
+    border-color: #950101;
+}
+
+/* 保存済み */
+
+body[data-page="detail"]
+.detail-action.detail-save[aria-pressed="true"] {
+    --icon: url("./Lucide-icon/bookmark-filled.svg");
+
+    color: #950101;
+    border-color: #950101;
+}
+
+/* 選択済みボタンのホバー */
+
+body[data-page="detail"]
+.detail-action[aria-pressed="true"]:not(:disabled):hover {
+    background-color: #fff2f2;
+}
