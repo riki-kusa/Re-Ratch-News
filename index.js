@@ -1855,6 +1855,13 @@ try {
 // APIが返した記事情報を取り出す
 const foundArticle = data.article;
 
+// 高評価・保存機能を開始
+initArticleReactions(
+    foundArticle,
+    data.reactions,
+    headerReady
+);
+
         const seriesName = foundArticle.series_name;
 
         if (seriesName) {
