@@ -1487,7 +1487,327 @@ document.addEventListener("click", function(event) {
 
 });
 
+// 記事の高評価・保存機能を初期化する
+function initArticleReactions(
+    article,
+    initialReactions,
+    headerReady
+) {
 
+    // 記事上下にある全てのボタンを取得
+    const likeButtons = document.querySelectorAll(
+        ".detail-like"
+    );
+
+    const saveButtons = document.querySelectorAll(
+        ".detail-save"
+    );
+
+    if (!likeButtons.length || !saveButtons.length) return;
+
+    // APIの返却データが正常か確認
+    function isValidState(value) {
+
+        return value != null &&
+            Number.isSafeInteger(value.like_count) &&
+            value.like_count >= 0 &&
+            (
+                (
+                    typeof value.liked === "boolean" &&
+                    typeof value.saved === "boolean"
+                ) ||
+                (
+                    value.liked === null &&
+                    value.saved === null
+                )
+            );
+    }
+
+    // 上下のボタンが共有する操作状態
+    let state = isValidState(initialReactions)
+        ? initialReactions
+        : null;
+
+    // 通信中の連続操作を防止する
+    let busy = false;
+
+    // 全てのボタンへ現在の状態を反映
+    function render() {
+
+        likeButtons.forEach(button => {
+
+            button.setAttribute(
+                "aria-pressed",
+                String(state?.liked === true)
+            );
+
+            const count = button.querySelector(
+                ".detail-like-count"
+            );
+
+            if (count) {
+                count.textContent = state
+                    ? state.like_count.toLocaleString("ja-JP")
+                    : "—";
+            }
+
+            button.disabled = busy || state === null;
+        });
+
+        saveButtons.forEach(button => {
+
+            button.setAttribute(
+                "aria-pressed",
+                String(state?.saved === true)
+            );
+
+            const label = button.querySelector(
+                ".detail-save-label"
+            );
+
+            if (label) {
+                label.textContent = state?.saved
+                    ? "保存済み"
+                    : "記事を保存";
+            }
+
+            button.disabled = busy || state === null;
+        });
+    }
+
+    // 以前のエラーメッセージを消去
+    function clearMessages() {
+
+        document.querySelectorAll(".detail-reaction-status")
+            .forEach(element => {
+                element.textContent = "";
+                element.hidden = true;
+            });
+    }
+
+    // 操作したボタンの近くにメッセージを表示
+    function showMessage(button, message) {
+
+        clearMessages();
+
+        const element = button
+            .closest(".detail-actions")
+            ?.querySelector(".detail-reaction-status");
+
+        if (element) {
+            element.hidden = false;
+            element.textContent = message;
+        }
+    }
+
+    // 高評価・保存の登録または解除
+    async function changeState(kind, button) {
+
+        if (busy || state === null) return;
+
+        clearMessages();
+
+        busy = true;
+        render();
+
+        // 現在とは逆の状態をリクエストする
+        const desired = state[kind] === false;
+
+        let attempted = false;
+
+        try {
+
+            // 未ログインなら既存のログイン画面を開く
+            if (state[kind] === null) {
+
+                const ready = await headerReady;
+
+                const loginButton = document.querySelector(
+                    ".login-button"
+                );
+
+                if (!ready || !loginButton) {
+                    throw new Error("login_unavailable");
+                }
+
+                loginButton.click();
+
+                return;
+            }
+
+            // 操作に対応したAPIを選択
+            const path = kind === "liked"
+                ? "/api/articles/like"
+                : "/api/articles/save";
+
+            attempted = true;
+
+            // Workersへ操作内容を送信
+            const result = await rrRequest(
+                path,
+                {
+                    article_id: article.id,
+                    active: desired
+                },
+                rrToken
+            );
+
+            // 対象記事と返却データを確認
+            if (
+                result.article_id !== article.id ||
+                !isValidState(result.reactions) ||
+                result.reactions[kind] !== desired
+            ) {
+                throw new Error("invalid_response");
+            }
+
+            // D1から返された状態を正とする
+            state = result.reactions;
+
+        } catch (error) {
+
+            // ログイン画面の読み込み失敗
+            if (!attempted) {
+
+                showMessage(
+                    button,
+                    "ログイン画面を開けませんでした。"
+                );
+
+            // セッションが失効した場合
+            } else if (error.message === "login_required") {
+
+                state = {
+                    ...state,
+                    liked: null,
+                    saved: null
+                };
+
+                rrSaveSession(null, null);
+
+                if (await headerReady) {
+                    rrRenderHeader(null);
+                }
+
+                showMessage(
+                    button,
+                    "再度ログインしてください。"
+                );
+
+            } else if (error.message === "too_many_requests") {
+
+                showMessage(
+                    button,
+                    "操作が多すぎます。しばらくしてから再試行してください。"
+                );
+
+            } else if (error.message === "posting_restricted") {
+
+                showMessage(
+                    button,
+                    "現在、高評価の操作が制限されています。"
+                );
+
+            } else if (error.message === "article_not_found") {
+
+                state = null;
+
+                showMessage(
+                    button,
+                    "この記事は現在公開されていません。"
+                );
+
+            } else if (
+                error.message === "state_conflict" &&
+                isValidState(error.data?.reactions)
+            ) {
+
+                // APIが返した現在の状態へ修正
+                state = error.data.reactions;
+
+                showMessage(
+                    button,
+                    "操作できませんでした。もう一度お試しください。"
+                );
+
+            } else {
+
+                // 通信失敗でもD1への登録が完了している
+                // 可能性があるため、現在の状態を再取得
+                try {
+
+                    const fresh = await rrRequest(
+                        "/api/articles/detail?id=" +
+                        encodeURIComponent(article.id),
+                        undefined,
+                        rrToken
+                    );
+
+                    if (!isValidState(fresh.reactions)) {
+                        throw new Error("invalid_response");
+                    }
+
+                    state = fresh.reactions;
+
+                    if (state[kind] !== desired) {
+                        showMessage(
+                            button,
+                            "操作に失敗しました。もう一度お試しください。"
+                        );
+                    }
+
+                } catch {
+
+                    // 状態が不明なまま操作を続けさせない
+                    state = null;
+
+                    showMessage(
+                        button,
+                        "現在の状態を確認できません。ページを再読み込みしてください。"
+                    );
+                }
+            }
+
+        } finally {
+
+            // 成功・失敗にかかわらず通信中の状態を解除
+            busy = false;
+
+            render();
+        }
+    }
+
+    // 高評価ボタンにクリック処理を設定
+    likeButtons.forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            changeState("liked", button);
+
+        });
+    });
+
+    // 保存ボタンにクリック処理を設定
+    saveButtons.forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            changeState("saved", button);
+
+        });
+    });
+
+    // ページ読み込み時の状態を反映
+    render();
+
+    if (state === null) {
+
+        showMessage(
+            likeButtons[0],
+            "高評価・保存情報を取得できませんでした。"
+        );
+    }
+}
 
 
 async function getArticles(headerReady) {
