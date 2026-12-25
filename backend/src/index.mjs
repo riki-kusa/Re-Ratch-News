@@ -2463,7 +2463,7 @@ if (path === "/api/me/profile") {
         .trim();
 
     // 表示名の文字数を確認
-    if (Array.from(displayName).length > 50) {
+    if (Array.from(displayName).length > 40) {
         return json({
             error: "invalid_display_name"
         }, 400);
@@ -2491,7 +2491,7 @@ if (path === "/api/me/profile") {
 
     // 自己紹介の文字数と制御文字を確認
     if (
-        Array.from(bio).length > 300 ||
+        Array.from(bio).length > 200 ||
         /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\p{Cs}]/u
             .test(bio)
     ) {
