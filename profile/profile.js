@@ -168,10 +168,14 @@ async function initProfilePage(headerReady) {
     profilePromise.then(user=>{
         if(!user)return;
         return initRRFollow(user.id,viewer,[followButton],headerReady,data=>{
+            const oldFollowerCount=followerCount;
             followingCount=data.following_count;
             followerCount=data.follower_count;
             q(".profile-following-count").textContent=followingCount.toLocaleString("ja-JP");
             q(".profile-follower-count").textContent=followerCount.toLocaleString("ja-JP");
+            if (currentMode==="followers" && oldFollowerCount!==null && oldFollowerCount!==followerCount) {
+                renderProfileMode();
+            }
             if(currentMode==="following"||currentMode==="followers"){
                 const count=currentMode==="following"?followingCount:followerCount;
                 q(".profile-content-title").textContent=count+"人";
@@ -203,7 +207,7 @@ async function initProfilePage(headerReady) {
     more.className = "article-more";
     more.textContent = "もっと見る";
     more.hidden = true;
-    grid.after(more);
+    people.after(more);
 
     let version = 0;
     let currentMode = "";
@@ -396,7 +400,9 @@ async function initProfilePage(headerReady) {
 
     more.addEventListener("click", function() {
 
-    if (
+    if (["following","followers"].includes(currentMode)) {
+        loadPeoplePage(currentMode,version,nextOffset);
+    } else if (
         ["articles", "series", "saved"]
             .includes(currentMode)
     ) {
@@ -577,14 +583,8 @@ q(".profile-content-title").textContent =
 
         
             
-        } else if (mode === "following") {
-
-            renderProfilePeople(mockFollowing);
-
-        } else if (mode === "followers") {
-
-            renderProfilePeople(mockFollowers);
-
+        } else if (mode === "following" || mode === "followers") {
+            loadPeoplePage(mode,requestVersion,0);
         }
 
     }
@@ -696,46 +696,94 @@ if (ownsArticle) {
     }
 
 
-    function renderProfilePeople(list) {
+    // フォロー・フォロワーを30人ずつ読み込む
+    async function loadPeoplePage(mode,requestVersion,offset) {
+        if (loading || requestVersion !== version) return;
+        loading = true;
+        more.disabled = true;
+        more.textContent = "読み込み中…";
+        if (offset === 0) showEmpty("読み込み中…");
 
-        const template = q("#profile-person-template");
+        try {
+            const user = await profilePromise;
+            if (requestVersion !== version) return;
+            if (!user) {
+                showEmpty("Re:Ratch Newsに登録されていないユーザーです。");
+                more.hidden = true;
+                return;
+            }
 
-        if (!isMock) {
+            const params = new URLSearchParams({
+                user_id:String(user.id),
+                mode,
+                offset:String(offset)
+            });
+            const data = await rrRequest("/api/follows/list?" + params,undefined,rrToken);
+            if (requestVersion !== version) return;
 
-            showEmpty("フォロー・フォロワーの詳細一覧は公開していません。");
+            if (!Array.isArray(data.users) ||
+                typeof data.has_more !== "boolean" ||
+                !Number.isSafeInteger(data.total) || data.total < 0) {
+                throw Error("invalid_follow_response");
+            }
 
-            return;
+            if (mode === "following") {
+                followingCount = data.total;
+                q(".profile-following-count").textContent = data.total.toLocaleString("ja-JP");
+            } else {
+                followerCount = data.total;
+                q(".profile-follower-count").textContent = data.total.toLocaleString("ja-JP");
+            }
+            q(".profile-content-title").textContent = data.total.toLocaleString("ja-JP")+"人";
 
+            empty.hidden = true;
+            if (offset === 0 && data.users.length === 0) {
+                showEmpty(mode === "following"
+                    ? "フォローしているユーザーはいません。"
+                    : "フォロワーはいません。");
+            }
+
+            renderProfilePeople(data.users);
+            nextOffset = offset + data.users.length;
+            more.hidden = !data.has_more || data.users.length === 0;
+            more.textContent = "もっと見る";
+        } catch (error) {
+            if (requestVersion !== version) return;
+            showEmpty("フォロー情報を取得できませんでした。");
+            more.hidden = false;
+            more.textContent = "再試行";
+        } finally {
+            if (requestVersion === version) {
+                loading = false;
+                more.disabled = false;
+            }
         }
-
-        if (list.length === 0) {
-
-            showEmpty("表示できるユーザーはいません。");
-
-            return;
-
-        }
-
-        list.forEach(function(person) {
-
-            const card =
-                template.content.firstElementChild.cloneNode(true);
-
-            card.href = profileURL("articles", person.name);
-
-            card.querySelector(".profile-person-name").textContent =
-                person.name;
-
-            card.querySelector(".profile-person-count").textContent =
-                person.count + "件の記事";
-
-            people.append(card);
-
-        });
-
     }
 
-  
+    function renderProfilePeople(list) {
+        const template = q("#profile-person-template");
+        for (const person of list) {
+            const card = template.content.firstElementChild.cloneNode(true);
+            card.href = profileURL("articles",person.username);
+            card.querySelector(".profile-person-name").textContent = person.username;
+            card.querySelector(".profile-person-count").textContent =
+                person.article_count.toLocaleString("ja-JP")+"件の記事";
+
+            const avatar = card.querySelector(".profile-person-avatar");
+            const img = document.createElement("img");
+            img.alt = "";
+            img.loading = "eager";
+            img.addEventListener("load",()=>{
+                avatar.replaceChildren(img);
+                avatar.classList.add("has-avatar");
+            });
+            img.src = rrAvatarURL(person.id,60);
+            avatar.append(img);
+            img.addEventListener("error",()=>img.remove());
+            people.append(card);
+        }
+    }
+
     const bioInput = q("#profile-bio-input");
     const bioCounter = q(".profile-bio-counter");
     const editButton = q(".profile-edit-button");
@@ -812,5 +860,4 @@ if (ownsArticle) {
     renderProfileMode();
 
 }
-
 
