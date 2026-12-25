@@ -620,6 +620,11 @@ function commentError(error) {
     const messages = {
         login_required:
             "ログインし直してください。",
+        login_unavailable:"ログイン画面を開けませんでした。",
+        reaction_unavailable:"機能は現在利用できません。",
+        follow_target_not_found:"フォロー対象の会員が見つかりません。",
+        self_follow:"自分自身はフォローできません。",
+        state_conflict:"状態が変更されました。もう一度確認してください。",
         comment_unavailable:
             "コメント投稿機能は公開準備中です。",
         invalid_comment_body:
@@ -855,6 +860,18 @@ function renderComment(
     // 削除されたコメントの操作ボタンを非表示
     const toolbar = item.querySelector(".comment-toolbar");
     toolbar.hidden = !published;
+
+    const likeButton=item.querySelector(".comment-like");
+    const likeReady=published && Number.isSafeInteger(comment.like_count) &&
+        comment.like_count>=0 && (context.viewer
+            ? typeof comment.liked==="boolean" : comment.liked===null);
+    likeButton.dataset.likeReady=String(likeReady);
+    likeButton.disabled=!likeReady||context.isBusy();
+    likeButton.setAttribute("aria-pressed",String(comment.liked===true));
+    likeButton.setAttribute("aria-label",comment.liked===true?"コメントの高評価を解除":"コメントを高評価");
+    likeButton.querySelector(".comment-like-count").textContent=
+        Number.isSafeInteger(comment.like_count) ? comment.like_count.toLocaleString("ja-JP") : "—";
+    likeButton.addEventListener("click",()=>context.toggleLike(comment.id,likeButton));
 
     const replyButton = item.querySelector(".comment-reply");
     const replyForm = item.querySelector(".comment-reply-form");
@@ -1142,6 +1159,7 @@ function expandThread(commentId) {
             !allowed || !input.value.trim();
 
         more.disabled = busy;
+        syncLikeControls();
 
         section.querySelectorAll(".comment-reply-form")
             .forEach(form => {
@@ -1165,6 +1183,12 @@ function expandThread(commentId) {
 
     }
 
+
+    function syncLikeControls(){
+        section.querySelectorAll(".comment-like").forEach(button=>{
+            button.disabled=busy||button.dataset.likeReady!=="true";
+        });
+    }
 
     // 取得済みのコメントを画面へ反映
     function render() {
@@ -1197,6 +1221,7 @@ function expandThread(commentId) {
             headerReady,
             publish,
             remove,
+            toggleLike,
             isBusy: () => busy
         };
 
@@ -1241,7 +1266,9 @@ function expandThread(commentId) {
             const data = await rrRequest(
                 "/api/comments/list?article_id=" +
                 article.id +
-                "&after=" + after
+                "&after=" + after,
+                undefined,
+                rrToken
             );
 
             if (!Array.isArray(data.comments)) {
@@ -1357,7 +1384,9 @@ if (
                 author: viewer.username,
                 text: body,
                 created_at: result.created_at ?? Date.now(),
-                status: "public"
+                status: "public",
+                like_count: 0,
+                liked: false
             });
 
             field.value = "";
@@ -1392,6 +1421,41 @@ if (
 
     }
 
+
+    // 高評価の登録・解除。成功後、該当ボタンだけ更新する。
+    async function toggleLike(id,button){
+        const row=rows.get(id);
+        if(busy||!row||row.status!=="public"||button.dataset.likeReady!=="true")return;
+        busy=true;syncControls();
+        const apply=data=>{
+            if(data?.comment_id!==id||typeof data.liked!=="boolean"||
+                !Number.isSafeInteger(data.like_count)||data.like_count<0)
+                throw Error("invalid_response");
+            rows.set(id,{...row,liked:data.liked,like_count:data.like_count});
+            button.setAttribute("aria-pressed",String(data.liked));
+            button.setAttribute("aria-label",data.liked?"コメントの高評価を解除":"コメントを高評価");
+            button.querySelector(".comment-like-count").textContent=data.like_count.toLocaleString("ja-JP");
+        };
+        try{
+            if(!viewer){
+                await headerReady;
+                const login=document.querySelector(".login-button");
+                if(!login)throw Error("login_unavailable");
+                login.click();
+                return;
+            }
+            const data=await rrRequest("/api/comments/like",
+                {comment_id:id,active:!row.liked},rrToken);
+            apply(data);
+        }catch(error){
+            if(error.data?.state){
+                try{apply(error.data.state);}catch{}
+            }
+            showCommentError(error);
+        }finally{
+            busy=false;syncControls();
+        }
+    }
 
     // 削除APIの結果を画面に反映
     async function remove(id) {
@@ -1986,11 +2050,8 @@ getCurrentUser().then(function(viewer) {
         }
     }
 
-    // 自分自身へのフォローボタンを非表示
-    document.querySelectorAll(".detail-follow")
-        .forEach(function(button) {
-            button.hidden = isOwner;
-        });
+    initRRFollow(foundArticle.author_id,viewer,
+        document.querySelectorAll(".detail-follow"),headerReady);
 });
        
 // 記事投稿者の公開プロフィール画像を表示
@@ -3006,6 +3067,61 @@ async function rrGetPublicUser(username) {
     }
 }
 
+
+// 記事・プロフィール共通のフォローボタン
+async function initRRFollow(targetId,viewer,buttons,headerReady,onState){
+    const items=Array.from(buttons).filter(Boolean);
+    if(!items.length)return;
+    const owner=viewer?.id===targetId;
+    let state=null,busy=true;
+    const valid=data=>data?.user_id===targetId &&
+        Number.isSafeInteger(data.follower_count)&&data.follower_count>=0 &&
+        Number.isSafeInteger(data.following_count)&&data.following_count>=0 &&
+        (viewer?typeof data.following==="boolean":data.following===null);
+
+    function render(){
+        for(const button of items){
+            button.hidden=owner;
+            button.disabled=owner||busy||!state;
+            button.setAttribute("aria-pressed",String(state?.following===true));
+            button.textContent=state?.following===true?"フォロー中":"フォロー";
+        }
+        if(state&&onState)onState(state);
+    }
+
+    async function change(){
+        if(busy||owner||!state)return;
+        busy=true;render();
+        try{
+            if(!viewer){
+                await headerReady;
+                const login=document.querySelector(".login-button");
+                if(!login)throw Error("login_unavailable");
+                login.click();return;
+            }
+            const data=await rrRequest("/api/follows/set",
+                {user_id:targetId,active:!state.following},rrToken);
+            if(!valid(data))throw Error("invalid_response");
+            state=data;
+        }catch(error){
+            if(valid(error.data?.state))state=error.data.state;
+            showCommentError(error);
+        }finally{busy=false;render();}
+    }
+
+    render();
+    if(!Number.isSafeInteger(targetId)||targetId<=0||(owner&&!onState))return;
+
+    for(const button of items)button.addEventListener("click",change);
+    try{
+        const data=await rrRequest("/api/follows/state?user_id="+targetId,undefined,rrToken);
+        if(!valid(data))throw Error("invalid_response");
+        state=data;
+    }catch(error){
+        // 未登録のScratchアカウントにはフォローできない
+        for(const button of items)button.title=commentError(error);
+    }finally{busy=false;render();}
+}
 
 // ヘッダーにログイン情報を反映
 function rrRenderHeader(user) {
@@ -4582,4 +4698,3 @@ import("/Re-Ratch-News/moderation-ui.js")
         console.error("管理機能の読み込みに失敗しました。", error);
     })
     .then(() => startSite());
-
