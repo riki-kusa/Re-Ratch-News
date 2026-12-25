@@ -5710,3 +5710,22 @@ body[data-page="detail"]
 .detail-action[aria-pressed="true"]:not(:disabled):hover {
     background-color: #fff2f2;
 }
+
+/* フォロー・フォロワー一覧のプロフィール画像 */
+.profile-person-avatar {
+    overflow: hidden;
+    position: relative;
+}
+.profile-person-avatar img {
+    display: none;
+}
+.profile-person-avatar.has-avatar::before {
+    display: none;
+}
+.profile-person-avatar.has-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
