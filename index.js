@@ -3694,7 +3694,9 @@ if (widgetId !== null) {
 
             // ログイン完了画面
             modal.querySelector(".login-complete-name")
-                .textContent = session.user.username;
+             .textContent =
+                 session.user.display_name ||
+                 session.user.username;
 
             const completeIcon =
                 modal.querySelector(".login-complete-icon");
