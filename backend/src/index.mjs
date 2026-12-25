@@ -1809,19 +1809,44 @@ if (path === "/api/articles/detail") {
         return json({ error: "invalid_article_id" }, 400);
     }
 
-    // 指定IDの公開記事をD1から取得する
-    const article = await env.DB.prepare(`
-        SELECT *
-        FROM articles
-        WHERE id = ?
-        AND status = 'public'
-    `).bind(articleId).first();
+// ログイン状態を確認する
+const session = await getSession(
+    env.DB,
+    getRequestToken(request)
+);
 
-    // 該当する公開記事が存在しない場合
-    if (article === null) {
-        return json({ error: "article_not_found" }, 404);
-    }
+// 未ログインの場合はnull
+const userId = session?.id ?? null;
 
+// 記事情報・高評価数・本人の操作状態を同時に取得
+const row = await env.DB.prepare(`
+    SELECT a.*, ${ARTICLE_REACTION_FIELDS}
+    FROM articles AS a
+    WHERE a.id = ?
+      AND a.status = 'public'
+`).bind(
+    userId,
+    userId,
+    articleId
+).first();
+
+// 記事が存在しない場合
+if (row === null) {
+    return json({ error: "article_not_found" }, 404);
+}
+
+// 記事情報と高評価・保存の状態を分離
+const {
+    like_count,
+    liked,
+    saved,
+    ...article
+} = row;
+
+const reactions = formatArticleReactions(
+    row,
+    userId
+);
 // 関連記事を格納する配列
 let related = [];
 
@@ -1846,7 +1871,11 @@ if (article.series_name) {
 }
 
 // 現在の記事と関連記事を一緒に返す
-return json({ article, related });
+return json({
+    article,
+    related,
+    reactions
+});
 }
 
 // 公開記事・シリーズ・プロフィール収録情報の一覧API
