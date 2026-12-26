@@ -3150,7 +3150,8 @@ body[data-page="profile"] .profile-main {
 }
 
 .profile-bio {
-    margin-top: 24px;
+    margin-top: 10px;
+    margin-bottom: 24px;
 
     color: #444444;
     font-size: 15px;
