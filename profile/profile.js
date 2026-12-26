@@ -800,7 +800,11 @@ if (ownsArticle) {
         for (const person of list) {
             const card = template.content.firstElementChild.cloneNode(true);
             card.href = profileURL("articles",person.username);
-            card.querySelector(".profile-person-name").textContent = person.username;
+            rrRenderAccountLabel(
+                card.querySelector(".profile-person-name"),
+                person.display_name,
+                person.username
+            );
             card.querySelector(".profile-person-count").textContent =
                 person.article_count.toLocaleString("ja-JP")+"件の記事";
 
