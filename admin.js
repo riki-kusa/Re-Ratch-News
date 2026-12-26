@@ -902,6 +902,17 @@ function renderReport(data) {
         );
     }
 
+    if (report.target_type === "user" && current) {
+        currentSection.append(
+            facts([
+                ["Scratch ID", current.id],
+                ["Scratchユーザー名", current.username],
+                ["表示名", current.display_name || current.username],
+                ["自己紹介", current.bio || "未設定"]
+            ])
+        );
+    }
+
     content.append(currentSection);
 
     // 処分履歴
