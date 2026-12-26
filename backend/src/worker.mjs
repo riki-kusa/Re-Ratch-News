@@ -486,7 +486,9 @@ async function reportDetail(db, params) {
 
             SELECT
                 scratch_id AS id,
-                username
+                username,
+                COALESCE(NULLIF(display_name, ''), username) AS display_name,
+                bio
 
             FROM users
 
@@ -1880,6 +1882,16 @@ async function listNotifications(
                 ELSE u.username
 
             END AS actor,
+
+            -- 運営通知は固定名、通常の通知は現在の表示名を使用
+            CASE
+                WHEN n.type IN (
+                    'report_result',
+                    'moderation_action',
+                    'appeal_result'
+                ) THEN '運営'
+                ELSE COALESCE(NULLIF(u.display_name, ''), u.username)
+            END AS actor_display_name,
 
             n.article_id,
 
