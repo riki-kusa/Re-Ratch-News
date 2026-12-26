@@ -555,6 +555,64 @@ function setupCarousel(carousel) {
 }
 
 
+// ホームの既存の急上昇記事欄にAPIの結果を描画する。
+function renderHomeTrending(result) {
+    const section = document.querySelector(".trending");
+    const grid = section?.querySelector(".trending-grid");
+    const shell = section?.querySelector(".carousel-shell");
+    const status = section?.querySelector(".trending-status");
+    const template = document.querySelector("#trending-card-template");
+
+    if (!grid || !shell || !status || !template) return;
+
+    section.hidden = false;
+    grid.replaceChildren();
+    const data = result.status === "fulfilled" ? result.value : null;
+
+    function message(text) {
+        shell.hidden = true;
+        status.textContent = text;
+        status.hidden = false;
+    }
+
+    if (!data || !Array.isArray(data.articles) ||
+        typeof data.ready !== "boolean") {
+        message("急上昇記事を取得できませんでした。再読み込みしてください。");
+        return;
+    }
+    if (!data.ready) {
+        message("初回の12時間集計を待っています。");
+        return;
+    }
+    if (!data.articles.length) {
+        message("直近の集計で高評価が増えた記事はありません。");
+        return;
+    }
+
+    shell.hidden = false;
+    status.hidden = true;
+
+    data.articles.slice(0, 10).forEach(function(item, index) {
+        const card = template.content.firstElementChild.cloneNode(true);
+        card.querySelector(".popular-title").textContent = item.title;
+        setArticleImage(card.querySelector("img"), item.image, "kari.png");
+
+        const date = new Date(item.published_at).toLocaleDateString(
+            "ja-JP", { timeZone: "Asia/Tokyo" }
+        );
+        card.querySelector(".popular-date").textContent =
+            date + " / " + (item.author_display_name || item.author);
+        const rank = card.querySelector(".trending-rank");
+        rank.textContent = (index + 1) + "位";
+        rank.title = "高評価純増数：+" + item.increase;
+        card.href = "article/article.html?id=" + encodeURIComponent(item.id);
+        grid.append(card);
+    });
+
+    setupCarousel(grid);
+}
+
+
 // コメントの返信構造を作る
 function buildCommentTree(rows) {
 
@@ -2180,9 +2238,9 @@ await initArticleComments(foundArticle, headerReady);
         }
 
         // 記事カードを生成して、現在の一覧の末尾に追加する
-        function showArchive(items) {
+        function showArchive(items, kind, offset) {
             const fragment = document.createDocumentFragment();
-            for (const item of items) {
+            for (const [index, item] of items.entries()) {
                 const card = sampleCard.cloneNode(true);
                 card.querySelector(".archive-title").textContent = item.title;
                 setArticleImage(card.querySelector("img"), item.image, "../kari.png");
@@ -2193,6 +2251,21 @@ await initArticleComments(foundArticle, headerReady);
                 card.querySelector(".archive-desc").textContent =
                     (item.body_preview ?? "").replaceAll("[RERATCH-EMBED]", "").trim().slice(0, 30) + "…";
                 card.href = "../article/article.html?id=" + encodeURIComponent(item.id);
+
+                // 急上昇記事だけ、サムネイルの内側に順位を表示する。
+                if (kind === "trending") {
+                    card.classList.add("trending-card", "archive-trending-card");
+                    const image = card.querySelector("img");
+                    const wrap = document.createElement("div");
+                    wrap.className = "trending-thumbnail";
+                    const rank = document.createElement("span");
+                    rank.className = "trending-rank";
+                    rank.textContent = (offset + index + 1) + "位";
+                    rank.title = "高評価純増数：+" + item.increase;
+                    image.before(wrap);
+                    wrap.append(image, rank);
+                }
+
                 fragment.append(card);
             }
             archiveList.append(fragment);
@@ -2274,10 +2347,8 @@ await initArticleComments(foundArticle, headerReady);
             showMessage("読み込み中…");
 
             try {
-                // 人気記事は選定済みの一覧。それ以外は20件単位で通信する。
-                const url = kind === "popular"
-                    ? path
-                    : path + (path.includes("?") ? "&" : "?") + "offset=" + offset;
+                // 各一覧を20件ずつ取得する。
+                const url = path + (path.includes("?") ? "&" : "?") + "offset=" + offset;
                 const data = await rrRequest(url);
 
                 // 別のタブ・検索・並び替えに移動済みなら描画しない
@@ -2285,7 +2356,8 @@ await initArticleComments(foundArticle, headerReady);
 
                 const items = kind === "series-list" ? data.series : data.articles;
                 if (!Array.isArray(items) ||
-                    (kind !== "popular" && typeof data.has_more !== "boolean")) {
+                    typeof data.has_more !== "boolean" ||
+                    (kind === "trending" && typeof data.ready !== "boolean")) {
                     throw new Error("invalid_response");
                 }
 
@@ -2297,17 +2369,21 @@ await initArticleComments(foundArticle, headerReady);
                 if (kind === "series-list") {
                     showSeries(items);
                 } else {
-                    showArchive(items);
+                    showArchive(items, kind, offset);
                 }
 
                 // 実際に取得できた件数だけ、次の取得位置を進める
                 nextOffset = offset + items.length;
-                hasMore = kind !== "popular" && data.has_more && items.length > 0;
+                hasMore = data.has_more && items.length > 0;
                 moreButton.hidden = !hasMore;
                 moreButton.textContent = "もっと見る";
 
                 if (nextOffset === 0) {
-                    showMessage(kind === "search"
+                    showMessage(kind === "trending"
+                        ? (data.ready
+                            ? "直近の集計で高評価が増えた記事はありません。"
+                            : "初回の12時間集計を待っています。")
+                        : kind === "search"
                         ? "残念ながらそのワードの記事は見つかりませんでした"
                         : kind === "series-list"
                             ? "公開シリーズはありません"
@@ -2378,7 +2454,7 @@ await initArticleComments(foundArticle, headerReady);
             const requestedSearch = (params.get("search") ?? "").trim();
             const requestedMode = params.get("mode");
             const mode = requestedSearch ? "search" :
-                ["latest", "popular", "series"].includes(requestedMode) ? requestedMode : "latest";
+                ["latest", "popular", "trending", "series"].includes(requestedMode) ? requestedMode : "latest";
 
             searchElement.value = requestedSearch;
             archiveTabs.forEach(function(tab) {
@@ -2392,7 +2468,10 @@ await initArticleComments(foundArticle, headerReady);
                     encodeURIComponent(requestedSearch.toLowerCase()));
             }
             if (mode === "popular") {
-                return startView("popular", "/api/articles/selection");
+                return startView("popular", "/api/articles/popular");
+            }
+            if (mode === "trending") {
+                return startView("trending", "/api/articles/trending");
             }
             if (mode === "series") {
                 return startView("series-list", "/api/articles/series");
@@ -2424,11 +2503,14 @@ await initArticleComments(foundArticle, headerReady);
 
 // 各欄に必要な公開記事・シリーズ・選定結果を取得する
 // 1つのAPIが失敗しても、他の欄は表示できるようにする
-const [latestResult, seriesResult, selectionResult] = await Promise.allSettled([
+const [latestResult, seriesResult, selectionResult, trendingResult] = await Promise.allSettled([
     rrRequest("/api/articles/list?offset=0"),
     rrRequest("/api/articles/series?offset=0"),
-    rrRequest("/api/articles/selection")
+    rrRequest("/api/articles/selection"),
+    rrRequest("/api/articles/trending?offset=0")
 ]);
+
+renderHomeTrending(trendingResult);
 
 const latestArticles = latestResult.status === "fulfilled"
     ? latestResult.value.articles : [];

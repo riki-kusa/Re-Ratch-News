@@ -6095,3 +6095,27 @@ body[data-page="detail"] .detail-author-bio {
     }
 
 }
+
+/* 急上昇記事の集計状況 */
+.trending-status {
+    color: #777;
+    font-size: 13px;
+}
+
+/* 記事一覧の急上昇カード：既存のサムネイルサイズを維持 */
+.archive-trending-card .trending-thumbnail {
+    width: 250px;
+    flex: 0 0 250px;
+}
+
+.archive-trending-card .trending-thumbnail img {
+    display: block;
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    .archive-trending-card .trending-thumbnail {
+        width: 110px;
+        flex: 0 0 110px;
+    }
+}

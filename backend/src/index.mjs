@@ -2157,6 +2157,8 @@ if ([
     "/api/articles/series/detail",
     "/api/articles/profile",
     "/api/articles/search",
+    "/api/articles/popular",
+    "/api/articles/trending",
     "/api/articles/selection"
 ].includes(path)) {
     if (request.method !== "GET") {
@@ -2295,26 +2297,75 @@ if ([
         return json({ articles: data.items, has_more: data.has_more });
     }
 
-    if (path === "/api/articles/selection") {
-        // 旧articles.jsonのトピック選定結果と人気順を引き継いだ固定ID。
-        // Scratchの統計を再取得したり、新しい選定・順位付けを行ったりしない。
-        const topicId = 1390883910;
-        const popularIds = [1319983230,1307199866,1390883910,1378321094,1399301417,1399302174];
+    // 人気記事：現在の高評価総数が多い順。
+    const popularSql = `
+        SELECT ${articleColumns}, t.like_count
+        FROM articles
+        JOIN article_like_totals AS t ON t.article_id = articles.id
+        WHERE articles.status = 'public' AND t.like_count > 0
+        ORDER BY t.like_count DESC, t.article_id DESC
+        LIMIT ? OFFSET ?
+    `;
 
-        // 記事内容と掲載状態は現在のD1を正とする。
-        // 非公開・削除済みの記事は表示しない。
-        const ids = [...new Set([topicId, ...popularIds])];
+    if (path === "/api/articles/popular") {
+        const result = await env.DB.prepare(popularSql)
+            .bind(pageSize + 1, offset).all();
+        const data = page(result.results);
+        return json({ articles: data.items, has_more: data.has_more });
+    }
+
+    if (path === "/api/articles/trending") {
+        // DBの時計で、終了済みの直近12時間を求める。単位は秒。
+        // JST 0時・12時の境界 = UTC 15時・3時。
+        const period = await env.DB.prepare(`
+            SELECT first_period,
+                ((unixepoch() + 32400) / 43200 - 1)
+                * 43200 - 32400 AS period_start
+            FROM article_ranking_state WHERE id = 1
+        `).first();
+
+        // 最初の完全な12時間が経過するまでは順位を作らない。
+        if (!period || period.period_start < period.first_period) {
+            return json({ articles: [], has_more: false, ready: false });
+        }
+
         const result = await env.DB.prepare(`
-            SELECT ${articleColumns}
+            SELECT ${articleColumns}, d.delta AS increase
             FROM articles
-            WHERE status = 'public'
-              AND id IN (${ids.map(() => "?").join(", ")})
-        `).bind(...ids).all();
+            JOIN article_like_deltas AS d ON d.article_id = articles.id
+            WHERE articles.status = 'public'
+              AND d.period_start = ? AND d.delta > 0
+            ORDER BY d.delta DESC, d.article_id DESC
+            LIMIT ? OFFSET ?
+        `).bind(period.period_start, pageSize + 1, offset).all();
+        const data = page(result.results);
 
-        const byId = new Map(result.results.map(row => [row.id, row]));
-        const topic = byId.get(topicId) ?? null;
-        const articles = popularIds.map(id => byId.get(id)).filter(Boolean);
-        return json({ topic, articles, has_more: false });
+        return json({
+            articles: data.items,
+            has_more: data.has_more,
+            ready: true,
+            period_start: period.period_start * 1000,
+            period_end: (period.period_start + 43200) * 1000
+        });
+    }
+
+    if (path === "/api/articles/selection") {
+        // トピックは従来の固定選定を維持する。
+        const topicId = 1390883910;
+        const [topicResult, popularResult] = await env.DB.batch([
+            env.DB.prepare(`
+                SELECT ${articleColumns}
+                FROM articles
+                WHERE status = 'public' AND id = ?
+            `).bind(topicId),
+            env.DB.prepare(popularSql).bind(10, 0)
+        ]);
+
+        return json({
+            topic: topicResult.results[0] ?? null,
+            articles: popularResult.results,
+            has_more: false
+        });
     }
 
     // 公開プロフィール：表示ページによらず、本人の公開記事と
