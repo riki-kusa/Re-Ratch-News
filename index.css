@@ -6037,6 +6037,8 @@ body[data-page="detail"]
 }
 
 
+/* プロフィールページの自己紹介 */
+
 .profile-edit-form .profile-bio {
     margin: 14px 0 18px;
 
@@ -6053,12 +6055,15 @@ body[data-page="detail"]
     margin-top: 14px;
 }
 
-/* 記事詳細の投稿者紹介 */
+
+/* 記事詳細ページの自己紹介 */
 
 body[data-page="detail"] .detail-author-bio {
-    margin: 12px 0 0 72px;
-    font-size: 14px;
+    margin: 14px 0 0;
+
+    font-size: 15px;
     line-height: 1.75;
+    color: #444444;
 }
 
 
@@ -6066,9 +6071,7 @@ body[data-page="detail"] .detail-author-bio {
 
 @media (max-width: 768px) {
 
-    .profile-edit-form .profile-bio,
-    .profile-edit-form .profile-bio-editor,
-    .profile-stats {
+    .profile-edit-form .profile-bio-editor {
         margin-left: 86px;
     }
 
@@ -6079,14 +6082,11 @@ body[data-page="detail"] .detail-author-bio {
 
 @media (max-width: 640px) {
 
-    .profile-edit-form .profile-bio,
-    .profile-edit-form .profile-bio-editor,
-    .profile-stats,
-    body[data-page="detail"] .detail-author-bio {
+    .profile-edit-form .profile-bio-editor {
         margin-left: 0;
     }
 
-    .profile-bio {
+    .profile-edit-form .profile-bio {
         margin-top: 12px;
     }
 
