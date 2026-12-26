@@ -4382,7 +4382,7 @@ header:has(.login) {
     .profile-actions .detail-action {
         width: 22px;
         height: 22px;
-        min-height: 44px;
+        min-height: 22px;
 
         padding: 0;
         gap: 0;
@@ -6037,21 +6037,21 @@ body[data-page="detail"]
 }
 
 
-/* 自己紹介と統計情報を名前の位置に揃える */
+.profile-edit-form .profile-bio {
+    margin: 14px 0 18px;
 
-.profile-edit-form .profile-bio,
-.profile-edit-form .profile-bio-editor,
-.profile-stats {
-    margin-left: 122px;
-    margin-top: 14px;
-}
-
-.profile-bio {
     font-size: 15px;
     line-height: 1.75;
     color: #444444;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
+.profile-stats {
+    margin-left: 0;
+    margin-top: 14px;
+}
 
 /* 記事詳細の投稿者紹介 */
 
