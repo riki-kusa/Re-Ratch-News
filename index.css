@@ -5924,3 +5924,13 @@ body[data-page="detail"]
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+
+/* 表示名に添えるScratchユーザー名 */
+
+.rr-scratch-handle {
+    color: #777777;
+    font-size: 0.8em;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
