@@ -68,6 +68,17 @@ function restrictionResponse(restriction) {
     }, 403);
 }
 
+// Scratch IDで会員情報を照合し、表示名だけを現在の設定に切り替える。
+// 会員情報のない旧記事は従来のScratchユーザー名を使用する。
+// tableには固定されたテーブル名・別名だけを渡す。
+function articleDisplayName(table) {
+    return `COALESCE(
+        (SELECT COALESCE(NULLIF(u.display_name, ''), u.username)
+         FROM users AS u WHERE u.scratch_id = ${table}.author_id),
+        ${table}.author
+    ) AS author_display_name`;
+}
+
 // 記事の高評価数と本人の操作状態を取得するSQL
 const ARTICLE_REACTION_FIELDS = `
     (
@@ -1167,7 +1178,9 @@ if (restriction) {
     return json({
         ok: true,
         id: result.results[0].id,
-        created_at: result.results[0].created_at
+        created_at: result.results[0].created_at,
+        author: session.username,
+        author_display_name: session.display_name || session.username
     }, 201);
 
     // 保存できなかった場合
@@ -1360,6 +1373,7 @@ if (path === "/api/comments/list") {
             END AS author_id,
 
             u.username AS author,
+            COALESCE(NULLIF(u.display_name, ''), u.username) AS author_display_name,
 
             CASE WHEN c.status = 'public'
                 THEN c.body
@@ -1450,6 +1464,7 @@ if (path === "/api/notifications/list") {
             n.type,
             n.actor_id,
             u.username AS actor,
+            COALESCE(NULLIF(u.display_name, ''), u.username) AS actor_display_name,
             n.article_id,
             a.title AS article_title,
             n.comment_id,
@@ -1635,6 +1650,7 @@ if (path === "/api/follows/list") {
     const [list,count] = await env.DB.batch([
         env.DB.prepare(
             "SELECT u.scratch_id AS id,u.username, " +
+            "COALESCE(NULLIF(u.display_name, ''), u.username) AS display_name, " +
             "(SELECT COUNT(*) FROM articles a " +
             "WHERE a.author_id=u.scratch_id AND a.status='public') AS article_count " +
             "FROM user_follows f JOIN users u ON u.scratch_id=f." + other +
@@ -1997,6 +2013,7 @@ if (path === "/api/me/saves") {
             a.id,
             a.author_id,
             a.author,
+            ${articleDisplayName("a")},
             a.title,
             a.image,
             a.published_at
@@ -2073,7 +2090,9 @@ const userId = session?.id ?? null;
 
 // 記事情報・高評価数・本人の操作状態を同時に取得
 const row = await env.DB.prepare(`
-    SELECT a.*, ${ARTICLE_REACTION_FIELDS}
+    SELECT a.*, ${articleDisplayName("a")},
+        COALESCE((SELECT u.bio FROM users AS u WHERE u.scratch_id = a.author_id), '') AS author_bio,
+        ${ARTICLE_REACTION_FIELDS}
     FROM articles AS a
     WHERE a.id = ?
       AND a.status = 'public'
@@ -2153,7 +2172,7 @@ if ([
     const pageSize = 20;
     // SQLへ入れる並び順はこの固定値だけ。URLの値を直接埋め込まない。
     const direction = params.get("sort") === "old" ? "ASC" : "DESC";
-    const articleColumns = `id, author_id, author, title, image, published_at,
+    const articleColumns = `id, author_id, author, ${articleDisplayName("articles")}, title, image, published_at,
         substr(trim(replace(body, '[RERATCH-EMBED]', '')), 1, 30) AS body_preview`;
 
     // 21件目を取得して、次のページが存在するか確認する。
@@ -2236,7 +2255,7 @@ if ([
             return json({ error: "invalid_search" }, 400);
         }
 
-        // 複数の検索語はAND、各語についてタイトル・本文・クレジットはOR。
+        // 複数の検索語はAND、各語についてタイトル・本文・クレジット・表示名はOR。
         // instrを使うので、%や_なども普通の文字として検索できる。
         // SQLite lower/NOCASEは英字の大文字小文字を区別しない。
         const filters = [];
@@ -2245,9 +2264,10 @@ if ([
             const fields = [
                 "instr(lower(title), lower(?)) > 0",
                 "instr(lower(body), lower(?)) > 0",
-                "instr(lower(credits), lower(?)) > 0"
+                "instr(lower(credits), lower(?)) > 0",
+                "EXISTS (SELECT 1 FROM users AS u WHERE u.scratch_id = articles.author_id AND instr(lower(u.display_name), lower(?)) > 0)"
             ];
-            values.push(word, word, word);
+            values.push(word, word, word, word);
 
             // Scratchユーザー名は部分一致ではなく完全一致。
             if (/^[a-zA-Z0-9_-]+$/.test(word)) {
