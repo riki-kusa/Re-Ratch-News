@@ -3442,6 +3442,7 @@ body[data-page="profile"] .profile-main {
 .profile-person-link {
     color: #950101;
     font-size: 12px;
+    margin-top: auto;
 }
 
 .profile-person:hover .profile-person-name {
