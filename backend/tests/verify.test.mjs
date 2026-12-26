@@ -11,7 +11,11 @@ raw.exec(`
     CREATE TABLE users (
         scratch_id INTEGER PRIMARY KEY,
         username TEXT NOT NULL COLLATE NOCASE UNIQUE,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        display_name TEXT CHECK (
+            display_name IS NULL OR length(display_name) BETWEEN 1 AND 40
+        ),
+        bio TEXT NOT NULL DEFAULT '' CHECK (length(bio) <= 200)
     );
 
     CREATE TABLE auth_challenges (
