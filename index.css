@@ -4329,8 +4329,8 @@ header:has(.login) {
     }
 
     .profile-actions .detail-action {
-        width: 44px;
-        height: 44px;
+        width: 22px;
+        height: 22px;
         min-height: 44px;
 
         padding: 0;
