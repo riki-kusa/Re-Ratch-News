@@ -919,6 +919,15 @@ export function initNotifications({
     // 通常コメント通知
     function createCommentNotice(notice) {
 
+        const actorName =
+            notice.actor_display_name || notice.actor || "";
+
+        // 表示名が異なる場合も、Scratchアカウントを確認できるようにする
+        const actorLabel =
+            notice.actor && actorName !== notice.actor
+                ? actorName + " (@" + notice.actor + ")"
+                : actorName;
+
         const item = node("li");
 
         const link = node(
@@ -1003,7 +1012,7 @@ export function initNotifications({
 
                 "span",
 
-                (notice.actor || "") + " さん",
+                actorLabel + " さん",
 
                 "notification-actor"
             ),
