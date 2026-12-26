@@ -76,6 +76,46 @@
                 </section>
             
         </section>
+
+
+        <section class="trending" hidden>
+
+    <div class="section-heading">
+        <h2>急上昇記事</h2>
+        <span>TRENDING</span>
+    </div>
+
+    <div class="carousel-shell">
+
+        <button type="button" class="carousel-prev"
+            aria-label="前へ"></button>
+
+        <div class="carousel-window">
+            <div class="trending-grid carousel"></div>
+        </div>
+
+        <button type="button" class="carousel-next"
+            aria-label="次へ"></button>
+
+    </div>
+
+    <template id="trending-card-template">
+
+        <a class="popular-card trending-card">
+
+            <div class="trending-thumbnail">
+                <img alt="記事のサムネイル">
+                <span class="trending-rank"></span>
+            </div>
+
+            <h3 class="popular-title"></h3>
+            <p class="popular-date"></p>
+
+        </a>
+
+    </template>
+
+</section>
     
     
         <section class="popular">
