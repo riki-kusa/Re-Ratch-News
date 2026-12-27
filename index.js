@@ -2032,10 +2032,9 @@ function rrRenderTopics(result) {
 
     const prev = card.querySelector(".carousel-prev");
     const next = card.querySelector(".carousel-next");
-    const toggle = area.querySelector(".topic-toggle");
 
     if (!viewport || !grid || !copy ||
-        !prev || !next || !toggle) {
+        !prev || !next) {
         status.textContent = "トピックを表示できませんでした。";
         return;
     }
@@ -2121,9 +2120,6 @@ function rrRenderTopics(result) {
     let embla = null;
     let timer = null;
 
-    let paused = motion.matches;
-    let hovered = false;
-    let focused = false;
     let dragging = false;
 
 
@@ -2216,29 +2212,26 @@ function rrRenderTopics(result) {
 
     // 7秒ごとの自動切り替え
 
-    function scheduleNext() {
+function scheduleNext() {
 
-        clearTimeout(timer);
+    clearTimeout(timer);
 
-        if (
-            topics.length < 2 ||
-            paused ||
-            hovered ||
-            focused ||
-            dragging ||
-            document.hidden
-        ) {
-            return;
-        }
-
-        timer = setTimeout(function() {
-
-            moveTopic(1);
-
-        }, 7000);
-
+    if (
+        topics.length < 2 ||
+        motion.matches ||
+        dragging ||
+        document.hidden
+    ) {
+        return;
     }
 
+    timer = setTimeout(function() {
+
+        moveTopic(1);
+
+    }, 7000);
+
+}
 
     // カルーセルを画像領域だけに適用する
 
