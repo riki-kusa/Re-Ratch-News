@@ -2303,58 +2303,7 @@ function scheduleNext() {
     });
 
 
-    // マウスを重ねている間は自動切り替えを停止
 
-    area.addEventListener("pointerenter", function(event) {
-
-        if (event.pointerType !== "mouse") return;
-
-        hovered = true;
-        scheduleNext();
-
-    });
-
-    area.addEventListener("pointerleave", function() {
-
-        hovered = false;
-        scheduleNext();
-
-    });
-
-
-    // キーボード操作中も停止
-
-    area.addEventListener("focusin", function() {
-
-        focused = true;
-        scheduleNext();
-
-    });
-
-    area.addEventListener("focusout", function(event) {
-
-        focused = area.contains(event.relatedTarget);
-        scheduleNext();
-
-    });
-
-
-    // 一時停止・再開
-
-    function updateToggle() {
-
-        toggle.textContent = paused ? "再生" : "一時停止";
-
-    }
-
-    toggle.addEventListener("click", function() {
-
-        paused = !paused;
-
-        updateToggle();
-        scheduleNext();
-
-    });
 
 
     // 別のタブを閲覧している間は停止
