@@ -2318,12 +2318,11 @@ function scheduleNext() {
 
     prev.hidden = topics.length < 2;
     next.hidden = topics.length < 2;
-    toggle.hidden = topics.length < 2;
+
 
 
     // 初期表示
 
-    updateToggle();
     updateTopic(0);
     scheduleNext();
 
