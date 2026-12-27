@@ -643,19 +643,28 @@ header {
     position: relative;
     isolation: isolate;
     display: block;
+
     width: 100%;
-    padding: 0;
+    padding: 12px;
+
     border-radius: 12px;
     overflow: hidden;
     clip-path: inset(0 round 12px);
+
     background-color: #f4f4f4;
     color: #222222;
 }
 
-/* 画像から背景の色合いを作る */
+.topic-card[hidden] {
+    display: none;
+}
+
+/* 画像からカード全体の背景色を生成 */
+
 .news-card::before {
     content: "";
     position: absolute;
+
     inset: -40px;
     z-index: -1;
 
@@ -665,19 +674,31 @@ header {
 
     filter: blur(40px);
     opacity: 0.14;
+
     pointer-events: none;
 }
 
+.topic-stage .carousel-window {
+    border-radius: 8px;
+}
 
 .news-visual {
     position: relative;
     isolation: isolate;
+
+    display: block;
+    width: 100%;
+    min-width: 0;
+
     overflow: hidden;
+
+    aspect-ratio: 12 / 5;
 }
 
 .news-visual::before {
     content: "";
     position: absolute;
+
     inset: -30px;
     z-index: -1;
 
@@ -689,59 +710,98 @@ header {
 }
 
 .news-image {
+    position: absolute;
+    inset: 0;
+
     display: block;
     width: 100%;
-    height: auto;
-}
+    height: 100%;
 
-.news-card:hover .news-image {
-    transform: scale(1.04);
-}
-
-.news-info {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: 12px;
-    row-gap: 4px;
-    padding: 8px 14px 14px;
-}
-
-.news-description {
-    grid-column: 1 / -1;
-    color: #666666;
-    font-size: 13px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
-
-.news-title {
-    grid-column: 1 / -1;
-    grid-row: 1;
-
-    color: #222222;
-    font-size: 24px;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
+    object-fit: contain;
+    object-position: center;
 }
 
 .topic-grid.carousel {
     grid-auto-columns: 100%;
-    column-gap: 12px;
+    column-gap: 0;
+}
+
+.news-info {
+    display: grid;
+    gap: 4px;
+
+    padding: 10px 4px 2px;
+    min-width: 0;
+}
+
+.news-title {
+    color: #222222;
+    font-size: 24px;
+    line-height: 1.4;
+
+    overflow-wrap: anywhere;
+}
+
+.news-description {
+    color: #666666;
+    font-size: 13px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+/* 文章を同じ位置に重ねる */
+
+.topic-copy {
+    display: grid;
+    min-width: 0;
+}
+
+.topic-copy-item {
+    grid-area: 1 / 1;
+
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.topic-copy-item.is-active {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+
+    animation: topic-copy-fade 0.2s ease;
+}
+
+@keyframes topic-copy-fade {
+
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+
 }
 
 .topic-status:not([hidden]) {
     display: grid;
     place-items: center;
+
     min-height: 260px;
+
     color: #777777;
     font-size: 13px;
 }
 
-
-.news-card:focus-visible {
+.topic-slide:focus-visible,
+.topic-copy-item:focus-visible {
     outline: 2px solid #950101;
-    outline-offset: 3px;
+    outline-offset: -3px;
 }
+
+
 
 
 .latest {
@@ -6117,4 +6177,104 @@ body[data-page="detail"] .detail-author-bio {
         width: 110px;
         flex: 0 0 110px;
     }
+}
+
+/* トピック専用の矢印 */
+
+.topic .topic-stage > .carousel-prev,
+.topic .topic-stage > .carousel-next {
+    width: 44px;
+    height: 44px;
+
+    top: 50%;
+    transform: translateY(-50%);
+
+    background: rgba(255, 255, 255, 0.94);
+    color: #333333;
+
+    border-radius: 50%;
+}
+
+.topic .topic-stage > .carousel-prev {
+    left: 12px;
+}
+
+.topic .topic-stage > .carousel-next {
+    right: 12px;
+}
+
+.topic .topic-stage > .carousel-prev::before,
+.topic .topic-stage > .carousel-next::before {
+    width: 11px;
+    height: 11px;
+}
+
+
+/* 見出し右側の一時停止ボタン */
+
+.topic-area .topic-toggle {
+    margin-left: auto;
+
+    padding: 4px 8px;
+
+    border: none;
+    border-radius: 4px;
+
+    background: transparent;
+    color: #777777;
+
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.topic-area .topic-toggle:hover {
+    background-color: #f2f2f2;
+    color: #333333;
+}
+
+.topic-area .topic-toggle[hidden] {
+    display: none;
+}
+
+
+/* ライブラリの読み込み失敗時 */
+
+.topic-grid.is-fallback {
+    transition: transform 0.5s ease;
+}
+
+
+/* スマートフォン */
+
+@media (max-width: 640px) {
+
+    .topic .topic-stage > .carousel-prev,
+    .topic .topic-stage > .carousel-next {
+        width: 40px;
+        height: 40px;
+    }
+
+    .topic .topic-stage > .carousel-prev {
+        left: 8px;
+    }
+
+    .topic .topic-stage > .carousel-next {
+        right: 8px;
+    }
+
+}
+
+
+/* アニメーション軽減設定 */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .topic-copy-item.is-active {
+        animation: none;
+    }
+
+    .topic-grid.is-fallback {
+        transition: none;
+    }
+
 }
