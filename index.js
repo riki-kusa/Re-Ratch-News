@@ -2010,38 +2010,381 @@ async function rrLoadTopics() {
 }
 
 function rrRenderTopics(result) {
-    const shell = document.querySelector(".topic .carousel-shell");
-    const grid = document.querySelector(".topic-grid");
-    const status = document.querySelector(".topic-status");
-    const template = document.querySelector("#topic-card-template");
+
+    const area = document.querySelector(".topic-area");
+
+    if (!area) return;
+
+    const card = area.querySelector(".topic-card");
+    const status = area.querySelector(".topic-status");
+    const template = area.querySelector("#topic-card-template");
+
+    if (!card || !status || !template) {
+        if (status) {
+            status.textContent = "トピックを表示できませんでした。";
+        }
+        return;
+    }
+
+    const viewport = card.querySelector(".carousel-window");
+    const grid = card.querySelector(".topic-grid");
+    const copy = card.querySelector(".topic-copy");
+
+    const prev = card.querySelector(".carousel-prev");
+    const next = card.querySelector(".carousel-next");
+    const toggle = area.querySelector(".topic-toggle");
+
+    if (!viewport || !grid || !copy ||
+        !prev || !next || !toggle) {
+        status.textContent = "トピックを表示できませんでした。";
+        return;
+    }
 
     if (result.status !== "fulfilled") {
         status.textContent = "トピックを取得できませんでした。";
         return;
     }
-    if (!result.value.length) {
+
+    const topics = result.value;
+
+    if (!topics.length) {
         status.textContent = "現在掲載中のトピックはありません。";
         return;
     }
 
-    for (const item of result.value) {
-        const card = template.content.firstElementChild.cloneNode(true);
-        const image = card.querySelector(".news-image");
+    let current = 0;
 
-        card.href = item.url;
-        card.querySelector(".news-title").textContent = item.title;
-        card.querySelector(".news-description").textContent = item.description;
+    grid.replaceChildren();
+    copy.replaceChildren();
 
-        image.addEventListener("load", () => {
-            card.style.setProperty("--topic-image", `url("${image.src}")`);
+
+    // JSONから画像と文章を別々に生成する
+
+    topics.forEach(function(item, index) {
+
+        const fragment = template.content.cloneNode(true);
+
+        const slide = fragment.querySelector(".topic-slide");
+        const image = slide.querySelector(".news-image");
+        const info = fragment.querySelector(".topic-copy-item");
+
+        slide.href = item.url;
+        slide.setAttribute("aria-label", item.title);
+
+        info.href = item.url;
+
+        info.querySelector(".news-title").textContent =
+            item.title;
+
+        info.querySelector(".news-description").textContent =
+            item.description;
+
+
+        // 各画像から背景を生成する
+
+        image.addEventListener("load", function() {
+
+            const background = `url("${image.src}")`;
+
+            slide.style.setProperty(
+                "--topic-image",
+                background
+            );
+
+            if (index === current) {
+                card.style.setProperty(
+                    "--topic-image",
+                    background
+                );
+            }
+
         });
+
         setArticleImage(image, item.image, "kari.png");
-        grid.append(card);
+
+        grid.append(slide);
+        copy.append(info);
+
+    });
+
+
+    card.hidden = false;
+    status.hidden = true;
+
+    const slides = Array.from(grid.children);
+    const texts = Array.from(copy.children);
+
+    const motion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    );
+
+    let embla = null;
+    let timer = null;
+
+    let paused = motion.matches;
+    let hovered = false;
+    let focused = false;
+    let dragging = false;
+
+
+    // 選択された画像にタイトルと説明文を同期する
+
+    function updateTopic(index) {
+
+        current = index;
+
+        texts.forEach(function(text, i) {
+
+            const active = i === index;
+
+            text.classList.toggle("is-active", active);
+
+            text.setAttribute(
+                "aria-hidden",
+                String(!active)
+            );
+
+            text.tabIndex = active ? 0 : -1;
+
+            slides[i].tabIndex = active ? 0 : -1;
+
+            slides[i].setAttribute(
+                "aria-hidden",
+                String(!active)
+            );
+
+        });
+
+        const image = slides[index].querySelector("img");
+
+        if (image.complete && image.naturalWidth) {
+
+            card.style.setProperty(
+                "--topic-image",
+                `url("${image.src}")`
+            );
+
+        }
+
+        // Emblaが利用できない場合の切り替え
+
+        if (!embla) {
+            grid.style.transform =
+                `translateX(${-index * 100}%)`;
+        }
+
     }
 
-    shell.hidden = false;
-    status.hidden = true;
-    setupCarousel(grid);
+
+    // 前後の画像へ移動する
+
+    function moveTopic(direction) {
+
+        const target =
+            (current + direction + topics.length) %
+            topics.length;
+
+        if (embla) {
+
+            if (direction > 0 && embla.canScrollNext()) {
+
+                embla.scrollNext(motion.matches);
+
+            } else if (
+                direction < 0 &&
+                embla.canScrollPrev()
+            ) {
+
+                embla.scrollPrev(motion.matches);
+
+            } else {
+
+                embla.scrollTo(target, motion.matches);
+
+            }
+
+        } else {
+
+            updateTopic(target);
+
+        }
+
+        scheduleNext();
+
+    }
+
+
+    // 7秒ごとの自動切り替え
+
+    function scheduleNext() {
+
+        clearTimeout(timer);
+
+        if (
+            topics.length < 2 ||
+            paused ||
+            hovered ||
+            focused ||
+            dragging ||
+            document.hidden
+        ) {
+            return;
+        }
+
+        timer = setTimeout(function() {
+
+            moveTopic(1);
+
+        }, 7000);
+
+    }
+
+
+    // カルーセルを画像領域だけに適用する
+
+    if (
+        topics.length > 1 &&
+        typeof EmblaCarousel === "function"
+    ) {
+
+        try {
+
+            embla = EmblaCarousel(viewport, {
+                loop: true,
+                align: "start",
+                slidesToScroll: 1
+            });
+
+        } catch (error) {
+
+            console.warn("トピックの初期化失敗:", error);
+
+        }
+
+    }
+
+    if (embla) {
+
+        // 画像の選択が変わった際に文章も変更する
+
+        embla.on("select", function(api) {
+
+            updateTopic(api.selectedScrollSnap());
+            scheduleNext();
+
+        });
+
+        embla.on("pointerDown", function() {
+
+            dragging = true;
+            scheduleNext();
+
+        });
+
+        embla.on("pointerUp", function() {
+
+            dragging = false;
+            scheduleNext();
+
+        });
+
+    } else {
+
+        grid.classList.add("is-fallback");
+
+    }
+
+
+    // 矢印による手動切り替え
+
+    prev.addEventListener("click", function() {
+
+        moveTopic(-1);
+
+    });
+
+    next.addEventListener("click", function() {
+
+        moveTopic(1);
+
+    });
+
+
+    // マウスを重ねている間は自動切り替えを停止
+
+    area.addEventListener("pointerenter", function(event) {
+
+        if (event.pointerType !== "mouse") return;
+
+        hovered = true;
+        scheduleNext();
+
+    });
+
+    area.addEventListener("pointerleave", function() {
+
+        hovered = false;
+        scheduleNext();
+
+    });
+
+
+    // キーボード操作中も停止
+
+    area.addEventListener("focusin", function() {
+
+        focused = true;
+        scheduleNext();
+
+    });
+
+    area.addEventListener("focusout", function(event) {
+
+        focused = area.contains(event.relatedTarget);
+        scheduleNext();
+
+    });
+
+
+    // 一時停止・再開
+
+    function updateToggle() {
+
+        toggle.textContent = paused ? "再生" : "一時停止";
+
+    }
+
+    toggle.addEventListener("click", function() {
+
+        paused = !paused;
+
+        updateToggle();
+        scheduleNext();
+
+    });
+
+
+    // 別のタブを閲覧している間は停止
+
+    document.addEventListener(
+        "visibilitychange",
+        scheduleNext
+    );
+
+
+    // トピックが1件だけなら操作ボタンを非表示にする
+
+    prev.hidden = topics.length < 2;
+    next.hidden = topics.length < 2;
+    toggle.hidden = topics.length < 2;
+
+
+    // 初期表示
+
+    updateToggle();
+    updateTopic(0);
+    scheduleNext();
+
 }
 
 
