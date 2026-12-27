@@ -36,19 +36,34 @@
                         <span>FEATURED</span>
                     </div>
             
-                    <article class="topic">
-                        <a href="" class="news-card">
-                            <div class="news-visual">
-                               <img class="news-image" src="" alt="記事のサムネイル">
+                    <div class="topic">
+                        <div class="carousel-shell" hidden>
+                            <button type="button" class="carousel-prev"
+                                aria-label="前へ"></button>
+
+                            <div class="carousel-window">
+                                <div class="topic-grid carousel"></div>
                             </div>
 
-                            <div class="news-info">
-                               <p class="news-subtitle"></p>
-                               <h2 class="news-title"></h2>
-                               <p class="news-author"></p>
-                            </div>
-                        </a>
-                   </article>
+                            <button type="button" class="carousel-next"
+                                aria-label="次へ"></button>
+                        </div>
+
+                        <p class="topic-status" role="status">読み込み中…</p>
+
+                        <template id="topic-card-template">
+                            <a class="news-card">
+                                <div class="news-visual">
+                                    <img class="news-image" alt="">
+                                </div>
+
+                                <div class="news-info">
+                                    <h2 class="news-title"></h2>
+                                    <p class="news-description"></p>
+                                </div>
+                            </a>
+                        </template>
+                    </div>
             
                 </div>
             

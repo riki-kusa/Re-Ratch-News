@@ -1954,9 +1954,100 @@ function initArticleReactions(
 }
 
 
+// JSONのfile・imageはtopicsフォルダを基準としたパス。
+async function rrLoadTopics() {
+    const base = new URL("/Re-Ratch-News/topics/", location.origin);
+    const response = await fetch(new URL("topics.json", base));
+    if (!response.ok) throw new Error("topics_unavailable");
+
+    const entries = await response.json();
+    if (!Array.isArray(entries)) throw new Error("invalid_topics");
+
+    // 各HTMLを並行取得する。結果の順番はJSONの順番のまま。
+    const results = await Promise.allSettled(entries.map(async item => {
+        if (!item || typeof item.file !== "string" ||
+            typeof item.image !== "string" ||
+            typeof item.description !== "string") {
+            throw new Error("invalid_topic");
+        }
+
+        const page = new URL(item.file, base);
+        const image = new URL(item.image, base);
+
+        // サイト内のHTML・画像だけを許可する。
+        if (page.origin !== location.origin ||
+            !page.pathname.startsWith("/Re-Ratch-News/") ||
+            !page.pathname.endsWith(".html") ||
+            image.origin !== location.origin ||
+            !image.pathname.startsWith("/Re-Ratch-News/")) {
+            throw new Error("invalid_topic_path");
+        }
+
+        const html = await fetch(page, { redirect: "error" });
+        if (!html.ok) throw new Error("topic_unavailable");
+
+        // HTMLは解析するだけで、ページ内のスクリプトは実行しない。
+        const parsed = new DOMParser().parseFromString(
+            await html.text(), "text/html"
+        );
+        const title = parsed.querySelector("head title")?.textContent.trim();
+        if (!title) throw new Error("topic_title_missing");
+
+        return {
+            url: page.href,
+            title,
+            image: image.href,
+            description: item.description
+        };
+    }));
+
+    const topics = results
+        .filter(result => result.status === "fulfilled")
+        .map(result => result.value);
+
+    if (entries.length && !topics.length) throw new Error("topics_unavailable");
+    return topics;
+}
+
+function rrRenderTopics(result) {
+    const shell = document.querySelector(".topic .carousel-shell");
+    const grid = document.querySelector(".topic-grid");
+    const status = document.querySelector(".topic-status");
+    const template = document.querySelector("#topic-card-template");
+
+    if (result.status !== "fulfilled") {
+        status.textContent = "トピックを取得できませんでした。";
+        return;
+    }
+    if (!result.value.length) {
+        status.textContent = "現在掲載中のトピックはありません。";
+        return;
+    }
+
+    for (const item of result.value) {
+        const card = template.content.firstElementChild.cloneNode(true);
+        const image = card.querySelector(".news-image");
+
+        card.href = item.url;
+        card.querySelector(".news-title").textContent = item.title;
+        card.querySelector(".news-description").textContent = item.description;
+
+        image.addEventListener("load", () => {
+            card.style.setProperty("--topic-image", `url("${image.src}")`);
+        });
+        setArticleImage(image, item.image, "kari.png");
+        grid.append(card);
+    }
+
+    shell.hidden = false;
+    status.hidden = true;
+    setupCarousel(grid);
+}
+
+
 async function getArticles(headerReady) {
 
-    if (document.body.dataset.page === "tutorial") {
+    if (["tutorial", "topic"].includes(document.body.dataset.page)) {
         return;
     }
 
@@ -2501,58 +2592,25 @@ await initArticleComments(foundArticle, headerReady);
     }
 
 
-// 各欄に必要な公開記事・シリーズ・選定結果を取得する
-// 1つのAPIが失敗しても、他の欄は表示できるようにする
-const [latestResult, seriesResult, selectionResult, trendingResult] = await Promise.allSettled([
-    rrRequest("/api/articles/list?offset=0"),
-    rrRequest("/api/articles/series?offset=0"),
-    rrRequest("/api/articles/selection"),
-    rrRequest("/api/articles/trending?offset=0")
-]);
+// 一部の通信が失敗しても他の欄は表示する。
+const [latestResult, seriesResult, popularResult, trendingResult, topicsResult] =
+    await Promise.allSettled([
+        rrRequest("/api/articles/list?offset=0"),
+        rrRequest("/api/articles/series?offset=0"),
+        rrRequest("/api/articles/popular?offset=0"),
+        rrRequest("/api/articles/trending?offset=0"),
+        rrLoadTopics()
+    ]);
 
 renderHomeTrending(trendingResult);
+rrRenderTopics(topicsResult);
 
 const latestArticles = latestResult.status === "fulfilled"
     ? latestResult.value.articles : [];
 const seriesList = seriesResult.status === "fulfilled"
     ? seriesResult.value.series : [];
-const popularArticles = selectionResult.status === "fulfilled"
-    ? selectionResult.value.articles : [];
-const article = selectionResult.status === "fulfilled"
-    ? selectionResult.value.topic : null;
-
-if (article) {
-
-    const titleElement = document.querySelector(".topic .news-title");
-    titleElement.textContent = article.title;
-
-    const imageElement = document.querySelector(".topic .news-image");
-    setArticleImage(imageElement, article.image, "kari.png");
-
-    const linkElement = document.querySelector(".topic .news-card");
-    linkElement.href = "article/article.html?id=" + article.id;
-    imageElement.addEventListener("load", function() {
-        linkElement.style.setProperty(
-           "--topic-image",
-           `url("${imageElement.src}")`
-         );
-     });
-
-    const publishedDate = new Date(article.published_at)
-        .toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
-
-    document.querySelector(".topic .news-subtitle").textContent = publishedDate;
-    document.querySelector(".topic .news-author").textContent = article.author_display_name || article.author;
-
-} else if (selectionResult.status === "rejected") {
-    // 通信障害のときは空のテンプレートを表示せず、原因を案内する
-    const topicArea = document.querySelector(".topic-area");
-    topicArea.querySelector(".topic").textContent =
-        "トピックを取得できませんでした。再読み込みしてください。";
-} else {
-    // 選定記事が非公開なら代わりの記事を勝手に選定しない
-    document.querySelector(".topic-area").style.display = "none";
-}
+const popularArticles = popularResult.status === "fulfilled"
+    ? popularResult.value.articles : [];
 
 // 最新記事欄と、複製に使用する元のカードを取得
 const latestList = document.querySelector(".latest-list");
@@ -2621,7 +2679,7 @@ function updateLatestScroll() {
 
     popularGrid.replaceChildren();
 
-    if (selectionResult.status === "rejected") {
+    if (popularResult.status === "rejected") {
         popularGrid.textContent = "人気記事を取得できませんでした。再読み込みしてください。";
     } else if (popularArticles.length === 0) {
         popularGrid.textContent = "公開中の人気記事はありません。";

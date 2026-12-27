@@ -715,10 +715,12 @@ header {
     padding: 10px 4px 2px;
 }
 
-.news-subtitle {
+.news-description {
+    grid-column: 1 / -1;
     color: #666666;
     font-size: 13px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .news-title {
@@ -731,10 +733,17 @@ header {
     overflow-wrap: anywhere;
 }
 
-.news-author {
-    color: #666666;
+.topic-grid.carousel {
+    grid-auto-columns: 100%;
+    column-gap: 12px;
+}
+
+.topic-status:not([hidden]) {
+    display: grid;
+    place-items: center;
+    min-height: 260px;
+    color: #777777;
     font-size: 13px;
-    overflow-wrap: anywhere;
 }
 
 
@@ -3938,8 +3947,7 @@ body[data-page="profile"] .profile-main {
     font-size: 20px;
 }
 
-.news-subtitle,
-.news-author {
+.news-description {
     font-size: 12px;
 }
 
