@@ -222,4 +222,31 @@ h2 {
     }
 }
 
+.Main-Content .tutorial-faq {
+    margin: 10px 0;
 
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+}
+
+.Main-Content .tutorial-faq summary {
+    padding: 14px 16px;
+
+    color: #333333;
+    font-size: 15px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.Main-Content .tutorial-faq[open] summary {
+    border-bottom: 1px solid #dddddd;
+}
+
+.Main-Content .faq-answer {
+    padding: 14px 16px;
+
+    color: #555555;
+    font-size: 15px;
+    line-height: 1.8;
+}
