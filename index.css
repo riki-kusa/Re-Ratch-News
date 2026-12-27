@@ -6212,29 +6212,7 @@ body[data-page="detail"] .detail-author-bio {
 
 /* 見出し右側の一時停止ボタン */
 
-.topic-area .topic-toggle {
-    margin-left: auto;
 
-    padding: 4px 8px;
-
-    border: none;
-    border-radius: 4px;
-
-    background: transparent;
-    color: #777777;
-
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.topic-area .topic-toggle:hover {
-    background-color: #f2f2f2;
-    color: #333333;
-}
-
-.topic-area .topic-toggle[hidden] {
-    display: none;
-}
 
 
 /* ライブラリの読み込み失敗時 */
