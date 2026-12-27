@@ -644,7 +644,7 @@ header {
     isolation: isolate;
     display: block;
     width: 100%;
-    padding: 12px;
+    padding: 0;
     border-radius: 12px;
     overflow: hidden;
     clip-path: inset(0 round 12px);
@@ -673,8 +673,6 @@ header {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    border-radius: 8px;
-    aspect-ratio: 2.4 / 1;
 }
 
 .news-visual::before {
@@ -691,16 +689,9 @@ header {
 }
 
 .news-image {
-    position: absolute;
-    inset: 0;
     display: block;
     width: 100%;
-    height: 100%;
-
-    object-fit: contain;
-    object-position: center;
-
-    transition: transform 0.35s ease;
+    height: auto;
 }
 
 .news-card:hover .news-image {
@@ -712,7 +703,7 @@ header {
     grid-template-columns: max-content minmax(0, 1fr);
     column-gap: 12px;
     row-gap: 4px;
-    padding: 10px 4px 2px;
+    padding: 8px 14px 14px;
 }
 
 .news-description {
