@@ -1,11 +1,11 @@
 [
     {
-        "file": "test.html",
+        "file": "topic1.html",
         "image": "../kari.png",
         "description": "1件目のトピックの説明文です。"
     },
     {
-        "file": "test2.html",
+        "file": "topic2.html",
         "image": "../kari.png",
         "description": "2件目のトピックの説明文です。"
     }
