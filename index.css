@@ -926,9 +926,13 @@ header {
 }
 
 .popular-title {
-  font-size: 18px;
-  line-height: 1.5;
-  margin-top: 12px;
+    font-size: 18px;
+    line-height: 1.5;
+    margin-top: 12px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .popular-date {
