@@ -1802,6 +1802,17 @@ const NOTIFICATION_VISIBLE = `
         )
 
         OR (
+            n.type = 'article_like'
+            AND a.status = 'public'
+            AND u.scratch_id IS NOT NULL
+        )
+
+        OR (
+            n.type = 'follow'
+            AND u.scratch_id IS NOT NULL
+        )
+
+        OR (
 
             n.type = 'report_result'
 
