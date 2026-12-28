@@ -1252,6 +1252,16 @@ export function initNotifications({
                 integer(notice.comment_id);
         }
 
+        if (notice.type === "article_like") {
+    return integer(notice.article_id);
+}
+
+if (notice.type === "follow") {
+    return integer(notice.actor_id) &&
+           typeof notice.actor === "string" &&
+           !!notice.actor;
+}
+
         if (notice.type === "report_result") {
 
             return integer(notice.report_id);
