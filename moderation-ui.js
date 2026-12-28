@@ -939,17 +939,26 @@ export function initNotifications({
             "notification-item"
         );
 
-        link.href =
+        if (notice.type === "follow") {
 
-            "/Re-Ratch-News/article/article.html?id=" +
+    link.href =
+        "/Re-Ratch-News/profile/profile.html?user=" +
+        encodeURIComponent(notice.actor);
 
-            encodeURIComponent(notice.article_id) +
+} else {
 
+    link.href =
+        "/Re-Ratch-News/article/article.html?id=" +
+        encodeURIComponent(notice.article_id);
+
+    if (notice.comment_id != null) {
+
+        link.href +=
             "&comment=" +
-
             encodeURIComponent(notice.comment_id) +
-
             "#comments";
+    }
+}
 
         const picture = node(
 
@@ -999,11 +1008,12 @@ export function initNotifications({
 
                 "strong",
 
-                notice.type === "comment_reply"
-
-                    ? "コメントへの返信"
-
-                    : "記事へのコメント",
+                ({
+    article_comment: "記事へのコメント",
+    comment_reply: "コメントへの返信",
+    follow: "あなたをフォローしました",
+    article_like: "記事に高評価がつきました"
+})[notice.type],
 
                 "notification-type"
             ),
