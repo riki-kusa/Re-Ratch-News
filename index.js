@@ -2331,7 +2331,7 @@ function scheduleNext() {
 
 async function getArticles(headerReady) {
 
-    if (["tutorial", "topic"].includes(document.body.dataset.page)) {
+    if (["guide", "topic"].includes(document.body.dataset.page)) {
         return;
     }
 
