@@ -1,0 +1,71 @@
+name: Deploy Re-Ratch News
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # 同時に複数のデプロイを実行しない
+    concurrency:
+      group: reratch-news-production
+      cancel-in-progress: false
+
+    steps:
+      # GitHubから最新コードを取得
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      # Node.jsの実行環境を準備
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      # JavaScriptの構文確認
+      - name: Syntax check
+        run: |
+          node --check index.js
+
+          node --input-type=module --check < moderation-ui.js
+
+          for file in backend/src/*.mjs; do
+            node --check "$file"
+          done
+
+      # 既存のバックエンドテスト
+      - name: Backend tests
+        run: node --test backend/tests/*.test.mjs
+
+      # Cloudflare用の公開ファイルを生成
+      - name: Build assets
+        run: node scripts/build-assets.mjs
+
+      # Cloudflare本番環境にデプロイ
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: backend
+          command: deploy --config wrangler.production.jsonc
