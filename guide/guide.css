@@ -327,3 +327,217 @@
     }
 
 }
+
+
+/* ========================================
+   ガイドページ共通の本文デザイン
+======================================== */
+
+.guide-document .Maximum-Title {
+    margin: 0 0 24px;
+    padding: 0 0 15px;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid #777;
+    color: #252525;
+    font-size: 30px;
+    line-height: 1.5;
+}
+
+.guide-document .Main-Content {
+    color: #333;
+    font-size: 15px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.guide-document .Main-Content section {
+    margin-top: 32px;
+    scroll-margin-top: 24px;
+}
+
+/* セクションの見出し */
+
+.guide-document .Main-Content h2 {
+    margin: 0 0 16px;
+    font-size: 22px;
+    line-height: 1.5;
+}
+
+.guide-document .Main-Content h3 {
+    margin: 24px 0 8px;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+/* 本文 */
+
+.guide-document .Main-Content p {
+    margin: 12px 0;
+}
+
+.guide-document .Main-Content a {
+    color: #950101;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.guide-document .Main-Content a:hover {
+    color: #bd3434;
+}
+
+.guide-document .Main-Content a:focus-visible,
+.guide-document .Persistent-Drawer a:focus-visible {
+    outline: 2px solid #950101;
+    outline-offset: 3px;
+}
+
+/* リスト */
+
+.Main-Content .guide-bullets,
+.Main-Content .guide-numbered {
+    margin: 12px 0;
+    padding-left: 1.6em;
+}
+
+.Main-Content .guide-bullets {
+    list-style: disc;
+}
+
+.Main-Content .guide-numbered {
+    list-style: decimal;
+}
+
+.Main-Content .guide-bullets li,
+.Main-Content .guide-numbered li {
+    margin: 7px 0;
+}
+
+/* 案内・注意事項 */
+
+.Main-Content .guide-note {
+    margin: 20px 0;
+    padding: 14px 18px;
+    background: #f5f5f5;
+    border-left: 4px solid #777;
+    border-radius: 4px;
+}
+
+.Main-Content .guide-warning {
+    margin: 20px 0;
+    padding: 14px 18px;
+    background: #fff3f3;
+    border-left: 4px solid #950101;
+    border-radius: 4px;
+}
+
+.Main-Content .guide-note p,
+.Main-Content .guide-warning p {
+    margin: 5px 0;
+}
+
+/* 既存のステップ表示との整合 */
+
+.Main-Content .step-list .step-number {
+    margin: 0;
+}
+
+.Main-Content .step-list dl {
+    margin: 0;
+}
+
+/* 表 */
+
+.guide-table-wrap {
+    width: 100%;
+    margin: 20px 0;
+    overflow-x: auto;
+}
+
+.guide-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.guide-table th,
+.guide-table td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid #ddd;
+}
+
+.guide-table th {
+    color: #333;
+    background: #f2f2f2;
+    font-weight: 600;
+}
+
+.guide-table tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+/* Markdown・コード記載例 */
+
+.Main-Content pre {
+    padding: 16px;
+    margin: 15px 0;
+    overflow-x: auto;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.Main-Content code {
+    font-family: monospace;
+    overflow-wrap: anywhere;
+}
+
+/* ガイド一覧へのリンク */
+
+.guide-back {
+    display: inline-block;
+    margin: 5px 0 15px;
+    color: #950101;
+    font-size: 14px;
+}
+
+/* 目次 */
+.Persistent-Drawer {
+    max-height: calc(100vh - 50px);
+    overflow-y: auto;
+}
+
+/* スマートフォン */
+
+@media (max-width: 768px) {
+
+    .guide-document .Maximum-Title {
+        font-size: 24px;
+    }
+
+    .guide-document .Main-Content h2 {
+        font-size: 20px;
+    }
+
+    .guide-document .Main-Content h3 {
+        font-size: 16px;
+    }
+
+    .guide-document .Main-Content {
+        font-size: 14px;
+    }
+
+    .guide-table {
+        min-width: 460px;
+    }
+
+    .Persistent-Drawer {
+        max-height: none;
+        overflow: visible;
+    }
+}
