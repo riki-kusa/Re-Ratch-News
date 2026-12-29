@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Re:Ratch Newsの記事制作に役立つ機能や技術。">
+
+    <title>記事制作に役立つツールや技術 | Re:Ratch News</title>
+
+    <link rel="stylesheet" href="../index.css">
+    <link rel="stylesheet" href="guide.css">
+    <link rel="icon" href="../Re.rogo.png">
+    <script src="../index.js" defer></script>
+</head>
+
+<body data-page="guide">
+
+<div id="site-header"></div>
+
+<main class="guide-document">
+
+    <nav class="Persistent-Drawer" aria-label="目次">
+        <div class="drawer-heading">目次 <span>CONTENTS</span></div>
+        <a href="guide.html" class="guide-back">‹ 利用案内へ</a>
+
+        <a href="#markdown" class="anchor-link parent">Markdown</a>
+        <a href="#headings" class="anchor-link child">見出し・文字の装飾</a>
+        <a href="#lists" class="anchor-link child">箇条書き・引用</a>
+        <a href="#links" class="anchor-link child">リンク</a>
+        <a href="#series" class="anchor-link parent">シリーズ</a>
+        <a href="#embed" class="anchor-link parent">プロジェクトの埋め込み</a>
+        <a href="#design" class="anchor-link parent">サムネイル・記事の構成</a>
+    </nav>
+
+    <article class="Main-Content">
+
+        <h1 class="Maximum-Title">
+            あなたの活動をより良くするツールや技術について
+        </h1>
+
+        <p>
+            Re:Ratch Newsでは、Scratchで記述した文章を整形したり、
+            複数の記事をまとめたり、作品を記事に埋め込んだりできます。
+            これらの機能を利用して、記事の表現力を広げましょう。
+        </p>
+
+        <section id="markdown">
+
+            <h2>Markdown</h2>
+
+            <p>
+                Markdown（マークダウン）とは、簡単な記号を利用して、
+                文章に見出しや太字、箇条書きなどを設定できる記述方法です。
+            </p>
+
+            <p>
+                Re:Ratch Newsでは、Scratchの文章欄にMarkdownを記入すると、
+                記事ページで対応する形式に変換されます。
+            </p>
+
+            <div id="headings">
+
+                <h3>見出し・文字の装飾</h3>
+
+                <div class="guide-table-wrap">
+
+                    <table class="guide-table">
+
+                        <thead>
+                            <tr>
+                                <th scope="col">記入方法</th>
+                                <th scope="col">表示内容</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td><code># 見出し</code></td>
+                                <td>大きな見出し</td>
+                            </tr>
+                            <tr>
+                                <td><code>## 見出し</code></td>
+                                <td>中見出し</td>
+                            </tr>
+                            <tr>
+                                <td><code>### 見出し</code></td>
+                                <td>小見出し</td>
+                            </tr>
+                            <tr>
+                                <td><code>**重要な文章**</code></td>
+                                <td><strong>重要な文章</strong></td>
+                            </tr>
+                            <tr>
+                                <td><code>*文章*</code></td>
+                                <td><em>文章</em></td>
+                            </tr>
+                            <tr>
+                                <td><code>---</code></td>
+                                <td>区切り線</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div id="lists">
+
+                <h3>箇条書き・引用</h3>
+
+                <p>項目を整理して説明する場合、箇条書きを利用できます。</p>
+
+                <pre><code>- 項目1
+- 項目2
+- 項目3</code></pre>
+
+                <p>手順を説明する場合は、番号付きリストも利用できます。</p>
+
+                <pre><code>1. 最初の手順
+2. 次の手順
+3. 最後の手順</code></pre>
+
+                <p>
+                    他者の発言などを引用する場合は、
+                    行の先頭に「&gt;」を記入します。
+                </p>
+
+                <pre><code>&gt; 引用する文章</code></pre>
+
+                <p>
+                    引用する際は、出典を記載し、必要な範囲で利用してください。
+                </p>
+
+            </div>
+
+            <div id="links">
+
+                <h3>リンク</h3>
+
+                <p>
+                    次の形式で記入すると、文章にリンクを設定できます。
+                </p>
+
+                <pre><code>[リンク先の名称](https://example.com/)</code></pre>
+
+                <div class="guide-warning">
+                    <strong>リンクを使用する際の注意</strong>
+                    <p>
+                        リンク先が何であるか、読者が判断できるようにしてください。
+                        内容や目的が不明瞭なリンクや、危険な外部サイトへの誘導は禁止されています。
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="guide-note">
+                <strong>現在対応していない記述</strong>
+                <p>
+                    安全性や表示上の都合から、記事本文へのHTMLの直接記述や、
+                    Markdownによる画像の直接挿入には対応していません。
+                </p>
+            </div>
+
+        </section>
+
+        <section id="series">
+
+            <h2>シリーズ</h2>
+
+            <p>
+                シリーズを利用すると、連載小説、開発日誌、
+                技術講座などの関連する記事をまとめることができます。
+            </p>
+
+            <h3>シリーズの設定方法</h3>
+
+            <p>
+                Scratchプロジェクトの「メモとクレジット」欄に、
+                次の形式でシリーズ名を記入してください。
+            </p>
+
+            <pre><code>[SERIES: ゲーム開発日誌]</code></pre>
+
+            <p>
+                同じシリーズにまとめたい記事には、
+                同じシリーズ名を設定してください。
+            </p>
+
+            <p>
+                既に掲載している記事にシリーズを設定した場合は、
+                Re:Ratch Newsで記事の更新操作を行ってください。
+            </p>
+
+            <div class="guide-note">
+                <strong>シリーズの活用例</strong>
+                <ul class="guide-bullets">
+                    <li>第1回、第2回と続くプログラミング講座。</li>
+                    <li>ゲームの開発日誌。</li>
+                    <li>小説や漫画の連載。</li>
+                    <li>共通のテーマに基づく調査記事。</li>
+                </ul>
+            </div>
+
+        </section>
+
+        <section id="embed">
+
+            <h2>プロジェクトの埋め込み</h2>
+
+            <p>
+                埋め込み機能を利用すると、通常の記事画像に代えて、
+                記事の原本となるScratchプロジェクトを実行できるようになります。
+            </p>
+
+            <h3>設定方法</h3>
+
+            <p>
+                「使い方」欄の一番先頭に、次の記述を追加してください。
+            </p>
+
+            <pre><code>[RERATCH-EMBED]
+
+ここに記事の本文を記入します。</code></pre>
+
+            <p>
+                Re:Ratch Newsでは、TurboWarpを利用して
+                プロジェクトの埋め込みを表示します。
+            </p>
+
+            <div class="guide-warning">
+                <strong>埋め込みと記事の関係</strong>
+                <p>
+                    埋め込みだけで完結する投稿は禁止されています。
+                    作品紹介や技術解説、制作過程などを記載し、
+                    記事としての内容を持たせてください。
+                </p>
+            </div>
+
+        </section>
+
+        <section id="design">
+
+            <h2>サムネイル・記事の構成</h2>
+
+            <h3>サムネイル</h3>
+
+            <p>
+                サムネイルは、記事一覧や人気記事などで
+                読者が最初に目にする情報です。
+            </p>
+
+            <ul class="guide-bullets">
+                <li>記事の内容と関連する画像を使用する。</li>
+                <li>縮小されても読める文字の大きさにする。</li>
+                <li>重要な要素をできるだけ分かりやすく配置する。</li>
+                <li>記事の内容と異なる印象を意図的に与えない。</li>
+            </ul>
+
+            <h3>記事本文の構成</h3>
+
+            <p>
+                内容が長くなる場合は、見出しや箇条書きを利用して
+                話題ごとに文章を整理すると読みやすくなります。
+            </p>
+
+            <p>
+                また、他者の作品や資料を参考にした場合には、
+                クレジットを適切に記載してください。
+            </p>
+
+        </section>
+
+    </article>
+
+</main>
+
+</body>
+</html>
