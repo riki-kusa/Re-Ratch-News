@@ -28,7 +28,7 @@ const folders = [
     "articles",
     "series",
     "profile",
-    "tutorial",
+    "guide",
     "topics",
     "Lucide-icon",
     "lib",
