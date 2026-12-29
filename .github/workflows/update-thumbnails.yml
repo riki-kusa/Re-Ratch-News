@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    outputs:
+      changed: ${{ steps.save.outputs.changed }}
+
     steps:
       - uses: actions/checkout@v4
 
