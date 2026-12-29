@@ -1,90 +1,341 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Re:Ratch Newsの記事一覧ページです。Scratchのニュースやイベント、コミュニティの活動情報を掲載しています。">
-    <title>チュートリアル | Re:Ratch News</title>
-    <script src="../index.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Re:Ratch Newsの記事作成・投稿方法。">
+
+    <title>記事の作成・投稿方法 | Re:Ratch News</title>
+
     <link rel="stylesheet" href="../index.css">
     <link rel="stylesheet" href="guide.css">
-    <link rel="icon" href="/Re-Ratch-News/Re.rogo.png?v=2" type="image/png">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../Re.rogo.png">
+    <script src="../index.js" defer></script>
 </head>
+
 <body data-page="guide">
-    
-   <div id="site-header"></div>
 
-    
-  <main class="guide-document">
-    <div class="Persistent-Drawer">
-      <div class="drawer-heading">
-          目次 <span>CONTENTS</span>
-      </div>
-        <a href="" class="anchor-link parent">セクション1へ</a>
-        <div>
-            <a href="" class="anchor-link child">セクション1へ</a>
+<div id="site-header"></div>
 
+<main class="guide-document">
 
-        </div>
-      
-    </div>
-    <div class="Main-Content">
-        <div class="Maximum-Title">Re:Ratch Newsのチュートリアル</div>
-        <h1></h1>
+    <nav class="Persistent-Drawer" aria-label="目次">
+        <div class="drawer-heading">目次 <span>CONTENTS</span></div>
+        <a href="guide.html" class="guide-back">‹ 利用案内へ</a>
 
-        <div class="tutorial-flow">
-    <ol class="step-list">
-        <li>
-            <p class="step-number">1</p>
-            <dl>
-                <dt>テンプレートを取得する</dt>
-                <dd>記事投稿用のテンプレートをリミックスします。</dd>
-            </dl>
-        </li>
+        <a href="#preparation" class="anchor-link parent">投稿する前に</a>
+        <a href="#creation" class="anchor-link parent">記事を作成する</a>
+        <a href="#submit" class="anchor-link parent">記事を投稿する</a>
+        <a href="#update" class="anchor-link parent">記事を更新する</a>
+        <a href="#withdraw" class="anchor-link parent">掲載を取り下げる</a>
+        <a href="#troubleshooting" class="anchor-link parent">投稿できない場合</a>
+    </nav>
 
-        <li>
-            <p class="step-number">2</p>
-            <dl>
-                <dt>記事を作成する</dt>
-                <dd>タイトルや記事本文など、掲載に必要な情報を記入します。</dd>
-            </dl>
-        </li>
+    <article class="Main-Content">
 
-        <li>
-            <p class="step-number">3</p>
-            <dl>
-                <dt>記事を投稿する</dt>
-                <dd>完成した作品を共有し、記事投稿場所のスタジオに追加します。</dd>
-            </dl>
-        </li>
-    </ol>
- </div>
+        <h1 class="Maximum-Title">記事の作成・投稿方法</h1>
 
+        <p>
+            Re:Ratch Newsでは、Scratchで作成したプロジェクトを
+            記事として掲載することができます。
+            このページでは、記事の作成から掲載までの流れを紹介します。
+        </p>
 
-<div class="box-011">
-    <span>タイトル</span>
-    <p>枠外にタイトルを付けたボックス。タイトルが枠外にあるかつ単色なので、スッキリしたデザインになっています。</p>
-</div>
+        <section id="preparation">
 
+            <h2>投稿する前に</h2>
 
-<details class="tutorial-faq">
+            <p>
+                記事を投稿するには、Re:Ratch Newsへのログインが必要です。
+                ログイン方法は
+                <a href="join.html">当サイトへの参加を希望される方へ</a>
+                をご確認ください。
+            </p>
 
-    <summary>記事を投稿できない場合は？</summary>
+            <p>
+                投稿する記事は
+                <a href="rules.html">利用ルールと記事の掲載基準</a>
+                を満たしている必要があります。
+            </p>
 
-    <div class="faq-answer">
-        Scratchで作品が共有されているか、
-        入力したURLが正しいか確認してください。
-    </div>
+        </section>
 
-</details>
-        
-        
-        
-    </div>
-    
-    
-  </main>
+        <section id="creation">
 
-    
-  
+            <h2>記事を作成する</h2>
+
+            <div class="tutorial-flow">
+
+                <ol class="step-list">
+
+                    <li>
+                        <p class="step-number">1</p>
+                        <dl>
+                            <dt>プロジェクトを作成する</dt>
+                            <dd>
+                                Scratchで記事用のプロジェクトを作成します。
+                                記事投稿用テンプレートを利用することもできます。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">2</p>
+                        <dl>
+                            <dt>記事のタイトルを設定する</dt>
+                            <dd>
+                                プロジェクト名が記事のタイトルになります。
+                                記事の内容が読者に伝わるタイトルを設定してください。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">3</p>
+                        <dl>
+                            <dt>サムネイルを作成する</dt>
+                            <dd>
+                                プロジェクトのサムネイルが記事の画像として利用されます。
+                                プロジェクトの画面を使い、内容に合った画像を作成しましょう。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">4</p>
+                        <dl>
+                            <dt>記事本文を記入する</dt>
+                            <dd>
+                                Scratchの「使い方」欄に記事本文を記入してください。
+                                Markdownを利用することで、見出し、太字、箇条書きなどを
+                                使用できます。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">5</p>
+                        <dl>
+                            <dt>クレジットを記入する</dt>
+                            <dd>
+                                参考資料、使用素材、協力者などを
+                                「メモとクレジット」欄に記入してください。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">6</p>
+                        <dl>
+                            <dt>プロジェクトを共有する</dt>
+                            <dd>
+                                記事の内容を確認し、Scratchでプロジェクトを共有します。
+                            </dd>
+                        </dl>
+                    </li>
+
+                </ol>
+
+            </div>
+
+            <h3>ScratchとRe:Ratch Newsの対応関係</h3>
+
+            <div class="guide-table-wrap">
+
+                <table class="guide-table">
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Scratchの項目</th>
+                            <th scope="col">Re:Ratch Newsでの表示</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">プロジェクト名</th>
+                            <td>記事タイトル</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">プロジェクト画像</th>
+                            <td>サムネイル・記事画像</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">使い方</th>
+                            <td>記事本文</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">メモとクレジット</th>
+                            <td>参考資料・クレジット・シリーズの指定など</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="guide-note">
+                <strong>記事の表現力を広げる</strong>
+                <p>
+                    Markdownやシリーズ、プロジェクトの埋め込みについては、
+                    <a href="tools.html">ツールや技術について</a>
+                    のページで解説しています。
+                </p>
+            </div>
+
+        </section>
+
+        <section id="submit">
+
+            <h2>記事を投稿する</h2>
+
+            <div class="tutorial-flow">
+
+                <ol class="step-list">
+
+                    <li>
+                        <p class="step-number">1</p>
+                        <dl>
+                            <dt>プロジェクトURLをコピーする</dt>
+                            <dd>
+                                共有したScratchプロジェクトのページを開き、
+                                アドレス欄からURLをコピーします。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">2</p>
+                        <dl>
+                            <dt>投稿画面を開く</dt>
+                            <dd>
+                                Re:Ratch Newsにログインし、
+                                「記事を投稿」ボタンを押します。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">3</p>
+                        <dl>
+                            <dt>記事情報を取得する</dt>
+                            <dd>
+                                プロジェクトURLを入力して、
+                                「記事情報を取得」を押してください。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">4</p>
+                        <dl>
+                            <dt>取得結果を確認する</dt>
+                            <dd>
+                                記事タイトル、画像、本文のプレビューを確認します。
+                                問題がある場合はScratch側の原本を修正してください。
+                            </dd>
+                        </dl>
+                    </li>
+
+                    <li>
+                        <p class="step-number">5</p>
+                        <dl>
+                            <dt>投稿を確定する</dt>
+                            <dd>
+                                「この記事を投稿する」を押すと、
+                                記事の登録処理が行われます。
+                            </dd>
+                        </dl>
+                    </li>
+
+                </ol>
+
+            </div>
+
+            <div class="guide-warning">
+                <strong>投稿できるプロジェクトについて</strong>
+                <p>
+                    投稿できるのは、ログインに使用したScratchアカウントが
+                    作成・共有しているプロジェクトです。
+                    他者のプロジェクトをそのまま自分の記事として登録することはできません。
+                </p>
+            </div>
+
+        </section>
+
+        <section id="update">
+
+            <h2>記事を更新する</h2>
+
+            <p>
+                記事を修正したい場合は、最初にScratch上の原本を変更してください。
+                その後、Re:Ratch News側で記事の更新操作を行います。
+            </p>
+
+            <ol class="guide-numbered">
+                <li>Scratchで記事の原本を修正する。</li>
+                <li>Re:Ratch Newsで自分の記事を開く。</li>
+                <li>記事の管理メニューから更新を行う。</li>
+                <li>更新後の内容を確認する。</li>
+            </ol>
+
+            <p>
+                同じプロジェクトを新しい記事として登録し直す必要はありません。
+            </p>
+
+        </section>
+
+        <section id="withdraw">
+
+            <h2>掲載を取り下げる</h2>
+
+            <p>
+                自分の記事を公開サイトから取り下げたい場合は、
+                記事の管理メニューから削除・掲載取り下げの操作を行ってください。
+            </p>
+
+            <p>
+                Re:Ratch News側で記事の取り下げを行っても、
+                Scratch上の原本そのものが削除されるわけではありません。
+            </p>
+
+        </section>
+
+        <section id="troubleshooting">
+
+            <h2>投稿できない場合</h2>
+
+            <details class="tutorial-faq">
+                <summary>記事情報を取得できない</summary>
+                <div class="faq-answer">
+                    URLが正しいか、プロジェクトが共有されているか、
+                    自分の作品であるかを確認してください。
+                </div>
+            </details>
+
+            <details class="tutorial-faq">
+                <summary>既に掲載されていると表示される</summary>
+                <div class="faq-answer">
+                    同じプロジェクトを重複して登録することはできません。
+                    既存の記事を更新してください。
+                </div>
+            </details>
+
+            <details class="tutorial-faq">
+                <summary>投稿ボタンが押せない</summary>
+                <div class="faq-answer">
+                    記事情報を取得したか確認してください。
+                    投稿回数の制限や投稿機能の一時停止などによって
+                    操作できない場合もあります。
+                </div>
+            </details>
+
+        </section>
+
+    </article>
+
+</main>
+
 </body>
+</html>
