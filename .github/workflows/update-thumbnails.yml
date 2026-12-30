@@ -59,7 +59,7 @@ jobs:
 
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-deploy:
+  deploy:
     needs: update
     if: needs.update.outputs.changed == 'true'
 
