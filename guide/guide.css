@@ -541,3 +541,57 @@
         overflow: visible;
     }
 }
+
+/* Markdownの表示例 */
+
+.guide-document .Main-Content .markdown-preview {
+    padding: 0;
+    margin: 0;
+    border: none;
+}
+
+/* 記事詳細ページと同じ見出しの形式 */
+
+.guide-document .Main-Content .markdown-preview h1 {
+    font-size: 32px;
+    margin: 0;
+    padding: 0 0 6px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #950101;
+}
+
+.guide-document .Main-Content .markdown-preview h2 {
+    font-size: 26px;
+    margin: 0;
+    padding: 0 0 0 10px;
+    background: transparent;
+    border: none;
+    border-left: 3px solid #950101;
+}
+
+.guide-document .Main-Content .markdown-preview h3 {
+    font-size: 22px;
+    margin: 0;
+    padding: 0;
+}
+
+.markdown-preview hr {
+    margin: 12px 0;
+    border: none;
+    border-top: 1px solid #ccc;
+}
+
+@media (max-width: 768px) {
+    .guide-document .Main-Content .markdown-preview h1 {
+        font-size: 27px;
+    }
+
+    .guide-document .Main-Content .markdown-preview h2 {
+        font-size: 23px;
+    }
+
+    .guide-document .Main-Content .markdown-preview h3 {
+        font-size: 20px;
+    }
+}
