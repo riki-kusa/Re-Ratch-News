@@ -84,6 +84,7 @@ export function createAppealHandlers({
         );
     }
 
+
     // 運営用一覧
     async function list(db, reviewerId, params) {
 
@@ -107,6 +108,13 @@ export function createAppealHandlers({
                 u.username,
 
                 m.action_type,
+
+                (
+                    SELECT group_concat(field)
+                    FROM profile_moderation_effects
+                    WHERE action_id = m.id
+                ) AS profile_fields,
+
                 m.target_type,
                 m.target_id,
                 m.reason,
@@ -175,6 +183,7 @@ export function createAppealHandlers({
         return json(paginate(result.results));
     }
 
+
     // 審査結果の確定
     async function decide(db, reviewerId, data) {
 
@@ -234,6 +243,7 @@ export function createAppealHandlers({
         if (decision === "accepted") {
 
             // 制限解除・公開復元の履歴を作成
+            // プロフィール情報は自動的に復元しない
             statements.push(db.prepare(`
                 INSERT INTO moderation_actions (
                     moderator_id,
