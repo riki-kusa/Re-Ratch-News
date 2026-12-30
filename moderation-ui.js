@@ -5,7 +5,13 @@ let currentGeneration = 0;
 let resetNotifications = null;
 
 
-const APPEAL_LABELS={pending:"対応待ち",reviewing:"審査中",accepted:"認容済み",rejected:"棄却済み"};
+const APPEAL_LABELS = {
+    pending: "対応待ち",
+    reviewing: "審査中",
+    accepted: "認容済み",
+    rejected: "棄却済み"
+};
+
 
 const ACTION_LABELS = {
 
@@ -22,6 +28,71 @@ const ACTION_LABELS = {
     restriction_revoked: "投稿制限解除のお知らせ"
 };
 
+
+// プロフィールの処分対象箇所
+const PROFILE_FIELD_LABELS = {
+
+    display_name: "表示名",
+
+    bio: "自己紹介",
+
+    avatar: "プロフィール画像",
+
+    other: "その他"
+};
+
+
+// 処分対象箇所を表示用の文章に変換する
+function profileFieldText(value) {
+
+    if (typeof value === "string") {
+
+        try {
+
+            value = JSON.parse(value);
+
+        } catch {
+
+            value = value.split(",");
+
+        }
+    }
+
+    return Array.isArray(value)
+
+        ? value.filter(
+            key => Object.hasOwn(PROFILE_FIELD_LABELS, key)
+        ).map(
+            key => PROFILE_FIELD_LABELS[key]
+        ).join("・")
+
+        : "";
+}
+
+
+// 処分の種類と対象に応じて通知のタイトルを変更
+function actionLabel(notice) {
+
+    if (notice.moderation_target_type === "user") {
+
+        if (notice.action_type === "content_hidden") {
+
+            return "プロフィールの公開停止・修正";
+
+        }
+
+        if (notice.action_type === "content_restored") {
+
+            return "プロフィール画像の非表示解除";
+
+        }
+    }
+
+    return ACTION_LABELS[notice.action_type] ||
+        notice.action_type;
+}
+
+
 const RESULT_LABELS = {
 
     resolved: "ご報告いただいた内容について対応を行いました。",
@@ -31,6 +102,7 @@ const RESULT_LABELS = {
     unavailable: "審査に必要な対象を確認できませんでした。"
 };
 
+
 const SCOPE_LABELS = {
 
     article_write: "記事の投稿・更新",
@@ -39,7 +111,7 @@ const SCOPE_LABELS = {
 
     profile_edit: "プロフィールの編集",
 
-    all_writes: "記事・コメントの投稿"
+    all_writes: "投稿・編集・高評価／フォローの追加"
 };
 
 
@@ -91,6 +163,9 @@ export function reportError(error) {
 
         too_many_reports:
             "報告回数が上限に達しました。しばらくお待ちください。",
+
+        invalid_profile_fields:
+            "問題のあるプロフィール箇所を一つ以上選択してください。",
 
         invalid_report_reason:
             "報告理由を正しく選択してください。",
@@ -190,7 +265,7 @@ function installStyles() {
 
         .rr-admin-notice-avatar {
 
-            background: #f4e8e8 !important;
+            background: #950101 !important;
 
             color: #950101;
 
@@ -205,70 +280,75 @@ function installStyles() {
             font-weight: bold;
         }
 
-        .rr-admin-notice-avatar {
-            background: #950101 !important;
-        }
         .rr-admin-notice-avatar::before {
             display: block !important;
             background-color: #fff;
             -webkit-mask: url('/Re-Ratch-News/Lucide-icon/shield-check.svg') center / contain no-repeat;
             mask: url('/Re-Ratch-News/Lucide-icon/shield-check.svg') center / contain no-repeat;
         }
+
         .rr-admin-menu-link {
             --icon: url('/Re-Ratch-News/Lucide-icon/shield-check.svg');
         }
+
+
         /* 処分通知 */
 
-.rr-sanction-notice > .rr-admin-notice-button {
-    background: #fff2f2;
-    box-shadow: inset 4px 0 0 #950101;
-}
+        .rr-sanction-notice > .rr-admin-notice-button {
+            background: #fff2f2;
+            box-shadow: inset 4px 0 0 #950101;
+        }
 
-/* 未読の処分通知 */
 
-.rr-sanction-notice > .rr-admin-notice-button.is-unread {
-    background: #fce2e2;
-}
+        /* 未読の処分通知 */
 
-.rr-sanction-notice > .rr-admin-notice-button:hover {
-    background: #f9dddd;
-}
+        .rr-sanction-notice > .rr-admin-notice-button.is-unread {
+            background: #fce2e2;
+        }
 
-.rr-sanction-notice > .rr-admin-notice-button.is-unread:hover {
-    background: #f9d5d5;
-}
+        .rr-sanction-notice > .rr-admin-notice-button:hover {
+            background: #f9dddd;
+        }
 
-/* 感嘆符付きの盾アイコン */
+        .rr-sanction-notice > .rr-admin-notice-button.is-unread:hover {
+            background: #f9d5d5;
+        }
 
-.rr-sanction-notice .rr-admin-notice-avatar::before {
-    -webkit-mask:
-        url('/Re-Ratch-News/Lucide-icon/shield-alert.svg')
-        center / contain no-repeat;
 
-    mask:
-        url('/Re-Ratch-News/Lucide-icon/shield-alert.svg')
-        center / contain no-repeat;
+        /* 感嘆符付きの盾アイコン */
 
-    background-color: #ffffff;
-}
+        .rr-sanction-notice .rr-admin-notice-avatar::before {
 
-/* 通知の文字色 */
+            -webkit-mask:
+                url('/Re-Ratch-News/Lucide-icon/shield-alert.svg')
+                center / contain no-repeat;
 
-.rr-sanction-notice .notification-type {
-    color: #950101;
-    font-weight: 700;
-}
+            mask:
+                url('/Re-Ratch-News/Lucide-icon/shield-alert.svg')
+                center / contain no-repeat;
 
-.rr-sanction-notice .notification-title {
-    color: #662020;
-}
+            background-color: #ffffff;
+        }
 
-/* 展開した詳細欄 */
 
-.rr-sanction-notice .rr-notice-detail {
-    background: #fff7f7;
-    border-color: #e6b7b7;
-}
+        /* 通知の文字色 */
+
+        .rr-sanction-notice .notification-type {
+            color: #950101;
+            font-weight: 700;
+        }
+
+        .rr-sanction-notice .notification-title {
+            color: #662020;
+        }
+
+
+        /* 展開した詳細欄 */
+
+        .rr-sanction-notice .rr-notice-detail {
+            background: #fff7f7;
+            border-color: #e6b7b7;
+        }
 
         .rr-notice-detail {
 
@@ -312,11 +392,45 @@ function installStyles() {
             color: #950101;
         }
 
-        .rr-appeal {margin-top:12px;padding-top:12px;border-top:1px solid #ddd}
-        .rr-appeal-form[hidden]{display:none!important}
-        .rr-appeal-form textarea{box-sizing:border-box;width:100%;font:inherit;resize:vertical;min-height:90px;padding:8px;border:1px solid #ccc;border-radius:6px;margin:6px 0}
-        .rr-appeal button{font:inherit;padding:7px 12px;border:1px solid #950101;color:#950101;background:#fff;border-radius:6px;cursor:pointer}
-        .rr-appeal button:disabled{opacity:.5;cursor:wait}
+
+        /* 異議申し立て */
+
+        .rr-appeal {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        .rr-appeal-form[hidden] {
+            display: none !important;
+        }
+
+        .rr-appeal-form textarea {
+            box-sizing: border-box;
+            width: 100%;
+            font: inherit;
+            resize: vertical;
+            min-height: 90px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin: 6px 0;
+        }
+
+        .rr-appeal button {
+            font: inherit;
+            padding: 7px 12px;
+            border: 1px solid #950101;
+            color: #950101;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .rr-appeal button:disabled {
+            opacity: .5;
+            cursor: wait;
+        }
 
         .rr-notice-detail[hidden],
 
@@ -434,71 +548,302 @@ function addDetail(panel, label, value) {
 }
 
 
-function appealEffect(notice){
-    if(notice.appeal_status!=="accepted")return "";
-    if(notice.appeal_effect==="restriction_revoked")return "対象の投稿制限を解除しました。";
-    if(notice.appeal_effect==="content_restored")return "対象の投稿を復元しました。";
-    if(notice.action_type==="content_hidden")return "認容しましたが、対象の現在の状態から自動復元は行っていません。";
-    if(notice.action_type==="restriction_applied")return "対象の制限は既に終了・解除済み、または有効な制限がありません。";
+// 異議申し立ての結果、実際に行われた対応を表示
+function appealEffect(notice) {
+
+    if (notice.appeal_status !== "accepted") {
+
+        return "";
+    }
+
+    // プロフィールを対象とする処分は自動復元しない
+    if (
+        notice.moderation_target_type === "user" &&
+        notice.action_type === "content_hidden"
+    ) {
+
+        return "認容しました。表示名・自己紹介は自動復元されません。画像は運営が確認して別途解除します。";
+    }
+
+    if (notice.appeal_effect === "restriction_revoked") {
+
+        return "対象の投稿制限を解除しました。";
+    }
+
+    if (notice.appeal_effect === "content_restored") {
+
+        return "対象の投稿を復元しました。";
+    }
+
+    if (notice.action_type === "content_hidden") {
+
+        return "認容しましたが、対象の現在の状態から自動復元は行っていません。";
+    }
+
+    if (notice.action_type === "restriction_applied") {
+
+        return "対象の制限は既に終了・解除済み、または有効な制限がありません。";
+    }
+
     return "原処分を取り消しました。";
 }
 
-function appendAppeal(panel,notice,request){
-    if(notice.type!=="moderation_action"||!integer(notice.moderation_action_id)||
-        !["warning","correction_required","content_hidden","restriction_applied"].includes(notice.action_type))return;
-    const box=node("section","","rr-appeal");panel.append(box);
-    function show(){
+
+// 異議申し立ての入力欄と審査状況
+function appendAppeal(panel, notice, request) {
+
+    if (
+        notice.type !== "moderation_action" ||
+
+        !integer(notice.moderation_action_id) ||
+
+        ![
+            "warning",
+            "correction_required",
+            "content_hidden",
+            "restriction_applied"
+        ].includes(notice.action_type)
+
+    ) return;
+
+    const box = node(
+        "section",
+        "",
+        "rr-appeal"
+    );
+
+    panel.append(box);
+
+
+    // 提出済みの申し立てを表示
+    function show() {
+
         box.replaceChildren();
-        addDetail(box,"異議申し立て",APPEAL_LABELS[notice.appeal_status]);
-        addDetail(box,"申立内容",notice.appeal_body);
-        addDetail(box,"運営からの回答",notice.appeal_review_detail);
-        addDetail(box,"実際の対応",appealEffect(notice));
+
+        addDetail(
+            box,
+            "異議申し立て",
+            APPEAL_LABELS[notice.appeal_status]
+        );
+
+        addDetail(
+            box,
+            "申立内容",
+            notice.appeal_body
+        );
+
+        addDetail(
+            box,
+            "運営からの回答",
+            notice.appeal_review_detail
+        );
+
+        addDetail(
+            box,
+            "実際の対応",
+            appealEffect(notice)
+        );
     }
-    if(notice.appeal_status){show();return;}
-    const opener=node("button","異議申し立てを行う");
-    opener.type="button";
-    const form=document.createElement("form");form.className="rr-appeal-form";form.hidden=true;
-    const label=node("label","申立内容（1000文字以内）");
-    const field=document.createElement("textarea");field.id="rr-appeal-body-"+notice.id;
-    label.htmlFor=field.id;field.required=true;field.maxLength=1000;field.rows=5;
-    const submit=node("button","提出する");submit.type="submit";
-    const status=node("p");status.setAttribute("role","status");
-    form.append(node("p","処分の見直しを求める理由を説明してください。個人情報は記載しないでください。審査中も処分は継続します。"),label,field,submit,status);
-    box.append(opener,form);
-    opener.addEventListener("click",()=>{
-        form.hidden=!form.hidden;
-        opener.textContent=form.hidden?"異議申し立てを行う":"フォームを閉じる";
-        if(!form.hidden)field.focus();
+
+    if (notice.appeal_status) {
+
+        show();
+
+        return;
+    }
+
+    const opener = node(
+        "button",
+        "異議申し立てを行う"
+    );
+
+    opener.type = "button";
+
+    const form = document.createElement("form");
+
+    form.className = "rr-appeal-form";
+    form.hidden = true;
+
+    const label = node(
+        "label",
+        "申立内容（1000文字以内）"
+    );
+
+    const field = document.createElement("textarea");
+
+    field.id = "rr-appeal-body-" + notice.id;
+
+    label.htmlFor = field.id;
+
+    field.required = true;
+    field.maxLength = 1000;
+    field.rows = 5;
+
+    const submit = node(
+        "button",
+        "提出する"
+    );
+
+    submit.type = "submit";
+
+    const status = node("p");
+
+    status.setAttribute(
+        "role",
+        "status"
+    );
+
+    form.append(
+        node(
+            "p",
+            "処分の見直しを求める理由を説明してください。個人情報は記載しないでください。審査中も処分は継続します。"
+        ),
+
+        label,
+
+        field,
+
+        submit,
+
+        status
+    );
+
+    box.append(opener, form);
+
+    opener.addEventListener("click", () => {
+
+        form.hidden = !form.hidden;
+
+        opener.textContent =
+
+            form.hidden
+
+                ? "異議申し立てを行う"
+
+                : "フォームを閉じる";
+
+        if (!form.hidden) {
+
+            field.focus();
+
+        }
     });
-    const generation=currentGeneration,user=currentUserId;
-    let busy=false;
-    const alive=()=>generation===currentGeneration&&user===currentUserId&&box.isConnected;
-    form.addEventListener("submit",async event=>{
+
+    const generation = currentGeneration;
+    const user = currentUserId;
+
+    let busy = false;
+
+    const alive = () =>
+        generation === currentGeneration &&
+        user === currentUserId &&
+        box.isConnected;
+
+    form.addEventListener("submit", async event => {
+
         event.preventDefault();
-        if(busy||!alive())return;
-        const body=field.value.trim();
-        if(!body){status.textContent="申立内容を入力してください。";return;}
-        if(!window.confirm("この処分への異議申し立てを提出しますか？"))return;
-        busy=true;submit.disabled=true;field.disabled=true;status.textContent="提出しています…";
-        try{
-            const result=await request("/api/appeals",{action_id:notice.moderation_action_id,body});
-            if(!alive())return;
-            const ap=result.appeal;
-            if(!ap||!integer(ap.id)||!APPEAL_LABELS[ap.status])throw Error("invalid_response");
-            notice.appeal_id=ap.id;notice.appeal_status=ap.status;
-            notice.appeal_body=ap.body;notice.appeal_review_detail=ap.review_detail;
-            notice.appeal_effect=ap.appeal_effect;show();
-        }catch(error){
-            if(alive())status.textContent=({
-                appeal_unavailable:"この処分については申し立てを受け付けられません。",
-                moderation_unavailable:"異議申し立ての受付を一時停止しています。",
-                invalid_text:"1000文字以内で理由を入力してください。",
-                login_required:"ログインし直してください。"
-            })[error.message]||"提出結果を確認できませんでした。通知一覧を開き直してください。";
-        }finally{busy=false;if(alive()){submit.disabled=false;field.disabled=false;}}
+
+        if (busy || !alive()) return;
+
+        const body = field.value.trim();
+
+        if (!body) {
+
+            status.textContent =
+                "申立内容を入力してください。";
+
+            return;
+        }
+
+        if (!window.confirm(
+            "この処分への異議申し立てを提出しますか？"
+        )) return;
+
+        busy = true;
+
+        submit.disabled = true;
+        field.disabled = true;
+
+        status.textContent =
+            "提出しています…";
+
+        try {
+
+            const result = await request(
+                "/api/appeals",
+                {
+                    action_id:
+                        notice.moderation_action_id,
+
+                    body
+                }
+            );
+
+            if (!alive()) return;
+
+            const ap = result.appeal;
+
+            if (
+                !ap ||
+                !integer(ap.id) ||
+                !APPEAL_LABELS[ap.status]
+            ) {
+                throw Error("invalid_response");
+            }
+
+            notice.appeal_id = ap.id;
+
+            notice.appeal_status = ap.status;
+
+            notice.appeal_body = ap.body;
+
+            notice.appeal_review_detail =
+                ap.review_detail;
+
+            notice.appeal_effect =
+                ap.appeal_effect;
+
+            show();
+
+        } catch (error) {
+
+            if (alive()) {
+
+                const messages = {
+
+                    appeal_unavailable:
+                        "この処分については申し立てを受け付けられません。",
+
+                    moderation_unavailable:
+                        "異議申し立ての受付を一時停止しています。",
+
+                    invalid_text:
+                        "1000文字以内で理由を入力してください。",
+
+                    login_required:
+                        "ログインし直してください。"
+                };
+
+                status.textContent =
+                    messages[error.message] ||
+                    "提出結果を確認できませんでした。通知一覧を開き直してください。";
+            }
+
+        } finally {
+
+            busy = false;
+
+            if (alive()) {
+
+                submit.disabled = false;
+                field.disabled = false;
+            }
+        }
     });
 }
 
+
+// 通知の詳細欄を作成する
 function createDetail(notice) {
 
     const panel = node(
@@ -511,15 +856,51 @@ function createDetail(notice) {
     );
 
     panel.hidden = true;
-    if(notice.type==="appeal_result"){
-        addDetail(panel,"対象の処分",ACTION_LABELS[notice.action_type]||notice.action_type);
-        addDetail(panel,"審査結果",APPEAL_LABELS[notice.appeal_status]);
-        addDetail(panel,"申立内容",notice.appeal_body);
-        addDetail(panel,"運営からの回答",notice.appeal_review_detail);
-        addDetail(panel,"実際の対応",appealEffect(notice));
+
+    // 異議申し立ての審査結果
+    if (notice.type === "appeal_result") {
+
+        addDetail(
+            panel,
+            "対象の処分",
+            actionLabel(notice)
+        );
+
+        addDetail(
+            panel,
+            "処分箇所",
+            profileFieldText(notice.profile_fields)
+        );
+
+        addDetail(
+            panel,
+            "審査結果",
+            APPEAL_LABELS[notice.appeal_status]
+        );
+
+        addDetail(
+            panel,
+            "申立内容",
+            notice.appeal_body
+        );
+
+        addDetail(
+            panel,
+            "運営からの回答",
+            notice.appeal_review_detail
+        );
+
+        addDetail(
+            panel,
+            "実際の対応",
+            appealEffect(notice)
+        );
+
         return panel;
     }
 
+
+    // 報告者への審査結果
     if (notice.type === "report_result") {
 
         addDetail(
@@ -551,6 +932,13 @@ function createDetail(notice) {
         );
 
     } else {
+
+        // プロフィールに対する処分の対象箇所
+        addDetail(
+            panel,
+            "処分箇所",
+            profileFieldText(notice.profile_fields)
+        );
 
         addDetail(
 
@@ -916,7 +1304,7 @@ export function initNotifications({
     }
 
 
-    // 通常コメント通知
+    // 通常コメント・高評価・フォロー通知
     function createCommentNotice(notice) {
 
         const actorName =
@@ -941,24 +1329,24 @@ export function initNotifications({
 
         if (notice.type === "follow") {
 
-    link.href =
-        "/Re-Ratch-News/profile/profile.html?user=" +
-        encodeURIComponent(notice.actor);
+            link.href =
+                "/Re-Ratch-News/profile/profile.html?user=" +
+                encodeURIComponent(notice.actor);
 
-} else {
+        } else {
 
-    link.href =
-        "/Re-Ratch-News/article/article.html?id=" +
-        encodeURIComponent(notice.article_id);
+            link.href =
+                "/Re-Ratch-News/article/article.html?id=" +
+                encodeURIComponent(notice.article_id);
 
-    if (notice.comment_id != null) {
+            if (notice.comment_id != null) {
 
-        link.href +=
-            "&comment=" +
-            encodeURIComponent(notice.comment_id) +
-            "#comments";
-    }
-}
+                link.href +=
+                    "&comment=" +
+                    encodeURIComponent(notice.comment_id) +
+                    "#comments";
+            }
+        }
 
         const picture = node(
 
@@ -990,6 +1378,7 @@ export function initNotifications({
 
             picture.append(image);
 
+            // Workersを経由して画像を取得
             image.src = avatar(notice.actor_id);
         }
 
@@ -1005,15 +1394,14 @@ export function initNotifications({
         content.append(
 
             node(
-
                 "strong",
 
                 ({
-    article_comment: "記事へのコメント",
-    comment_reply: "コメントへの返信",
-    follow: "あなたをフォローしました",
-    article_like: "記事に高評価がつきました"
-})[notice.type],
+                    article_comment: "記事へのコメント",
+                    comment_reply: "コメントへの返信",
+                    follow: "あなたをフォローしました",
+                    article_like: "記事に高評価がつきました"
+                })[notice.type],
 
                 "notification-type"
             ),
@@ -1077,8 +1465,19 @@ export function initNotifications({
     function createModerationNotice(notice) {
 
         const item = node("li");
-        if (notice.type === "moderation_action" && notice.appeal_status!=="accepted" &&
-            !["restriction_revoked","content_restored"].includes(notice.action_type)) {
+
+        // 処分通知に赤色の専用デザインを適用
+        if (
+            notice.type === "moderation_action" &&
+
+            notice.appeal_status !== "accepted" &&
+
+            ![
+                "restriction_revoked",
+                "content_restored"
+            ].includes(notice.action_type)
+        ) {
+
             item.classList.add("rr-sanction-notice");
         }
 
@@ -1116,25 +1515,41 @@ export function initNotifications({
             "notification-content"
         );
 
+        // 通知の種類と処分対象に応じてタイトルを変更
         const title =
-            notice.type==="appeal_result" ? "異議申し立ての審査結果" :
-            notice.appeal_status==="accepted" ? (ACTION_LABELS[notice.action_type]||"処分")+"（異議申し立て認容）" :
-            notice.type === "report_result"
 
-                ? "報告結果のお知らせ"
+            notice.type === "appeal_result"
 
-                : ACTION_LABELS[notice.action_type] ||
-                  "運営からのお知らせ";
+                ? "異議申し立ての審査結果"
+
+                : notice.appeal_status === "accepted"
+
+                    ? (actionLabel(notice) || "処分") +
+                      "（異議申し立て認容）"
+
+                    : notice.type === "report_result"
+
+                        ? "報告結果のお知らせ"
+
+                        : actionLabel(notice) ||
+                          "運営からのお知らせ";
+
 
         const description =
-            notice.type==="appeal_result" ? APPEAL_LABELS[notice.appeal_status]+"：詳細をご確認ください。" :
-            notice.type === "report_result"
 
-                ? RESULT_LABELS[notice.report_status] ||
-                  "報告の審査結果が届きました。"
+            notice.type === "appeal_result"
 
-                : notice.moderation_reason ||
-                  "詳細をご確認ください。";
+                ? APPEAL_LABELS[notice.appeal_status] +
+                  "：詳細をご確認ください。"
+
+                : notice.type === "report_result"
+
+                    ? RESULT_LABELS[notice.report_status] ||
+                      "報告の審査結果が届きました。"
+
+                    : notice.moderation_reason ||
+                      "詳細をご確認ください。";
+
 
         const expand = node(
 
@@ -1182,7 +1597,12 @@ export function initNotifications({
         button.append(picture, content);
 
         const panel = createDetail(notice);
-        appendAppeal(panel,notice,request);
+
+        appendAppeal(
+            panel,
+            notice,
+            request
+        );
 
         panel.id =
             "rr-notice-detail-" + notice.id;
@@ -1253,21 +1673,29 @@ export function initNotifications({
         }
 
         if (notice.type === "article_like") {
-    return integer(notice.article_id);
-}
 
-if (notice.type === "follow") {
-    return integer(notice.actor_id) &&
-           typeof notice.actor === "string" &&
-           !!notice.actor;
-}
+            return integer(notice.article_id);
+        }
+
+        if (notice.type === "follow") {
+
+            return integer(notice.actor_id) &&
+
+                typeof notice.actor === "string" &&
+
+                !!notice.actor;
+        }
 
         if (notice.type === "report_result") {
 
             return integer(notice.report_id);
         }
 
-        if (notice.type === "moderation_action" || notice.type === "appeal_result") {
+        if (
+            notice.type === "moderation_action" ||
+
+            notice.type === "appeal_result"
+        ) {
 
             return integer(
                 notice.moderation_action_id
@@ -1354,7 +1782,9 @@ if (notice.type === "follow") {
 
                     notice.type === "report_result" ||
 
-                    notice.type === "moderation_action" || notice.type === "appeal_result";
+                    notice.type === "moderation_action" ||
+
+                    notice.type === "appeal_result";
 
                 list.append(
 
