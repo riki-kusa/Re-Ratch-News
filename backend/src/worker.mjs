@@ -6,6 +6,10 @@ import { readSessionCookie } from "./cookie.mjs";
 import { isModerator } from "./moderation.mjs";
 
 
+// ========================================
+// 設定
+// ========================================
+
 const SITE_ORIGIN = "https://riki-kusa.github.io";
 
 const COOKIE_ORIGINS = new Set([
@@ -32,6 +36,7 @@ const ACTION_TYPES = new Set([
 const RESTRICTION_SCOPES = new Set([
     "article_write",
     "comment_write",
+    "profile_edit",
     "all_writes"
 ]);
 
@@ -190,11 +195,8 @@ function withCors(request, response) {
     }
 
     return new Response(response.body, {
-
         status: response.status,
-
         statusText: response.statusText,
-
         headers
     });
 }
@@ -433,7 +435,8 @@ async function reportDetail(db, params) {
         throw new ApiError("report_not_found", 404);
     }
 
-    // 現在の投稿状態を取得する
+    // 現在の投稿・プロフィール状態を取得する
+
     let currentTarget = null;
 
     if (report.target_type === "article") {
@@ -482,13 +485,25 @@ async function reportDetail(db, params) {
 
     } else {
 
+        // プロフィールの現在状態を取得
         currentTarget = await db.prepare(`
 
             SELECT
                 scratch_id AS id,
                 username,
-                COALESCE(NULLIF(display_name, ''), username) AS display_name,
-                bio
+
+                COALESCE(
+                    NULLIF(display_name, ''),
+                    username
+                ) AS display_name,
+
+                display_name AS raw_display_name,
+
+                bio,
+
+                avatar_hidden,
+
+                avatar_hidden_action_id
 
             FROM users
 
@@ -504,8 +519,20 @@ async function reportDetail(db, params) {
 
             m.*,
 
+            (
+                SELECT group_concat(field)
+                FROM profile_moderation_effects
+                WHERE action_id = m.id
+            ) AS profile_fields,
+
             u.username AS moderator,
-            (SELECT status FROM moderation_appeals ap WHERE ap.action_id=m.id AND ap.appellant_id=m.subject_user_id) AS appeal_status
+
+            (
+                SELECT status
+                FROM moderation_appeals ap
+                WHERE ap.action_id = m.id
+                  AND ap.appellant_id = m.subject_user_id
+            ) AS appeal_status
 
         FROM moderation_action_reports AS link
 
@@ -522,19 +549,42 @@ async function reportDetail(db, params) {
     `).bind(id).all();
 
     // 同一投稿・同一版への既存の処分を自動で探す
-    const prior = report.target_type === "user" ? null : await db.prepare(
-        "SELECT p.id FROM reports p WHERE p.id <> ? AND p.status = 'resolved' " +
-        "AND p.target_type = ? AND p.target_id = ? AND p.target_version = ? " +
-        "AND p.subject_user_id = ? AND EXISTS " +
-        "(SELECT 1 FROM moderation_action_reports l WHERE l.report_id=p.id AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=l.action_id AND ap.status='accepted')) " +
-        "ORDER BY p.id DESC LIMIT 1"
-    ).bind(report.id, report.target_type, report.target_id,
-        report.target_version, report.subject_user_id).first();
+    const prior = report.target_type === "user"
+        ? null
+        : await db.prepare(
+
+            "SELECT p.id FROM reports p " +
+            "WHERE p.id <> ? AND p.status = 'resolved' " +
+            "AND p.target_type = ? " +
+            "AND p.target_id = ? " +
+            "AND p.target_version = ? " +
+            "AND p.subject_user_id = ? AND EXISTS " +
+
+            "(SELECT 1 FROM moderation_action_reports l " +
+            "WHERE l.report_id=p.id AND NOT EXISTS " +
+
+            "(SELECT 1 FROM moderation_appeals ap " +
+            "WHERE ap.action_id=l.action_id " +
+            "AND ap.status='accepted')) " +
+
+            "ORDER BY p.id DESC LIMIT 1"
+
+        ).bind(
+            report.id,
+            report.target_type,
+            report.target_id,
+            report.target_version,
+            report.subject_user_id
+        ).first();
 
     return json({
+
         report,
+
         current_target: currentTarget,
+
         actions: actions.results,
+
         prior_report_id: prior?.id ?? null
     });
 }
@@ -658,6 +708,105 @@ function validateActions(actions, now) {
             expires_at: null
         };
 
+
+        // ========================================
+        // プロフィール処分の検証
+        // ========================================
+
+        if (
+            action.type === "content_hidden" &&
+            action.fields !== undefined
+        ) {
+
+            const fields = action.fields;
+
+            const allowed = [
+                "display_name",
+                "bio",
+                "avatar"
+            ];
+
+            // 処分対象の項目が正しいか確認する
+            if (
+                !Array.isArray(fields) ||
+                fields.length < 1 ||
+                fields.length > 3 ||
+                new Set(fields).size !== fields.length ||
+                !fields.every(
+                    field => allowed.includes(field)
+                )
+            ) {
+
+                throw new ApiError(
+                    "invalid_profile_fields",
+                    400
+                );
+            }
+
+            // 審査時に確認した表示名
+            if (
+                fields.includes("display_name") &&
+                (
+                    typeof action.expected_display_name
+                        !== "string" ||
+
+                    !action.expected_display_name.length ||
+
+                    Array.from(
+                        action.expected_display_name
+                    ).length > 40
+                )
+            ) {
+
+                throw new ApiError(
+                    "invalid_profile_fields",
+                    400
+                );
+            }
+
+            // 審査時に確認した自己紹介
+            if (
+                fields.includes("bio") &&
+                (
+                    typeof action.expected_bio
+                        !== "string" ||
+
+                    !action.expected_bio.length ||
+
+                    Array.from(
+                        action.expected_bio
+                    ).length > 200
+                )
+            ) {
+
+                throw new ApiError(
+                    "invalid_profile_fields",
+                    400
+                );
+            }
+
+            // 既に画像が非表示の場合は重複処分を禁止
+            if (
+                fields.includes("avatar") &&
+                action.expected_avatar_hidden !== 0
+            ) {
+
+                throw new ApiError(
+                    "invalid_profile_fields",
+                    400
+                );
+            }
+
+            result.fields = fields;
+
+            result.expected_display_name =
+                action.expected_display_name;
+
+            result.expected_bio =
+                action.expected_bio;
+        }
+
+
         // 訂正要求
         if (
             action.type === "correction_required" &&
@@ -681,7 +830,7 @@ function validateActions(actions, now) {
                 action.correction_due_at;
         }
 
-        // 投稿制限
+        // 投稿・プロフィール編集制限
         if (
             action.type === "restriction_applied"
         ) {
@@ -915,15 +1064,26 @@ async function decideReport(db, moderatorId, data) {
         throw new ApiError("report_changed", 409);
     }
 
-    const hide = actions.some(
+
+    // 非表示処分の対象を判定
+    const hideAction = actions.find(
         action => action.type === "content_hidden"
     );
 
+    const hide = Boolean(hideAction);
+
+    const profileHide =
+        hide && report.target_type === "user";
+
     if (
         hide &&
-        !Object.hasOwn(
-            HIDE_GUARDS,
-            report.target_type
+        (
+            profileHide
+                ? !hideAction.fields
+                : !Object.hasOwn(
+                    HIDE_GUARDS,
+                    report.target_type
+                ) || hideAction.fields
         )
     ) {
 
@@ -932,6 +1092,7 @@ async function decideReport(db, moderatorId, data) {
             400
         );
     }
+
 
     const restriction = actions.some(
         action => action.type === "restriction_applied"
@@ -944,13 +1105,74 @@ async function decideReport(db, moderatorId, data) {
 
     const extraArgs = [];
 
-    // 記事・コメントを非表示にする場合は
-    // 報告時と現在の投稿バージョンが一致している必要がある
-    if (hide) {
 
-        extraGuard +=
-            HIDE_GUARDS[report.target_type];
+    // ========================================
+    // プロフィールの状態変更を確認する
+    // ========================================
+
+    if (profileHide) {
+
+        const checks = [];
+
+        // 審査画面で確認した表示名と一致すること
+        if (
+            hideAction.fields.includes("display_name")
+        ) {
+
+            checks.push(
+                "u.display_name IS ?"
+            );
+
+            extraArgs.push(
+                hideAction.expected_display_name
+            );
+        }
+
+        // 審査画面で確認した自己紹介と一致すること
+        if (
+            hideAction.fields.includes("bio")
+        ) {
+
+            checks.push(
+                "u.bio = ?"
+            );
+
+            extraArgs.push(
+                hideAction.expected_bio
+            );
+        }
+
+        // 既に非表示処分が行われていないこと
+        if (
+            hideAction.fields.includes("avatar")
+        ) {
+
+            checks.push(
+                "u.avatar_hidden = 0 " +
+                "AND u.avatar_hidden_action_id IS NULL"
+            );
+        }
+
+        extraGuard += `
+            AND EXISTS (
+
+                SELECT 1
+
+                FROM users AS u
+
+                WHERE u.scratch_id =
+                    reports.subject_user_id
+
+                  AND ${checks.join(" AND ")}
+            )
+        `;
+
+    } else if (hide) {
+
+        // 記事・コメントは報告時と現在の版を照合
+        extraGuard += HIDE_GUARDS[report.target_type];
     }
+
 
     // 投稿制限には登録済みの会員が必要
     if (restriction) {
@@ -967,6 +1189,7 @@ async function decideReport(db, moderatorId, data) {
             )
         `;
     }
+
 
     // 同じ投稿内容に対する既存の処分との関連付け
     if (priorReportId !== null) {
@@ -991,7 +1214,17 @@ async function decideReport(db, moderatorId, data) {
                     ON link.report_id = previous.id
 
                 WHERE previous.id = ?
-                  AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=link.action_id AND ap.status='accepted')
+
+                  AND NOT EXISTS (
+
+                      SELECT 1
+
+                      FROM moderation_appeals ap
+
+                      WHERE ap.action_id = link.action_id
+
+                        AND ap.status = 'accepted'
+                  )
 
                   AND previous.status = 'resolved'
 
@@ -1026,7 +1259,26 @@ async function decideReport(db, moderatorId, data) {
                 FROM reports AS previous
 
                 WHERE previous.id <> reports.id
-                  AND EXISTS (SELECT 1 FROM moderation_action_reports l WHERE l.report_id=previous.id AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=l.action_id AND ap.status='accepted'))
+
+                  AND EXISTS (
+
+                      SELECT 1
+
+                      FROM moderation_action_reports l
+
+                      WHERE l.report_id = previous.id
+
+                        AND NOT EXISTS (
+
+                            SELECT 1
+
+                            FROM moderation_appeals ap
+
+                            WHERE ap.action_id = l.action_id
+
+                              AND ap.status = 'accepted'
+                        )
+                  )
 
                   AND previous.status = 'resolved'
 
@@ -1045,9 +1297,14 @@ async function decideReport(db, moderatorId, data) {
         `;
     }
 
+
     const statements = [];
 
+
+    // ========================================
     // 1. 報告の審査結果を確定
+    // ========================================
+
     statements.push(
 
         db.prepare(`
@@ -1111,7 +1368,11 @@ async function decideReport(db, moderatorId, data) {
         )
     );
 
+
+    // ========================================
     // 2. 既存処分と関連付ける場合
+    // ========================================
+
     if (priorReportId !== null) {
 
         statements.push(
@@ -1134,7 +1395,18 @@ async function decideReport(db, moderatorId, data) {
                     ON previous.report_id = ?
 
                 WHERE ${DECISION_GUARD}
-                  AND NOT EXISTS (SELECT 1 FROM moderation_appeals ap WHERE ap.action_id=previous.action_id AND ap.status='accepted')
+
+                  AND NOT EXISTS (
+
+                      SELECT 1
+
+                      FROM moderation_appeals ap
+
+                      WHERE ap.action_id =
+                          previous.action_id
+
+                        AND ap.status = 'accepted'
+                  )
 
             `).bind(
 
@@ -1147,7 +1419,11 @@ async function decideReport(db, moderatorId, data) {
         );
     }
 
+
+    // ========================================
     // 3. 新規処分を作成
+    // ========================================
+
     for (const action of actions) {
 
         const operationKey =
@@ -1216,6 +1492,7 @@ async function decideReport(db, moderatorId, data) {
             )
         );
 
+
         // 報告と処分を関連付ける
         statements.push(
 
@@ -1249,7 +1526,8 @@ async function decideReport(db, moderatorId, data) {
             )
         );
 
-        // 投稿制限を登録
+
+        // 投稿・プロフィール編集制限を登録
         if (
             action.type === "restriction_applied"
         ) {
@@ -1289,7 +1567,138 @@ async function decideReport(db, moderatorId, data) {
             );
         }
 
+
+        // ========================================
+        // プロフィールの公開停止・修正
+        // ========================================
+
+        if (
+            action.type === "content_hidden" &&
+            report.target_type === "user"
+        ) {
+
+            // 実際に処分したプロフィール項目を記録
+            for (const field of action.fields) {
+
+                statements.push(
+
+                    db.prepare(`
+
+                        INSERT INTO profile_moderation_effects (
+                            action_id,
+                            field
+                        )
+
+                        SELECT
+                            id,
+                            ?
+
+                        FROM moderation_actions
+
+                        WHERE operation_key = ?
+
+                    `).bind(
+                        field,
+                        operationKey
+                    )
+                );
+            }
+
+            const resetName = Number(
+                action.fields.includes("display_name")
+            );
+
+            const resetBio = Number(
+                action.fields.includes("bio")
+            );
+
+            const hideAvatar = Number(
+                action.fields.includes("avatar")
+            );
+
+
+            // 選択された項目のみ変更する
+            statements.push(
+
+                db.prepare(`
+
+                    UPDATE users
+
+                    SET
+
+                        display_name = CASE
+
+                            WHEN ?
+                            THEN NULL
+
+                            ELSE display_name
+                        END,
+
+                        bio = CASE
+
+                            WHEN ?
+                            THEN ''
+
+                            ELSE bio
+                        END,
+
+                        avatar_hidden = CASE
+
+                            WHEN ?
+                            THEN 1
+
+                            ELSE avatar_hidden
+                        END,
+
+                        avatar_hidden_action_id = CASE
+
+                            WHEN ?
+                            THEN (
+
+                                SELECT id
+
+                                FROM moderation_actions
+
+                                WHERE operation_key = ?
+                            )
+
+                            ELSE avatar_hidden_action_id
+                        END
+
+                    WHERE EXISTS (
+
+                        SELECT 1
+
+                        FROM moderation_actions AS m
+
+                        WHERE m.operation_key = ?
+
+                          AND m.subject_user_id =
+                              users.scratch_id
+
+                          AND m.target_type = 'user'
+
+                          AND m.action_type =
+                              'content_hidden'
+                    )
+
+                `).bind(
+
+                    resetName,
+                    resetBio,
+                    hideAvatar,
+                    hideAvatar,
+                    operationKey,
+                    operationKey
+                )
+            );
+        }
+
+
+        // ========================================
         // 記事の非表示
+        // ========================================
+
         if (
             action.type === "content_hidden" &&
             report.target_type === "article"
@@ -1333,7 +1742,11 @@ async function decideReport(db, moderatorId, data) {
             );
         }
 
+
+        // ========================================
         // コメントの非表示
+        // ========================================
+
         if (
             action.type === "content_hidden" &&
             report.target_type === "comment"
@@ -1380,6 +1793,7 @@ async function decideReport(db, moderatorId, data) {
             );
         }
 
+
         // 処分対象者へ通知を登録
         statements.push(
 
@@ -1418,7 +1832,11 @@ async function decideReport(db, moderatorId, data) {
         );
     }
 
+
+    // ========================================
     // 4. 報告者へ審査結果を通知
+    // ========================================
+
     statements.push(
 
         db.prepare(`
@@ -1455,7 +1873,11 @@ async function decideReport(db, moderatorId, data) {
         )
     );
 
-    // 5. すべてのデータベース処理を一括実行
+
+    // ========================================
+    // 5. データベース処理を一括実行
+    // ========================================
+
     const results = await db.batch(statements);
 
     if (results[0].meta.changes !== 1) {
@@ -1485,30 +1907,102 @@ async function decideReport(db, moderatorId, data) {
 // 投稿制限一覧
 // ========================================
 
-// ユーザー名または数値IDで絞り込み。空欄なら全件。
+// ユーザー名または数値IDで絞り込み
+// 空欄なら全件を取得する
+
 function subjectFilter(params) {
-    const value = (params.get("subject") ??
-        params.get("subject_user_id") ?? "").trim();
-    if (value.length > 64) throw new ApiError("invalid_subject_id", 400);
+
+    const value = (
+        params.get("subject") ??
+        params.get("subject_user_id") ??
+        ""
+    ).trim();
+
+    if (value.length > 64) {
+
+        throw new ApiError(
+            "invalid_subject_id",
+            400
+        );
+    }
+
     return value || null;
 }
 
+
 async function listRestrictions(db, params) {
+
     const before = getBefore(params);
+
     const subject = subjectFilter(params);
+
     const now = Date.now();
-    const result = await db.prepare(
-        "SELECT ur.*, u.username, m.reason, m.detail, CASE " +
-        "WHEN ur.revoked_at IS NOT NULL THEN 'revoked' " +
-        "WHEN ur.expires_at IS NOT NULL AND ur.expires_at <= ? THEN 'expired' " +
-        "WHEN ur.starts_at > ? THEN 'scheduled' ELSE 'active' END AS status " +
-        "FROM user_restrictions ur JOIN users u ON u.scratch_id = ur.scratch_id " +
-        "JOIN moderation_actions m ON m.id = ur.action_id " +
-        "WHERE ur.id < ? AND (? IS NULL OR u.username = ? COLLATE NOCASE " +
-        "OR CAST(ur.scratch_id AS TEXT) = ?) ORDER BY ur.id DESC LIMIT 31"
-    ).bind(now, now, before, subject, subject, subject).all();
+
+    const result = await db.prepare(`
+
+        SELECT
+
+            ur.*,
+
+            u.username,
+
+            m.reason,
+
+            m.detail,
+
+            CASE
+
+                WHEN ur.revoked_at IS NOT NULL
+                    THEN 'revoked'
+
+                WHEN ur.expires_at IS NOT NULL
+                    AND ur.expires_at <= ?
+                    THEN 'expired'
+
+                WHEN ur.starts_at > ?
+                    THEN 'scheduled'
+
+                ELSE 'active'
+
+            END AS status
+
+        FROM user_restrictions ur
+
+        JOIN users u
+            ON u.scratch_id = ur.scratch_id
+
+        JOIN moderation_actions m
+            ON m.id = ur.action_id
+
+        WHERE ur.id < ?
+
+          AND (
+
+              ? IS NULL
+
+              OR u.username = ? COLLATE NOCASE
+
+              OR CAST(ur.scratch_id AS TEXT) = ?
+          )
+
+        ORDER BY ur.id DESC
+
+        LIMIT 31
+
+    `).bind(
+
+        now,
+        now,
+        before,
+        subject,
+        subject,
+        subject
+
+    ).all();
+
     return json(paginate(result.results));
 }
+
 
 // ========================================
 // 投稿制限の解除
@@ -1530,9 +2024,15 @@ async function revokeRestriction(
         );
     }
 
-    const reason = requiredText(data.reason, 200);
+    const reason = requiredText(
+        data.reason,
+        200
+    );
 
-    const detail = requiredText(data.detail, 2000);
+    const detail = requiredText(
+        data.detail,
+        2000
+    );
 
     const now = Date.now();
 
@@ -1615,6 +2115,7 @@ async function revokeRestriction(
             moderatorId
         ),
 
+
         // 対象の利用制限を解除
         db.prepare(`
 
@@ -1653,6 +2154,7 @@ async function revokeRestriction(
             id,
             operationKey
         ),
+
 
         // 解除結果を本人に通知する
         db.prepare(`
@@ -1706,22 +2208,320 @@ async function revokeRestriction(
 
 
 // ========================================
+// プロフィール画像の非表示解除
+// ========================================
+
+async function restoreProfileAvatar(
+    db,
+    moderatorId,
+    data
+) {
+
+    const id = data.user_id;
+
+    const actionId = data.action_id;
+
+    if (
+        !positiveInteger(id) ||
+        !positiveInteger(actionId)
+    ) {
+
+        throw new ApiError(
+            "invalid_action_id",
+            400
+        );
+    }
+
+    const reason = requiredText(
+        data.reason,
+        200
+    );
+
+    const detail = requiredText(
+        data.detail,
+        2000
+    );
+
+    const now = Date.now();
+
+    const key =
+        "avatar-restore:" + crypto.randomUUID();
+
+
+    const statements = [
+
+        // 現在適用されている非表示処分に対して
+        // 解除の処分履歴を登録する
+
+        db.prepare(`
+
+            INSERT INTO moderation_actions (
+
+                moderator_id,
+                subject_user_id,
+
+                target_type,
+                target_id,
+
+                action_type,
+                reason,
+                detail,
+
+                created_at,
+                operation_key
+            )
+
+            SELECT
+
+                ?,
+
+                u.scratch_id,
+
+                'user',
+                u.scratch_id,
+
+                'content_restored',
+
+                ?,
+                ?,
+                ?,
+                ?
+
+            FROM users u
+
+            JOIN moderation_actions m
+                ON m.id = u.avatar_hidden_action_id
+
+            JOIN profile_moderation_effects e
+                ON e.action_id = m.id
+                AND e.field = 'avatar'
+
+            WHERE u.scratch_id = ?
+
+              AND u.scratch_id <> ?
+
+              AND u.avatar_hidden = 1
+
+              AND m.id = ?
+
+              AND m.subject_user_id = u.scratch_id
+
+              AND m.target_type = 'user'
+
+              AND m.action_type = 'content_hidden'
+
+              AND EXISTS (
+
+                  SELECT 1
+
+                  FROM moderators
+
+                  WHERE scratch_id = ?
+              )
+
+        `).bind(
+
+            moderatorId,
+
+            reason,
+            detail,
+            now,
+            key,
+
+            id,
+            moderatorId,
+            actionId,
+            moderatorId
+        ),
+
+
+        // プロフィール画像の非表示を解除する
+        db.prepare(`
+
+            UPDATE users
+
+            SET
+
+                avatar_hidden = 0,
+
+                avatar_hidden_action_id = NULL
+
+            WHERE scratch_id = ?
+
+              AND avatar_hidden_action_id = ?
+
+              AND avatar_hidden = 1
+
+              AND EXISTS (
+
+                  SELECT 1
+
+                  FROM moderation_actions
+
+                  WHERE operation_key = ?
+              )
+
+        `).bind(
+            id,
+            actionId,
+            key
+        ),
+
+
+        // 解除したプロフィール項目を記録する
+        db.prepare(`
+
+            INSERT INTO profile_moderation_effects (
+                action_id,
+                field
+            )
+
+            SELECT
+
+                id,
+
+                'avatar'
+
+            FROM moderation_actions
+
+            WHERE operation_key = ?
+
+        `).bind(key),
+
+
+        // 画像の公開再開を本人に通知する
+        db.prepare(`
+
+            INSERT INTO notifications (
+
+                recipient_id,
+                type,
+                moderation_action_id,
+                created_at
+            )
+
+            SELECT
+
+                subject_user_id,
+
+                'moderation_action',
+
+                id,
+
+                ?
+
+            FROM moderation_actions
+
+            WHERE operation_key = ?
+
+        `).bind(
+            now,
+            key
+        )
+    ];
+
+
+    // 状態変更・処分履歴・通知を一括実行
+    const results = await db.batch(statements);
+
+    if (results[0].meta.changes !== 1) {
+
+        throw new ApiError(
+            "avatar_restore_unavailable",
+            409
+        );
+    }
+
+    return json({
+
+        ok: true,
+
+        user_id: id
+    });
+}
+
+
+// ========================================
 // 処分履歴の取得
 // ========================================
 
 async function listActions(db, params) {
+
     const before = getBefore(params);
+
     const subject = subjectFilter(params);
-    const result = await db.prepare(
-        "SELECT m.*, u.username AS moderator, s.username AS subject, " +
-        "(SELECT status FROM moderation_appeals ap WHERE ap.action_id=m.id AND ap.appellant_id=m.subject_user_id) AS appeal_status " +
-        "FROM moderation_actions m JOIN users u ON u.scratch_id = m.moderator_id " +
-        "LEFT JOIN users s ON s.scratch_id = m.subject_user_id " +
-        "WHERE m.id < ? AND (? IS NULL OR s.username = ? COLLATE NOCASE " +
-        "OR CAST(m.subject_user_id AS TEXT) = ?) ORDER BY m.id DESC LIMIT 31"
-    ).bind(before, subject, subject, subject).all();
+
+    const result = await db.prepare(`
+
+        SELECT
+
+            m.*,
+
+            u.username AS moderator,
+
+            s.username AS subject,
+
+            s.avatar_hidden
+                AS current_avatar_hidden,
+
+            s.avatar_hidden_action_id
+                AS current_avatar_hidden_action_id,
+
+            (
+
+                SELECT group_concat(field)
+
+                FROM profile_moderation_effects
+
+                WHERE action_id = m.id
+
+            ) AS profile_fields,
+
+            (
+
+                SELECT status
+
+                FROM moderation_appeals ap
+
+                WHERE ap.action_id = m.id
+
+                  AND ap.appellant_id = m.subject_user_id
+
+            ) AS appeal_status
+
+        FROM moderation_actions m
+
+        JOIN users u
+            ON u.scratch_id = m.moderator_id
+
+        LEFT JOIN users s
+            ON s.scratch_id = m.subject_user_id
+
+        WHERE m.id < ?
+
+          AND (
+
+              ? IS NULL
+
+              OR s.username = ? COLLATE NOCASE
+
+              OR CAST(m.subject_user_id AS TEXT) = ?
+          )
+
+        ORDER BY m.id DESC
+
+        LIMIT 31
+
+    `).bind(
+        before,
+        subject,
+        subject,
+        subject
+    ).all();
+
     return json(paginate(result.results));
 }
+
 
 // ========================================
 // 通知取得API
@@ -1729,6 +2529,7 @@ async function listActions(db, params) {
 
 // 既存のコメント通知と新しい運営通知を
 // 同じ通知一覧から取得できるようにする
+
 const NOTIFICATION_FROM = `
 
     FROM notifications AS n
@@ -1757,13 +2558,20 @@ const NOTIFICATION_FROM = `
 
         AND m.subject_user_id = n.recipient_id
 
-        AND n.type IN ('moderation_action','appeal_result')
+        AND n.type IN (
+            'moderation_action',
+            'appeal_result'
+        )
 
     LEFT JOIN moderation_appeals AS ap
-        ON ap.action_id=m.id AND ap.appellant_id=n.recipient_id
+
+        ON ap.action_id = m.id
+
+        AND ap.appellant_id = n.recipient_id
 
     LEFT JOIN moderation_actions AS rev
-        ON rev.operation_key='appeal:'||ap.id
+
+        ON rev.operation_key = 'appeal:' || ap.id
 
     LEFT JOIN user_restrictions AS ur
 
@@ -1782,6 +2590,7 @@ const NOTIFICATION_FROM = `
             LIMIT 1
         )
 `;
+
 
 const NOTIFICATION_VISIBLE = `
 
@@ -1802,13 +2611,18 @@ const NOTIFICATION_VISIBLE = `
         )
 
         OR (
+
             n.type = 'article_like'
+
             AND a.status = 'public'
+
             AND u.scratch_id IS NOT NULL
         )
 
         OR (
+
             n.type = 'follow'
+
             AND u.scratch_id IS NOT NULL
         )
 
@@ -1821,9 +2635,22 @@ const NOTIFICATION_VISIBLE = `
 
         OR (
 
-            n.type IN ('moderation_action','appeal_result')
+            n.type IN (
+                'moderation_action',
+                'appeal_result'
+            )
+
             AND m.id IS NOT NULL
-            AND (n.type='moderation_action' OR ap.status IN ('accepted','rejected'))
+
+            AND (
+
+                n.type = 'moderation_action'
+
+                OR ap.status IN (
+                    'accepted',
+                    'rejected'
+                )
+            )
         )
     )
 `;
@@ -1859,6 +2686,7 @@ async function listNotifications(
 
     `).bind(userId);
 
+
     // 未読件数のみの要求
     if (params.get("count_only") === "1") {
 
@@ -1869,6 +2697,7 @@ async function listNotifications(
             unread_count: row.count
         });
     }
+
 
     // 通知一覧
     const list = db.prepare(`
@@ -1894,15 +2723,27 @@ async function listNotifications(
 
             END AS actor,
 
-            -- 運営通知は固定名、通常の通知は現在の表示名を使用
+
+            -- 運営通知は固定名
+            -- 通常通知は現在の表示名を使用
+
             CASE
+
                 WHEN n.type IN (
                     'report_result',
                     'moderation_action',
                     'appeal_result'
-                ) THEN '運営'
-                ELSE COALESCE(NULLIF(u.display_name, ''), u.username)
+                )
+
+                    THEN '運営'
+
+                ELSE COALESCE(
+                    NULLIF(u.display_name, ''),
+                    u.username
+                )
+
             END AS actor_display_name,
+
 
             n.article_id,
 
@@ -1913,7 +2754,9 @@ async function listNotifications(
             n.created_at,
             n.read_at,
 
+
             -- 報告者にのみ返す情報
+
             r.id AS report_id,
 
             r.status AS report_status,
@@ -1924,10 +2767,26 @@ async function listNotifications(
 
             r.review_note,
 
+
             -- 処分対象者にのみ返す情報
+
             m.id AS moderation_action_id,
 
             m.action_type,
+
+
+            -- プロフィールの処分対象箇所
+
+            (
+
+                SELECT group_concat(field)
+
+                FROM profile_moderation_effects
+
+                WHERE action_id = m.id
+
+            ) AS profile_fields,
+
 
             m.target_type AS moderation_target_type,
 
@@ -1944,11 +2803,20 @@ async function listNotifications(
             ur.expires_at AS restriction_expires_at,
 
             ur.revoked_at AS restriction_revoked_at,
+
+
+            -- 異議申し立ての情報
+
             ap.id AS appeal_id,
+
             ap.status AS appeal_status,
+
             ap.body AS appeal_body,
+
             ap.created_at AS appeal_created_at,
+
             ap.review_detail AS appeal_review_detail,
+
             rev.action_type AS appeal_effect
 
         ${NOTIFICATION_FROM}
@@ -1968,6 +2836,7 @@ async function listNotifications(
         userId,
         before
     );
+
 
     const results = await db.batch([
 
@@ -1995,9 +2864,17 @@ async function listNotifications(
 // 運営用APIの振り分け
 // ========================================
 
-const appeals=createAppealHandlers({
-    ApiError,json,positiveInteger,requiredText,getBefore,paginate,subjectFilter
+const appeals = createAppealHandlers({
+
+    ApiError,
+    json,
+    positiveInteger,
+    requiredText,
+    getBefore,
+    paginate,
+    subjectFilter
 });
+
 
 async function handleAdmin(
     request,
@@ -2028,15 +2905,39 @@ async function handleAdmin(
         );
     }
 
+
     switch (url.pathname) {
 
-        case "/api/admin/appeals":
-            requireMethod(request,"GET");
-            return appeals.list(env.DB,session.id,url.searchParams);
 
+        // 異議申し立て一覧
+        case "/api/admin/appeals":
+
+            requireMethod(request, "GET");
+
+            return appeals.list(
+
+                env.DB,
+
+                session.id,
+
+                url.searchParams
+            );
+
+
+        // 異議申し立ての審査結果
         case "/api/admin/appeals/decision":
-            requireMethod(request,"POST");
-            return appeals.decide(env.DB,session.id,await readJson(request));
+
+            requireMethod(request, "POST");
+
+            return appeals.decide(
+
+                env.DB,
+
+                session.id,
+
+                await readJson(request)
+            );
+
 
         // 運営権限確認
         case "/api/admin/me":
@@ -2059,7 +2960,9 @@ async function handleAdmin(
             requireMethod(request, "GET");
 
             return listReports(
+
                 env.DB,
+
                 url.searchParams
             );
 
@@ -2070,7 +2973,9 @@ async function handleAdmin(
             requireMethod(request, "GET");
 
             return reportDetail(
+
                 env.DB,
+
                 url.searchParams
             );
 
@@ -2133,6 +3038,21 @@ async function handleAdmin(
             );
 
 
+        // プロフィール画像の非表示解除
+        case "/api/admin/profile/avatar/restore":
+
+            requireMethod(request, "POST");
+
+            return restoreProfileAvatar(
+
+                env.DB,
+
+                session.id,
+
+                await readJson(request)
+            );
+
+
         // ユーザーの処分履歴
         case "/api/admin/actions":
 
@@ -2167,28 +3087,39 @@ export default {
 
         const url = new URL(request.url);
 
-        // 新しく追加する管理関連API
+        // 管理関連API
         const adminRoute =
             url.pathname.startsWith("/api/admin/");
 
-        const appealRoute = url.pathname === "/api/appeals";
+        // 異議申し立てAPI
+        const appealRoute =
+            url.pathname === "/api/appeals";
 
-        // 既存の通知一覧APIを拡張する
+        // 通知一覧API
         const notificationRoute =
             url.pathname === "/api/notifications/list";
 
+
         // その他の通信と事前確認は
         // 既存のWorkerに処理を任せる
+
         if (
             request.method === "OPTIONS" ||
-            (!adminRoute && !notificationRoute && !appealRoute)
+            (
+                !adminRoute &&
+                !notificationRoute &&
+                !appealRoute
+            )
         ) {
 
             return originalWorker.fetch(
+
                 request,
+
                 env
             );
         }
+
 
         let response;
 
@@ -2211,6 +3142,7 @@ export default {
                 );
             }
 
+
             if (adminRoute) {
 
                 response = await handleAdmin(
@@ -2225,10 +3157,28 @@ export default {
                 );
 
             } else if (appealRoute) {
-                requireMethod(request,"POST");
-                if(env.MODERATION_ADMIN_ENABLED!=="true")
-                    throw new ApiError("moderation_unavailable",503);
-                response=await appeals.submit(env.DB,session.id,await readJson(request));
+
+                requireMethod(request, "POST");
+
+                if (
+                    env.MODERATION_ADMIN_ENABLED !== "true"
+                ) {
+
+                    throw new ApiError(
+                        "moderation_unavailable",
+                        503
+                    );
+                }
+
+                response = await appeals.submit(
+
+                    env.DB,
+
+                    session.id,
+
+                    await readJson(request)
+                );
+
             } else {
 
                 requireMethod(request, "GET");
