@@ -140,31 +140,31 @@ const TARGET_QUERIES = {
     `,
 
     user: `
-    SELECT
-        u.scratch_id AS subject_user_id,
-        u.scratch_id AS target_id,
-        NULL AS article_id,
-        0 AS target_version,
+        SELECT
+            u.scratch_id AS subject_user_id,
+            u.scratch_id AS target_id,
+            NULL AS article_id,
+            0 AS target_version,
 
-        substr(u.username, 1, 300) AS target_label,
+            substr(u.username, 1, 300) AS target_label,
 
-        substr(
-            'Scratchユーザー名: ' ||
-            u.username || char(10) ||
+            substr(
+                'Scratchユーザー名: ' ||
+                u.username || char(10) ||
 
-            '表示名: ' ||
-            COALESCE(u.display_name, u.username) ||
-            char(10) ||
+                '表示名: ' ||
+                COALESCE(u.display_name, u.username) ||
+                char(10) ||
 
-            '自己紹介: ' ||
-            COALESCE(u.bio, ''),
+                '自己紹介: ' ||
+                COALESCE(u.bio, ''),
 
-            1, 12000
-        ) AS target_snapshot
+                1, 12000
+            ) AS target_snapshot
 
-    FROM users AS u
-    JOIN input AS i ON i.target_id = u.scratch_id
-`
+        FROM users AS u
+        JOIN input AS i ON i.target_id = u.scratch_id
+    `
 };
 
 
@@ -177,9 +177,10 @@ const REPORT_INPUT = `
         reason,
         detail,
         now,
-        cutoff
+        cutoff,
+        profile_fields
     ) AS (
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     )
 `;
 
@@ -270,6 +271,56 @@ export async function submitReport(
         return failure("invalid_report_reason", 400);
     }
 
+
+    // プロフィールの報告対象箇所を確認
+    let profileFields = [];
+
+    const rawFields = input.profile_fields;
+
+    if (type === "user") {
+
+        // 旧バージョンとの互換性を維持する
+        profileFields = rawFields === undefined
+            ? ["other"]
+            : rawFields;
+
+        const allowed = new Set([
+            "display_name",
+            "bio",
+            "avatar",
+            "other"
+        ]);
+
+        if (
+            !Array.isArray(profileFields) ||
+            profileFields.length < 1 ||
+            profileFields.length > 4 ||
+            profileFields.some(
+                field => !allowed.has(field)
+            ) ||
+            new Set(profileFields).size !==
+                profileFields.length
+        ) {
+            return failure(
+                "invalid_profile_fields",
+                400
+            );
+        }
+
+    } else if (
+        rawFields !== undefined &&
+        (
+            !Array.isArray(rawFields) ||
+            rawFields.length !== 0
+        )
+    ) {
+        return failure(
+            "invalid_profile_fields",
+            400
+        );
+    }
+
+
     // 詳細の形式を確認
     const rawDetail =
         input.detail === undefined ? "" : input.detail;
@@ -303,7 +354,8 @@ export async function submitReport(
         input.reason,
         detail,
         now,
-        now - REPORT_WINDOW_MS
+        now - REPORT_WINDOW_MS,
+        JSON.stringify(profileFields)
     ];
 
     // 条件を満たす場合だけ報告を保存する
@@ -321,7 +373,8 @@ export async function submitReport(
             target_snapshot,
             reason,
             detail,
-            created_at
+            created_at,
+            profile_fields
         )
 
         SELECT
@@ -335,7 +388,8 @@ export async function submitReport(
             t.target_snapshot,
             i.reason,
             i.detail,
-            i.now
+            i.now,
+            i.profile_fields
 
         FROM input AS i
         CROSS JOIN target AS t
