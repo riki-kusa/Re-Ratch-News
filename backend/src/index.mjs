@@ -323,6 +323,72 @@ async function handleRequest(
 
     const path = new URL(request.url).pathname;
 
+    // プロフィール画像はサイト内での公開可否を確認してから転送する
+    if (path === "/api/avatar") {
+        const headers = {
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer"
+        };
+
+        if (
+            request.method !== "GET" &&
+            request.method !== "HEAD"
+        ) {
+            return new Response(null, {
+                status: 405,
+                headers: {
+                    ...headers,
+                    Allow: "GET, HEAD"
+                }
+            });
+        }
+
+        const params = new URL(request.url).searchParams;
+
+        const id = Number(params.get("user_id"));
+        const size = Number(params.get("size") || 60);
+
+        // 非表示時の代替アイコン
+        let location = new URL(
+            "/Re-Ratch-News/Lucide-icon/user-round.svg",
+            request.url
+        ).href;
+
+        if (
+            Number.isSafeInteger(id) &&
+            id > 0 &&
+            (size === 60 || size === 100)
+        ) {
+            try {
+
+                const user = await env.DB.prepare(`
+                    SELECT avatar_hidden
+                    FROM users
+                    WHERE scratch_id = ?
+                `).bind(id).first();
+
+                if (user?.avatar_hidden === 0) {
+                    location =
+                        "https://cdn2.scratch.mit.edu/get_image/user/" +
+                        id + "_" + size + "x" + size + ".png";
+                }
+
+            } catch (error) {
+
+                console.error("Avatar lookup failed", error);
+
+            }
+        }
+
+        return new Response(null, {
+            status: 302,
+            headers: {
+                ...headers,
+                Location: location
+            }
+        });
+    }
+
     // サムネイル画像へのアクセスかを確認する
 const thumbnailMatch = path.match(
     /^\/Re-Ratch-News\/thumbnails\/(\d+)\.webp$/
@@ -363,8 +429,9 @@ if (
             "Cache-Control": "no-store"
         }
     });
-}  
-    
+}
+
+
 // サムネイル加工対象の記事情報を返す
 if (path === "/api/articles/thumbnail-candidates") {
 
@@ -771,7 +838,6 @@ if (inserted.meta.changes === 0) {
     });
 }
 
-
 // 自分の記事の更新・削除
 if (
     path === "/api/articles/update" ||
@@ -1141,7 +1207,7 @@ if (restriction) {
 
         -- 追加に成功したコメントのIDと投稿日時を返す
         RETURNING id, created_at
-        
+
     `).bind(
     articleId,
     session.id,
@@ -1181,19 +1247,6 @@ if (restriction) {
         created_at: result.results[0].created_at,
         author: session.username,
         author_display_name: session.display_name || session.username
-    }, 201);
-
-    // 保存できなかった場合
-    if (result.meta.changes !== 1) {
-        return json({
-            error: "comment_target_unavailable"
-        }, 409);
-    }
-
-    // 投稿成功と新しいコメントIDを返す
-    return json({
-        ok: true,
-        id: result.meta.last_row_id
     }, 201);
 
 }
@@ -1336,7 +1389,6 @@ if (path === "/api/comments/delete") {
     });
 
 }
-
 
 // コメント取得API
 if (path === "/api/comments/list") {
@@ -1619,6 +1671,7 @@ if (path === "/api/notifications/read") {
     // 処理完了を返す
     return json({ ok: true });
 }
+
 
 // 公開フォロー・フォロワー一覧
 if (path === "/api/follows/list") {
@@ -2059,7 +2112,7 @@ if (path === "/api/me/saves") {
 
     return json(response);
 }
-    
+
 
 // 記事詳細情報を取得するAPI
 if (path === "/api/articles/detail") {
@@ -2119,6 +2172,7 @@ const reactions = formatArticleReactions(
     row,
     userId
 );
+
 // 関連記事を格納する配列
 let related = [];
 
@@ -2434,7 +2488,7 @@ if (path === "/api/health") {
     }
 
 
-    // ログイン状態の確認（現在は仮の応答）
+    // ログイン状態の確認
     if (path === "/api/session") {
 
         if (request.method !== "GET") {
@@ -2736,8 +2790,6 @@ if (path === "/api/health/post") {
         return json({ error: "invalid_message" }, 400);
     }
 
-    // ここにデータの検証処理を作成する
-
     // 正常な場合の応答
     return json({ ok: true });
     }
@@ -2820,7 +2872,7 @@ if (
 
         return json(result.data, result.status);
     }
-    
+
     // Scratchの本人照合
     const result = await verifyWithComments(
         env.DB,
@@ -2894,7 +2946,6 @@ response = await handleRequest(
     checkHuman
 );
 
-            
         } catch (error) {
 
             if (error.message === "scratch_unavailable") {
@@ -2914,6 +2965,7 @@ response = await handleRequest(
                 );
 
             }
+
         }
 
         return withCors(request, response);
