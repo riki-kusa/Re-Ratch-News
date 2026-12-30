@@ -2042,7 +2042,10 @@ async function rrLoadTopics() {
         const parsed = new DOMParser().parseFromString(
             await html.text(), "text/html"
         );
-        const title = parsed.querySelector("head title")?.textContent.trim();
+        const title =
+    (typeof item.title === "string" ? item.title.trim() : "") ||
+    parsed.querySelector("main h1")?.textContent.trim() ||
+    parsed.querySelector("head title")?.textContent.trim();
         if (!title) throw new Error("topic_title_missing");
 
         return {
