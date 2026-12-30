@@ -79,7 +79,6 @@ function actionLabel(a) {
     return ACTION_LABELS[a.action_type] || a.action_type;
 }
 
-
 // プロフィール画像の非表示解除
 function avatarRestoreForm(
     parent,
@@ -189,7 +188,6 @@ function avatarRestoreForm(
     });
 }
 
-
 const SCOPE_LABELS = {
     article_write: "記事の投稿・更新",
     comment_write: "コメントの投稿・返信",
@@ -269,7 +267,6 @@ const state = {
     mutating: false
 };
 
-
 // ========================================
 // 共通処理
 // ========================================
@@ -286,11 +283,9 @@ function node(tag, text = "", className = "") {
     return element;
 }
 
-
 function integer(value) {
     return Number.isSafeInteger(value) && value > 0;
 }
-
 
 function date(value) {
     if (!integer(value)) return "—";
@@ -299,7 +294,6 @@ function date(value) {
         timeZone: "Asia/Tokyo"
     });
 }
-
 
 function statusBadge(value) {
     const badge = node(
@@ -313,7 +307,6 @@ function statusBadge(value) {
     return badge;
 }
 
-
 function message(error) {
     if (error.name === "AbortError") {
         return "通信がタイムアウトしました。";
@@ -323,7 +316,6 @@ function message(error) {
         "処理に失敗しました。再取得して状態を確認してください。";
 }
 
-
 function setStatus(selector, text, error = false) {
     const element = q(selector);
 
@@ -331,7 +323,6 @@ function setStatus(selector, text, error = false) {
 
     element.classList.toggle("is-error", error);
 }
-
 
 async function request(path, body) {
     const controller = new AbortController();
@@ -383,7 +374,6 @@ async function request(path, body) {
     }
 }
 
-
 function facts(entries) {
     const list = node("dl", "", "facts");
 
@@ -397,7 +387,6 @@ function facts(entries) {
     return list;
 }
 
-
 function section(title) {
     const element = node("section", "", "section");
 
@@ -405,7 +394,6 @@ function section(title) {
 
     return element;
 }
-
 
 function addField(parent, name, label, options = {}) {
     const field = document.createElement(
@@ -440,7 +428,6 @@ function addField(parent, name, label, options = {}) {
     return field;
 }
 
-
 function addSelect(parent, name, label, options) {
     const fieldLabel = node(
         "label",
@@ -468,7 +455,6 @@ function addSelect(parent, name, label, options) {
     return select;
 }
 
-
 function addCheckbox(parent, name, label) {
     const row = node("label", "", "choice");
 
@@ -486,7 +472,6 @@ function addCheckbox(parent, name, label) {
 
     return input;
 }
-
 
 // 管理操作の二重実行を防止
 async function mutate(form, work) {
@@ -538,7 +523,6 @@ async function mutate(form, work) {
     }
 }
 
-
 // ========================================
 // 一覧取得
 // ========================================
@@ -567,7 +551,6 @@ function listPath() {
 
     return "/api/admin/" + state.tab + "?" + params;
 }
-
 
 function createRecord(record) {
     const item = node("li");
@@ -739,7 +722,6 @@ function createRecord(record) {
     return item;
 }
 
-
 async function loadList(reset = true) {
     const version = ++state.listVersion;
     const tab = state.tab;
@@ -818,7 +800,6 @@ async function loadList(reset = true) {
     }
 }
 
-
 function selectRecord(id) {
     state.selected = id;
 
@@ -830,7 +811,6 @@ function selectRecord(id) {
             );
         });
 }
-
 
 // ========================================
 // 報告詳細
@@ -872,7 +852,6 @@ async function openReport(id) {
         );
     }
 }
-
 
 function renderReport(data) {
     const report = data.report;
@@ -1215,7 +1194,6 @@ function renderReport(data) {
         current
     );
 }
-
 
 // ========================================
 // 審査結果・処分の登録
@@ -1565,7 +1543,6 @@ function renderDecisionForm(
             "ご報告ありがとうございます。対象の内容を確認できなかったため、今回の審査を終了しました。"
     };
 
-
     // 選択した審査結果と処分に応じて入力欄を表示
     function sync() {
 
@@ -1652,7 +1629,6 @@ function renderDecisionForm(
     form.addEventListener("change", sync);
 
     sync();
-
 
     // 審査結果と複数の処分を一括送信
     form.addEventListener("submit", event => {
@@ -1884,7 +1860,6 @@ function renderDecisionForm(
     });
 }
 
-
 // ========================================
 // 投稿制限の表示・解除
 // ========================================
@@ -2033,7 +2008,6 @@ function openRestriction(record) {
     });
 }
 
-
 // ========================================
 // 処分履歴
 // ========================================
@@ -2138,7 +2112,6 @@ function openAction(record) {
     }
 }
 
-
 // ========================================
 // 異議申し立て
 // ========================================
@@ -2174,7 +2147,6 @@ function appealEffect(record) {
 
     return "原処分を取り消しました。";
 }
-
 
 function openAppeal(record) {
 
@@ -2360,7 +2332,6 @@ function openAppeal(record) {
     });
 }
 
-
 // ========================================
 // 管理タブ
 // ========================================
@@ -2423,7 +2394,6 @@ function switchTab(tab) {
 
     loadList();
 }
-
 
 // ========================================
 // 運営権限を確認して起動
