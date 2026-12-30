@@ -207,7 +207,7 @@ const reportTemplate =
 if (reportTemplate) {
     document.body.append(reportTemplate);
 }
-   
+
 
 }
 
@@ -337,6 +337,46 @@ async function openRRReport(type, target, trigger, headerReady) {
         fieldset.append(row);
     }
 
+    // ユーザー報告の場合は問題のある箇所を選択する
+    if (type === "user") {
+
+        const fields = document.createElement("fieldset");
+
+        fields.className =
+            "rr-report-reasons rr-report-profile-fields";
+
+        const legend = document.createElement("legend");
+
+        legend.textContent =
+            "問題のある箇所（必須・複数選択可）";
+
+        fields.append(legend);
+
+        for (const [value, label] of [
+            ["display_name", "表示名"],
+            ["bio", "自己紹介"],
+            ["avatar", "プロフィール画像"],
+            ["other", "その他の利用ルール違反"]
+        ]) {
+
+            const row = document.createElement("label");
+            row.className = "rr-report-reason";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.name = "profile_fields";
+            checkbox.value = value;
+
+            const text = document.createElement("span");
+            text.textContent = label;
+
+            row.append(checkbox, text);
+            fields.append(row);
+        }
+
+        fieldset.before(fields);
+    }
+
     // ユーザー報告のみ詳細を必須にする
 
     const detail = q("textarea");
@@ -363,12 +403,19 @@ async function openRRReport(type, target, trigger, headerReady) {
 
     function sync() {
 
-        const reason = new FormData(form).get("reason");
+        const data = new FormData(form);
+        const reason = data.get("reason");
 
         submit.disabled =
             busy ||
             !reason ||
-            (type === "user" && !detail.value.trim());
+            (
+                type === "user" &&
+                (
+                    !detail.value.trim() ||
+                    data.getAll("profile_fields").length === 0
+                )
+            );
     }
 
     form.addEventListener("input", sync);
@@ -408,7 +455,9 @@ async function openRRReport(type, target, trigger, headerReady) {
             return;
         }
 
-        const reason = new FormData(form).get("reason");
+        const data = new FormData(form);
+        const reason = data.get("reason");
+        const profileFields = data.getAll("profile_fields");
 
         busy = true;
 
@@ -428,7 +477,10 @@ async function openRRReport(type, target, trigger, headerReady) {
                     target_type: type,
                     target_id: target.id,
                     reason,
-                    detail: detail.value.trim()
+                    detail: detail.value.trim(),
+                    ...(type === "user"
+                        ? { profile_fields: profileFields }
+                        : {})
                 },
                 rrToken
             );
@@ -1476,7 +1528,7 @@ if (
             if (parentId !== null) {
 
                 expandThread(parentId);
-   
+
             }
 
             render();
@@ -2397,7 +2449,7 @@ initArticleReactions(
          seriesElement.hidden = false;
 
          }
-        
+
         document.title = foundArticle.title + " | Re:Ratch News";
 
         console.log(foundArticle);
@@ -2415,24 +2467,24 @@ initArticleReactions(
           imageElement.hidden = true;
 
           embedElement.src = "https://turbowarp.org/" + foundArticle.id + "/embed";
-  
+
           embedElement.hidden = false;
- 
+
         }
 
         const detailBody = document.querySelector(".detail-body");
-            
+
         const md = window.markdownit({
            html: false,
            linkify: false,
            breaks: true
         });
 
-　　　　　md.disable("image");
+        md.disable("image");
 
-　　　　　detailBody.innerHTML = md.render(
+        detailBody.innerHTML = md.render(
           foundArticle.body.replaceAll("[RERATCH-EMBED]", "")
-　　　　　);
+        );
 
         const detailcredits = document.querySelector(".detail-credits");
         detailcredits.innerHTML = md.render(
@@ -2510,7 +2562,7 @@ getCurrentUser().then(function(viewer) {
     initRRFollow(foundArticle.author_id,viewer,
         document.querySelectorAll(".detail-follow"),headerReady);
 });
-       
+
 // 記事と一緒に取得した投稿者情報を表示（追加のプロフィールAPI通信は不要）
 if (Number.isSafeInteger(foundArticle.author_id) && foundArticle.author_id > 0) {
     document.querySelectorAll(".detail-author-icon")
@@ -2583,7 +2635,7 @@ copyButton.addEventListener("click", async function() {
 
 // 実際のコメント機能を開始
 await initArticleComments(foundArticle, headerReady);
-    
+
         return;
     }
 
@@ -2622,7 +2674,8 @@ await initArticleComments(foundArticle, headerReady);
                 const date = new Date(item.published_at).toLocaleDateString(
                     "ja-JP", { timeZone: "Asia/Tokyo" }
                 );
-                card.querySelector(".archive-date").textContent = date + " / " + (item.author_display_name || item.author);
+                card.querySelector(".archive-date").textContent =
+                    date + " / " + (item.author_display_name || item.author);
                 card.querySelector(".archive-desc").textContent =
                     (item.body_preview ?? "").replaceAll("[RERATCH-EMBED]", "").trim().slice(0, 30) + "…";
                 card.href = "../article/article.html?id=" + encodeURIComponent(item.id);
@@ -2908,10 +2961,10 @@ if (latestResult.status === "rejected") {
 } else if (latestArticles.length === 0) {
     latestList.textContent = "公開記事はまだありません。";
 }
-    
+
     latestArticles.slice(0, 12).forEach(function(item) {
         const card = originalCard.cloneNode(true);
-    
+
         card.querySelector(".latest-title").textContent = item.title;
 
         setArticleImage(card.querySelector("img"), item.image, "kari.png");
@@ -2920,7 +2973,7 @@ if (latestResult.status === "rejected") {
 
         const date = new Date(item.published_at).toLocaleDateString("ja-JP", {timeZone: "Asia/Tokyo"});
         card.querySelector(".latest-date").textContent = date + " / " + (item.author_display_name || item.author);
-    
+
         latestList.append(card);
     });
 
@@ -2945,7 +2998,7 @@ function updateLatestScroll() {
     }
 
     latestList.addEventListener("scroll", updateLatestScroll, {
-       passive: true 
+       passive: true
     });
 
     const latestObserver = new ResizeObserver(updateLatestScroll);
@@ -2957,7 +3010,7 @@ function updateLatestScroll() {
     });
 
     updateLatestScroll();
-    
+
     const popularGrid = document.querySelector(".popular-grid");
     const originalPopularCard = popularGrid.querySelector(".popular-card");
 
@@ -2974,11 +3027,11 @@ function updateLatestScroll() {
       const card = originalPopularCard.cloneNode(true);
 
       card.querySelector(".popular-title").textContent = item.title;
- 
+
       setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
       const date = new Date(item.published_at).toLocaleDateString(
-          "ja-JP",  
+          "ja-JP",
           { timeZone: "Asia/Tokyo" }
       );
 
@@ -3008,9 +3061,9 @@ function updateLatestScroll() {
 
     setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
-    card.querySelector(".archive-desc").textContent = item.count + "件の記事";;
+    card.querySelector(".archive-desc").textContent = item.count + "件の記事";
 
-    card.href = "series/series.html?name=" + encodeURIComponent(item.name);;
+    card.href = "series/series.html?name=" + encodeURIComponent(item.name);
 
     seriesGrid.append(card);
 
@@ -3020,7 +3073,6 @@ function updateLatestScroll() {
     setupCarousel(seriesGrid);
 
 }
-
 
 // 記事操作の二重実行を防止
 const rrArticleBusy = new Set();
@@ -3040,7 +3092,7 @@ function articleActionError(error) {
         not_project_owner: "Scratchの作品の作者が一致しません。",
         scratch_unavailable: "Scratchから作品情報を取得できませんでした。",
         delete_modal_unavailable:"削除確認画面を読み込めませんでした。再読み込みしてください。",
-       already_published:"この記事は既に掲載されており、重複して投稿することはできません。内容を変更する場合は既存の記事を更新してください。"
+        already_published:"この記事は既に掲載されており、重複して投稿することはできません。内容を変更する場合は既存の記事を更新してください。"
     };
 
     return Object.hasOwn(messages, error.message)
@@ -3275,10 +3327,10 @@ function setupModal(buttonSelector, modalSelector) {
 
     }
     closeButton.addEventListener("click", closeModal);
-    
+
     modal.querySelector(".modal-finish")
     ?.addEventListener("click", closeModal);
-    
+
     modal.addEventListener("click", function(event) {
 
     const rect = modal.getBoundingClientRect();
@@ -3379,9 +3431,9 @@ async function rrRequest(path, body, token = null) {
     try {
 
         const response = await fetch(RR_API + path, {
-        method: body === undefined ? "GET" : "POST",
-        credentials: "same-origin",
-        headers,
+            method: body === undefined ? "GET" : "POST",
+            credentials: "same-origin",
+            headers,
             body: body === undefined
                 ? undefined
                 : JSON.stringify(body),
@@ -3392,8 +3444,8 @@ async function rrRequest(path, body, token = null) {
 
         if (!response.ok) {
             const error = new Error(data.error || "api_error");
-        error.data = data;
-        throw error;
+            error.data = data;
+            throw error;
         }
 
         return data;
@@ -3409,7 +3461,7 @@ async function rrRequest(path, body, token = null) {
 // ログイン情報を保存・削除する
 function rrSaveSession(token, user) {
 
-        // Cookie方式ではトークンをJSで保存しない
+    // Cookie方式ではトークンをJSで保存しない
     if (RR_COOKIE_MODE) {
 
         rrToken = null;
@@ -3479,11 +3531,19 @@ function getCurrentUser() {
 
 
 // Scratchのプロフィール画像URL
+// Workersを経由し、プロフィール画像の非表示処分を反映する
 function rrAvatarURL(id, size = 60) {
 
-    return "https://cdn2.scratch.mit.edu/get_image/user/"
-        + id + "_" + size + "x" + size + ".png";
+    const userId = Number(id);
+    const imageSize = size === 100 ? 100 : 60;
 
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+        return RR_API + "/Re-Ratch-News/Lucide-icon/user-round.svg";
+    }
+
+    return RR_API +
+        "/api/avatar?user_id=" + userId +
+        "&size=" + imageSize;
 }
 
 
@@ -3508,59 +3568,156 @@ async function rrGetPublicUser(username) {
 
 
 // 記事・プロフィール共通のフォローボタン
-async function initRRFollow(targetId,viewer,buttons,headerReady,onState){
-    const items=Array.from(buttons).filter(Boolean);
-    if(!items.length)return;
-    const owner=viewer?.id===targetId;
-    let state=null,busy=true;
-    const valid=data=>data?.user_id===targetId &&
-        Number.isSafeInteger(data.follower_count)&&data.follower_count>=0 &&
-        Number.isSafeInteger(data.following_count)&&data.following_count>=0 &&
-        (viewer?typeof data.following==="boolean":data.following===null);
+async function initRRFollow(
+    targetId,
+    viewer,
+    buttons,
+    headerReady,
+    onState
+) {
 
-    function render(){
-        for(const button of items){
-            button.hidden=owner;
-            button.disabled=owner||busy||!state;
-            button.setAttribute("aria-pressed",String(state?.following===true));
-            button.textContent=state?.following===true?"フォロー中":"フォロー";
+    const items = Array.from(buttons).filter(Boolean);
+
+    if (!items.length) return;
+
+    const owner = viewer?.id === targetId;
+
+    let state = null;
+    let busy = true;
+
+    const valid = data =>
+        data?.user_id === targetId &&
+        Number.isSafeInteger(data.follower_count) &&
+        data.follower_count >= 0 &&
+        Number.isSafeInteger(data.following_count) &&
+        data.following_count >= 0 &&
+        (
+            viewer
+                ? typeof data.following === "boolean"
+                : data.following === null
+        );
+
+    function render() {
+
+        for (const button of items) {
+
+            button.hidden = owner;
+
+            button.disabled = owner || busy || !state;
+
+            button.setAttribute(
+                "aria-pressed",
+                String(state?.following === true)
+            );
+
+            button.textContent = state?.following === true
+                ? "フォロー中"
+                : "フォロー";
+
         }
-        if(state&&onState)onState(state);
+
+        if (state && onState) {
+            onState(state);
+        }
     }
 
-    async function change(){
-        if(busy||owner||!state)return;
-        busy=true;render();
-        try{
-            if(!viewer){
+    async function change() {
+
+        if (busy || owner || !state) return;
+
+        busy = true;
+        render();
+
+        try {
+
+            if (!viewer) {
+
                 await headerReady;
-                const login=document.querySelector(".login-button");
-                if(!login)throw Error("login_unavailable");
-                login.click();return;
+
+                const login =
+                    document.querySelector(".login-button");
+
+                if (!login) {
+                    throw Error("login_unavailable");
+                }
+
+                login.click();
+
+                return;
             }
-            const data=await rrRequest("/api/follows/set",
-                {user_id:targetId,active:!state.following},rrToken);
-            if(!valid(data))throw Error("invalid_response");
-            state=data;
-        }catch(error){
-            if(valid(error.data?.state))state=error.data.state;
+
+            const data = await rrRequest(
+                "/api/follows/set",
+                {
+                    user_id: targetId,
+                    active: !state.following
+                },
+                rrToken
+            );
+
+            if (!valid(data)) {
+                throw Error("invalid_response");
+            }
+
+            state = data;
+
+        } catch (error) {
+
+            if (valid(error.data?.state)) {
+                state = error.data.state;
+            }
+
             showCommentError(error);
-        }finally{busy=false;render();}
+
+        } finally {
+
+            busy = false;
+            render();
+
+        }
     }
 
     render();
-    if(!Number.isSafeInteger(targetId)||targetId<=0||(owner&&!onState))return;
 
-    for(const button of items)button.addEventListener("click",change);
-    try{
-        const data=await rrRequest("/api/follows/state?user_id="+targetId,undefined,rrToken);
-        if(!valid(data))throw Error("invalid_response");
-        state=data;
-    }catch(error){
+    if (
+        !Number.isSafeInteger(targetId) ||
+        targetId <= 0 ||
+        (owner && !onState)
+    ) return;
+
+    for (const button of items) {
+        button.addEventListener("click", change);
+    }
+
+    try {
+
+        const data = await rrRequest(
+            "/api/follows/state?user_id=" + targetId,
+            undefined,
+            rrToken
+        );
+
+        if (!valid(data)) {
+            throw Error("invalid_response");
+        }
+
+        state = data;
+
+    } catch (error) {
+
         // 未登録のScratchアカウントにはフォローできない
-        for(const button of items)button.title=commentError(error);
-    }finally{busy=false;render();}
+        for (const button of items) {
+            button.title = commentError(error);
+        }
+
+    } finally {
+
+        busy = false;
+        render();
+
+    }
 }
+
 
 // ヘッダーにログイン情報を反映
 function rrRenderHeader(user) {
@@ -3578,11 +3735,15 @@ function rrRenderHeader(user) {
     login.querySelector(".post-button").hidden = !user;
 
     const notificationMenu =
-    login.querySelector(".notification-menu");
+        login.querySelector(".notification-menu");
 
 if (rrModerationUI) {
-    rrModerationUI.setCurrentUser(user, (path, body) => rrRequest(path, body, rrToken));
+    rrModerationUI.setCurrentUser(
+        user,
+        (path, body) => rrRequest(path, body, rrToken)
+    );
 }
+
 notificationMenu.hidden = !user;
 
 if (user) {
@@ -3598,10 +3759,10 @@ if (user) {
     if (!user) return;
 
     const accountDisplayName =
-    user.display_name || user.username;
+        user.display_name || user.username;
 
-   login.querySelector(".account-name")
-    .textContent = accountDisplayName;
+    login.querySelector(".account-name")
+        .textContent = accountDisplayName;
 
     const icon = login.querySelector(".login-icon");
 
@@ -4283,7 +4444,7 @@ function initPostPreview() {
     // 記事情報の取得ボタン
     const fetchButton = modal.querySelector(".post-fetch");
 
-    // 新しく追加：投稿確定ボタン
+    // 投稿確定ボタン
     const submitButton = modal.querySelector(".post-submit");
 
     // エラーメッセージなどの表示場所
@@ -4291,7 +4452,7 @@ function initPostPreview() {
 
     // 投稿ボタン付近のメッセージ表示場所
     const submitMessage =
-    modal.querySelector(".post-submit-message");
+        modal.querySelector(".post-submit-message");
 
     // プレビュー全体の表示場所
     const preview = modal.querySelector(".post-preview");
@@ -4339,7 +4500,7 @@ function initPostPreview() {
 
         // URLが変更された場合などに案内文を戻す
         submitMessage.textContent =
-        "記事情報を取得してから投稿してください。";
+            "記事情報を取得してから投稿してください。";
     }
 
 
@@ -4372,10 +4533,10 @@ function initPostPreview() {
                 { url: input.value },
                 rrToken
             );
-            
+
             title.textContent = article.title;
-            
-            image.src= article.image;
+
+            image.src = article.image;
 
             body.textContent = article.body + "......";
 
@@ -4388,30 +4549,30 @@ function initPostPreview() {
             // CSSを取得成功時のデザインに変更
             preview.classList.add("is-ready");
 
-// Workersが投稿可能と判断した場合
-if (article.canSubmit === true) {
+            // Workersが投稿可能と判断した場合
+            if (article.canSubmit === true) {
 
-    readyUrl = input.value;
+                readyUrl = input.value;
 
-    submitButton.disabled = submitCoolingDown;
+                submitButton.disabled = submitCoolingDown;
 
-    if (submitCoolingDown) {
-        submitMessage.textContent =
-            "投稿回数の上限に達しました。お待ちください。";
-    } else {
-        submitMessage.textContent =
-            "記事の内容を確認してから投稿してください。";
-    }
+                if (submitCoolingDown) {
+                    submitMessage.textContent =
+                        "投稿回数の上限に達しました。お待ちください。";
+                } else {
+                    submitMessage.textContent =
+                        "記事の内容を確認してから投稿してください。";
+                }
 
-} else {
+            } else {
 
-    // プレビューは表示するが、投稿はさせない
-    readyUrl = null;
-    submitButton.disabled = true;
+                // プレビューは表示するが、投稿はさせない
+                readyUrl = null;
+                submitButton.disabled = true;
 
-    submitMessage.textContent =
-        "現在は記事を投稿できません。公開状況や運営からの通知をご確認ください。";
-}
+                submitMessage.textContent =
+                    "現在は記事を投稿できません。公開状況や運営からの通知をご確認ください。";
+            }
 
             message.textContent = "記事情報を取得しました。";
 
@@ -4484,135 +4645,140 @@ if (article.canSubmit === true) {
     });
 
     // 投稿ボタンが押された場合
-submitButton.addEventListener("click", async function() {
+    submitButton.addEventListener("click", async function() {
 
-    // プレビュー取得前や投稿制限中は実行しない
-    if (readyUrl === null || submitCoolingDown) {
-        return;
-    }
-
-    // 通信中の操作を禁止する
-    submitButton.disabled = true;
-    fetchButton.disabled = true;
-    input.disabled = true;
-
-    // 利用者に通信中であることを伝える
-    message.textContent = "記事を投稿しています……";
-
-    try {
-
-        // Workersの投稿確定APIへURLを送信する
-        await rrRequest(
-            "/api/articles/submit",
-            { url: readyUrl },
-            rrToken
-        );
-
-        // 投稿成功時にはプレビューを初期状態に戻す
-        resetPreview();
-
-        message.textContent = "記事を投稿しました。";
-
-       // 再読み込み後の通知を保存
-try {
-    sessionStorage.setItem(
-        "rr-toast",
-        "記事を投稿しました"
-    );
-} catch (error) {
-    console.warn(
-        "通知の保存に失敗しました",
-        error
-    );
-}
-
-        // ページを再読み込みする
-        window.location.reload();
-        
-    } catch (error) {
-
-       // 既に掲載されている記事の場合
-if (error.message === "already_published") {
-
-    resetPreview();
-    message.textContent = "";
-
-    if (modal.open) {
-        modal.close();
-    }
-
-    showArticleActionError(error);
-
-    return;
-}
-
-        // エラー名と表示メッセージの対応表
-        const messages = {
-
-            submit_unavailable:
-                "現在は投稿機能の公開準備中です。",
-
-            too_many_requests:
-                "投稿回数の上限に達しました。1分ほどお待ちください。",
-
-            login_required:
-                "ログインし直してください。",
-
-            project_not_public:
-                "作品の共有状態を確認してください。",
-
-            not_project_owner:
-                "自分の作品のみ投稿できます。",
-
-            project_not_found:
-                "作品が見つかりません。",
-
-            scratch_unavailable:
-                "Scratchとの通信に失敗しました。"
-        };
-
-        // エラーに応じた文章を表示
-        const restrictionText = rrModerationUI?.restrictionMessage(error);
-        message.textContent = restrictionText || messages[error.message] ||
-            "投稿結果を確認できませんでした。再試行してください。";
-        if (restrictionText) {
-            readyUrl = null;
-            submitMessage.textContent = restrictionText;
+        // プレビュー取得前や投稿制限中は実行しない
+        if (readyUrl === null || submitCoolingDown) {
+            return;
         }
 
-        // 投稿回数制限の場合
-        if (error.message === "too_many_requests") {
+        // 通信中の操作を禁止する
+        submitButton.disabled = true;
+        fetchButton.disabled = true;
+        input.disabled = true;
 
-            submitCoolingDown = true;
+        // 利用者に通信中であることを伝える
+        message.textContent = "記事を投稿しています……";
 
-            // 60秒後に投稿制限状態を解除
-            setTimeout(function() {
+        try {
 
-                submitCoolingDown = false;
+            // Workersの投稿確定APIへURLを送信する
+            await rrRequest(
+                "/api/articles/submit",
+                { url: readyUrl },
+                rrToken
+            );
 
-                // 有効なプレビューが残っている場合
-                if (readyUrl !== null) {
-                    submitButton.disabled = false;
-                    message.textContent = "投稿を再試行できます。";
+            // 投稿成功時にはプレビューを初期状態に戻す
+            resetPreview();
+
+            message.textContent = "記事を投稿しました。";
+
+            // 再読み込み後の通知を保存
+            try {
+                sessionStorage.setItem(
+                    "rr-toast",
+                    "記事を投稿しました"
+                );
+            } catch (error) {
+                console.warn(
+                    "通知の保存に失敗しました",
+                    error
+                );
+            }
+
+            // ページを再読み込みする
+            window.location.reload();
+
+        } catch (error) {
+
+            // 既に掲載されている記事の場合
+            if (error.message === "already_published") {
+
+                resetPreview();
+                message.textContent = "";
+
+                if (modal.open) {
+                    modal.close();
                 }
 
-            }, 60000);
+                showArticleActionError(error);
+
+                return;
+            }
+
+            // エラー名と表示メッセージの対応表
+            const messages = {
+
+                submit_unavailable:
+                    "現在は投稿機能の公開準備中です。",
+
+                too_many_requests:
+                    "投稿回数の上限に達しました。1分ほどお待ちください。",
+
+                login_required:
+                    "ログインし直してください。",
+
+                project_not_public:
+                    "作品の共有状態を確認してください。",
+
+                not_project_owner:
+                    "自分の作品のみ投稿できます。",
+
+                project_not_found:
+                    "作品が見つかりません。",
+
+                scratch_unavailable:
+                    "Scratchとの通信に失敗しました。"
+            };
+
+            // エラーに応じた文章を表示
+            const restrictionText =
+                rrModerationUI?.restrictionMessage(error);
+
+            message.textContent =
+                restrictionText ||
+                messages[error.message] ||
+                "投稿結果を確認できませんでした。再試行してください。";
+
+            if (restrictionText) {
+                readyUrl = null;
+                submitMessage.textContent = restrictionText;
+            }
+
+            // 投稿回数制限の場合
+            if (error.message === "too_many_requests") {
+
+                submitCoolingDown = true;
+
+                // 60秒後に投稿制限状態を解除
+                setTimeout(function() {
+
+                    submitCoolingDown = false;
+
+                    // 有効なプレビューが残っている場合
+                    if (readyUrl !== null) {
+                        submitButton.disabled = false;
+                        message.textContent = "投稿を再試行できます。";
+                    }
+
+                }, 60000);
+            }
+
+        } finally {
+
+            // 成功・失敗にかかわらず入力欄を再有効化
+            input.disabled = false;
+            fetchButton.disabled = coolingDown;
+
+            // プレビューなし・投稿制限中なら無効
+            submitButton.disabled =
+                readyUrl === null || submitCoolingDown;
         }
-
-    } finally {
-
-        // 成功・失敗にかかわらず入力欄を再有効化
-        input.disabled = false;
-        fetchButton.disabled = coolingDown;
-
-        // プレビューなし・投稿制限中なら無効
-        submitButton.disabled =
-            readyUrl === null || submitCoolingDown;
-    }
-});
-    
+    });
 
 }
+
 
 // 通知メニューの初期化
 function initNotifications() {
@@ -4642,16 +4808,16 @@ function initNotifications() {
         badge.textContent =
             count >= 100 ? "99+" : String(count);
 
-       const total = menu.querySelector(
-    ".notification-unread-total"
-);
+        const total = menu.querySelector(
+            ".notification-unread-total"
+        );
 
-if (total) {
+        if (total) {
 
-    total.hidden = count === 0;
-    total.textContent = "未読 " + count + "件";
+            total.hidden = count === 0;
+            total.textContent = "未読 " + count + "件";
 
-}
+        }
 
         bell.setAttribute(
             "aria-label",
@@ -4661,55 +4827,55 @@ if (total) {
         );
     }
 
-   // 未読件数だけを取得する
-let countBusy = false;
-let countVersion = 0;
+    // 未読件数だけを取得する
+    let countBusy = false;
+    let countVersion = 0;
 
-async function refreshUnreadCount() {
+    async function refreshUnreadCount() {
 
-    if (menu.hidden || busy || countBusy) return;
+        if (menu.hidden || busy || countBusy) return;
 
-    countBusy = true;
+        countBusy = true;
 
-    const version = countVersion;
+        const version = countVersion;
 
-    try {
+        try {
 
-        const data = await rrRequest(
-            "/api/notifications/list?count_only=1",
-            undefined,
-            rrToken
-        );
+            const data = await rrRequest(
+                "/api/notifications/list?count_only=1",
+                undefined,
+                rrToken
+            );
 
-        if (
-            !Number.isSafeInteger(data.unread_count) ||
-            data.unread_count < 0
-        ) {
-            throw new Error("invalid_response");
+            if (
+                !Number.isSafeInteger(data.unread_count) ||
+                data.unread_count < 0
+            ) {
+                throw new Error("invalid_response");
+            }
+
+            if (version === countVersion && !menu.hidden) {
+                showCount(data.unread_count);
+            }
+
+        } catch (error) {
+
+            console.warn(
+                "通知件数を取得できませんでした。",
+                error
+            );
+
+        } finally {
+
+            countBusy = false;
+
         }
-
-        if (version === countVersion && !menu.hidden) {
-            showCount(data.unread_count);
-        }
-
-    } catch (error) {
-
-        console.warn(
-            "通知件数を取得できませんでした。",
-            error
-        );
-
-    } finally {
-
-        countBusy = false;
-
     }
-}
 
-menu.addEventListener(
-    "rr-notification-refresh",
-    refreshUnreadCount
-);
+    menu.addEventListener(
+        "rr-notification-refresh",
+        refreshUnreadCount
+    );
 
 
     // 通知1件分のHTMLを作る
@@ -4727,81 +4893,87 @@ menu.addEventListener(
             "&comment=" + notice.comment_id +
             "#comments";
 
-// 通知の種類
-const type = document.createElement("strong");
+        // 通知の種類
+        const type = document.createElement("strong");
 
-type.className = "notification-type";
+        type.className = "notification-type";
 
-type.textContent = notice.type === "comment_reply"
-    ? "コメントへの返信"
-    : "記事へのコメント";
-
-
-// 通知元ユーザー
-const actor = document.createElement("span");
-
-actor.className = "notification-actor";
-rrRenderAccountLabel(actor, notice.actor_display_name, notice.actor);
-actor.append(" さん");
+        type.textContent = notice.type === "comment_reply"
+            ? "コメントへの返信"
+            : "記事へのコメント";
 
 
-// 記事タイトル
-const title = document.createElement("span");
+        // 通知元ユーザー
+        const actor = document.createElement("span");
 
-title.className = "notification-title";
-title.textContent = notice.article_title;
+        actor.className = "notification-actor";
 
+        rrRenderAccountLabel(
+            actor,
+            notice.actor_display_name,
+            notice.actor
+        );
 
-// 通知日時
-const time = document.createElement("time");
-
-time.textContent = commentDate(notice.created_at);
-
-
-// 通知内容をまとめる
-const content = document.createElement("div");
-
-content.className = "notification-content";
-
-content.append(type, actor, title, time);
+        actor.append(" さん");
 
 
-// プロフィール画像
-const avatar = document.createElement("span");
+        // 記事タイトル
+        const title = document.createElement("span");
 
-avatar.className = "notification-avatar";
+        title.className = "notification-title";
+        title.textContent = notice.article_title;
 
-if (
-    Number.isSafeInteger(notice.actor_id) &&
-    notice.actor_id > 0
-) {
 
-    const img = document.createElement("img");
+        // 通知日時
+        const time = document.createElement("time");
 
-    img.alt = "";
-    img.loading = "lazy";
+        time.textContent = commentDate(notice.created_at);
 
-    img.addEventListener("load", () => {
 
-        avatar.classList.add("has-avatar");
+        // 通知内容をまとめる
+        const content = document.createElement("div");
 
-    });
+        content.className = "notification-content";
 
-    img.addEventListener("error", () => {
+        content.append(type, actor, title, time);
 
-        img.remove();
 
-    });
+        // プロフィール画像
+        const avatar = document.createElement("span");
 
-    avatar.append(img);
+        avatar.className = "notification-avatar";
 
-    img.src = rrAvatarURL(notice.actor_id);
+        if (
+            Number.isSafeInteger(notice.actor_id) &&
+            notice.actor_id > 0
+        ) {
 
-}
+            const img = document.createElement("img");
 
-link.append(avatar, content);
+            img.alt = "";
+            img.loading = "lazy";
 
-item.append(link);
+            img.addEventListener("load", () => {
+
+                avatar.classList.add("has-avatar");
+
+            });
+
+            img.addEventListener("error", () => {
+
+                img.remove();
+
+            });
+
+            avatar.append(img);
+
+            img.src = rrAvatarURL(notice.actor_id);
+
+        }
+
+        link.append(avatar, content);
+
+        item.append(link);
 
         // 未読通知の場合
         if (notice.read_at === null) {
@@ -4885,7 +5057,6 @@ item.append(link);
             before = null;
 
             list.replaceChildren();
-
 
         }
 
@@ -5032,22 +5203,26 @@ function initSharedHeader() {
 
     /* ログイン画面 */
 
-// 通知メニューの初期化
-if (rrModerationUI) {
-    rrModerationUI.initNotifications({
-        request: (path, body) => rrRequest(path, body, rrToken),
-        avatar: rrAvatarURL,
-        date: commentDate
-    });
-} else {
-    initNotifications();
-}
+    // 通知メニューの初期化
+    if (rrModerationUI) {
 
-// ログイン画面の初期化
-initLogin();
+        rrModerationUI.initNotifications({
+            request: (path, body) => rrRequest(path, body, rrToken),
+            avatar: rrAvatarURL,
+            date: commentDate
+        });
 
-// 記事投稿画面の初期化
-initPostPreview();
+    } else {
+
+        initNotifications();
+
+    }
+
+    // ログイン画面の初期化
+    initLogin();
+
+    // 記事投稿画面の初期化
+    initPostPreview();
 
 }
 
@@ -5073,7 +5248,7 @@ const previewMode =
 
 async function startSite() {
 
-        // 旧GitHub Pagesから正式サイトへ転送
+    // 旧GitHub Pagesから正式サイトへ転送
     if (location.origin === "https://riki-kusa.github.io") {
 
         location.replace(
