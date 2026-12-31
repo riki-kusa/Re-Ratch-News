@@ -481,6 +481,14 @@ header {
   margin-left: auto;
 }
 
+.section-heading a::after {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background-color: currentColor;
+    mask: url(".Lucide-icon/square-arrow-up-right-exit.svg") center / contain no-repeat;
+}
+
 .section-heading a:hover {
   color: #950101;
 }
