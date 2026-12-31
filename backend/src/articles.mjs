@@ -82,3 +82,35 @@ export async function loadProject(id) {
 
     }
 }
+
+// クレジットに含まれる記事設定を取得する
+export function parseArticleSettings(credits) {
+
+    // シリーズ名を取得
+    const seriesMatch = credits.match(
+        /\[SERIES:\s*([^\]]+)\]/
+    );
+
+    // 埋め込み先のScratch作品IDを取得
+    const embedMatch = credits.match(
+        /\[RERATCH-EMBED:\s*(\d+)\]/
+    );
+
+    const embedId = embedMatch
+        ? Number(embedMatch[1])
+        : null;
+
+    return {
+
+        seriesName: seriesMatch
+            ? seriesMatch[1].trim() || null
+            : null,
+
+        embedProjectId:
+            Number.isSafeInteger(embedId) &&
+            embedId > 0 &&
+            embedId < NATIVE_ARTICLE_ID_START
+                ? embedId
+                : null
+    };
+}
