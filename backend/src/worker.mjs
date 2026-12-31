@@ -3164,7 +3164,8 @@ export default {
             (
                 !adminRoute &&
                 !notificationRoute &&
-                !appealRoute
+                !appealRoute &&
+                !headerRoute
             )
         ) {
 
