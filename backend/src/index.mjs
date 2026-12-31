@@ -26,10 +26,7 @@ import {
     handleNativeArticle
 } from "./native-articles.mjs";
 
-import {
-    getProjectId,
-    loadProject
-} from "./articles.mjs";
+
 
 import {
     findActiveRestriction,
