@@ -3139,7 +3139,9 @@ export default {
 
     async fetch(request, env) {
 
-        const url = new URL(request.url);
+        const headerRoute =
+            url.pathname === "/api/session" &&
+            url.searchParams.get("header") === "1";
 
         // 管理関連API
         const adminRoute =
