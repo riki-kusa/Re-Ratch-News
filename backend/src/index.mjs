@@ -2145,6 +2145,12 @@ const userId = session?.id ?? null;
 const row = await env.DB.prepare(`
     SELECT a.*, ${articleDisplayName("a")},
         COALESCE((SELECT u.bio FROM users AS u WHERE u.scratch_id = a.author_id), '') AS author_bio,
+        EXISTS (
+            SELECT 1
+            FROM users AS u
+            WHERE u.scratch_id = a.author_id
+              AND u.avatar_hidden = 0
+        ) AS author_has_avatar,
         ${ARTICLE_REACTION_FIELDS}
     FROM articles AS a
     WHERE a.id = ?
