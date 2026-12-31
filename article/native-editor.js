@@ -390,334 +390,334 @@ function rrNativeError(error) {
 
 
 // ========================================
-// 記事投稿ページの初期化
+// 新規投稿・記事編集 共通フォーム
 // ========================================
 
-async function initNativeArticlePage(headerReady) {
+async function initNativeArticlePage(headerReady, article = null) {
 
     await headerReady;
 
-    const form =
-        document.getElementById("native-article-form");
+    const get = id => document.getElementById(id);
+    const form = get("native-article-form");
 
     if (!form) return;
 
-    const fields =
-        document.getElementById("native-editor-fields");
+    const editing = article !== null;
+    const fields = get("native-editor-fields");
+    const status = get("native-editor-status");
+    const submit = get("native-submit");
 
-    const status =
-        document.getElementById("native-editor-status");
-
-    const submit =
-        document.getElementById("native-submit");
-
-    rrNativeSetupToolbar(form);
-
-
-    // ログインを確認
     const user = await getCurrentUser();
 
     if (!user) {
 
-        status.textContent =
-            "記事を投稿するにはログインが必要です。";
+        status.textContent = "ログインが必要です。";
 
-        const login =
-            document.getElementById("native-editor-login");
+        const login = get("native-editor-login");
 
         login.hidden = false;
 
         login.addEventListener("click", () => {
-
-            document.querySelector(".login-button")
-                ?.click();
+            document.querySelector(".login-button")?.click();
         });
 
         return;
     }
 
-    fields.disabled = false;
+    // 本人が投稿したサイト内記事のみ編集を許可
+    if (editing && (
+        article.source_type !== "native" ||
+        user.id !== article.author_id
+    )) {
+
+        status.textContent = "この記事は編集できません。";
+
+        return;
+    }
+
+    rrNativeSetupToolbar(form);
+
+    const title = get("native-title");
+    const body = get("native-body");
+    const credits = get("native-credits");
+
+    const imageFile = get("native-image-file");
+    const imageSelect = get("native-image-select");
+    const preview = get("native-image-preview");
+    const imageStatus = get("native-image-status");
+    const clearImage = get("native-image-clear");
+
+    const imageActions =
+        form.querySelector(".native-image-actions");
+
+    const embedEnabled = get("native-embed-enabled");
+    const embedFields = get("native-embed-fields");
+    const embedUrl = get("native-embed-url");
+
+    const seriesMode = get("native-series-mode");
+    const seriesExisting = get("native-series-existing");
+    const seriesNew = get("native-series-new");
+    const seriesSelect = get("native-series-select");
+    const seriesName = get("native-series-name");
+    const seriesMore = get("native-series-more");
+    const seriesStatus = get("native-series-status");
+
+    const defaultThumbnail =
+        "/Re-Ratch-News/article/default-thumbnail.webp";
 
 
-// ========================================
-// 画像・Scratch埋め込み設定
-// ========================================
+    // undefined：既存画像を維持
+    // null：画像なし
+    let imageBase64 = editing ? undefined : null;
 
-const imageFile =
-    document.getElementById("native-image-file");
-
-const imageSelect =
-    document.getElementById("native-image-select");
-
-const preview =
-    document.getElementById("native-image-preview");
-
-const imageStatus =
-    document.getElementById("native-image-status");
-
-const clearImage =
-    document.getElementById("native-image-clear");
-
-const imageActions =
-    document.querySelector(".native-image-actions");
-
-const embedEnabled =
-    document.getElementById("native-embed-enabled");
-
-const embedFields =
-    document.getElementById("native-embed-fields");
-
-const embedUrl =
-    document.getElementById("native-embed-url");
-
-const defaultThumbnail =
-    "/Re-Ratch-News/article/default-thumbnail.webp";
-
-let imageBase64 = null;
-let imageVersion = 0;
-let imageBusy = false;
-let submitting = false;
-
-let customPreview = defaultThumbnail;
-let customMessage = "";
-let customError = false;
-
-
-// ScratchプロジェクトのサムネイルURLを生成
-function getEmbedThumbnail() {
-
-    try {
-
-        const url = new URL(embedUrl.value.trim());
-
-        if (
-            url.origin !== "https://scratch.mit.edu" ||
-            url.username ||
-            url.password
-        ) {
-            return null;
-        }
-
-        const match = url.pathname.match(
-            /^\/projects\/(\d+)\/?$/
+    let hasCustomImage = editing &&
+        article.embed_project_id == null &&
+        typeof article.image === "string" &&
+        article.image.startsWith(
+            "/Re-Ratch-News/native-thumbnails/" +
+            article.id + "/"
         );
 
-        if (!match) return null;
-
-        const id = Number(match[1]);
-
-        if (
-            !Number.isSafeInteger(id) ||
-            id <= 0 ||
-            id >= 8000000000000000
-        ) {
-            return null;
-        }
-
-        return "https://cdn2.scratch.mit.edu/get_image/project/" +
-            id + "_480x360.png";
-
-    } catch {
-
-        return null;
-
-    }
-}
-
-
-// 画像プレビューの表示を切り替える
-function renderThumbnail() {
-
-    const hasEmbed = embedEnabled.checked;
-
-    imageActions.hidden = hasEmbed;
-    imageFile.disabled = hasEmbed;
-
-    clearImage.disabled =
-        imageBase64 === null && !imageBusy;
-
-    if (hasEmbed) {
-
-        const thumbnail = getEmbedThumbnail();
-
-        preview.src = thumbnail || defaultThumbnail;
-
-        imageStatus.classList.remove("is-error");
-
-        imageStatus.textContent = thumbnail
-            ? "埋め込み先のサムネイルを使用します。"
-            : "ScratchプロジェクトのURLを入力してください。";
-
-    } else {
-
-        preview.src = customPreview;
-
-        imageStatus.textContent = customMessage;
-
-        imageStatus.classList.toggle(
-            "is-error",
-            customError
-        );
-    }
-}
-
-
-// 画像の取得に失敗した場合
-preview.onerror = function() {
-
-    if (preview.getAttribute("src") !== defaultThumbnail) {
-
-        preview.src = defaultThumbnail;
-
-    }
-};
-
-
-function updateSubmit() {
-
-    submit.disabled = imageBusy || submitting;
-
-}
-
-
-// 画像の選択
-imageSelect.addEventListener("click", () => {
-
-    imageFile.click();
-
-});
-
-
-imageFile.addEventListener("change", async () => {
-
-    const file = imageFile.files[0];
-
-    if (!file) return;
-
-    const version = ++imageVersion;
-
-    imageBusy = true;
-    customError = false;
-
-    customMessage = "画像を加工しています…";
-
-    renderThumbnail();
-    updateSubmit();
-
-    try {
-
-        const result =
-            await rrNativeCompressImage(file);
-
-        // 古い画像の加工結果は破棄する
-        if (version !== imageVersion) return;
-
-        customPreview = result.preview;
-
-        imageBase64 = result.base64;
-
-        customMessage =
-            Math.ceil(result.size / 1000) + " KB";
-
-    } catch (error) {
-
-        if (version !== imageVersion) return;
-
-        customError = true;
-
-        customMessage = rrNativeError(error);
-
-    } finally {
-
-        if (version === imageVersion) {
-
-            imageBusy = false;
-
-            imageFile.value = "";
-
-            renderThumbnail();
-            updateSubmit();
-
-        }
-    }
-});
-
-
-// 画像を取り除く
-clearImage.addEventListener("click", () => {
-
-    imageVersion++;
-
-    imageBusy = false;
-    imageBase64 = null;
-    customError = false;
-    customMessage = "";
-
-    customPreview = defaultThumbnail;
-
-    imageFile.value = "";
-
-    renderThumbnail();
-    updateSubmit();
-
-});
-
-
-// Scratch埋め込みの切り替え
-function syncEmbedSettings() {
-
-    embedFields.hidden = !embedEnabled.checked;
-
-    embedUrl.disabled = !embedEnabled.checked;
-    embedUrl.required = embedEnabled.checked;
-
-    renderThumbnail();
-
-}
-
-
-embedEnabled.addEventListener(
-    "change",
-    syncEmbedSettings
-);
-
-embedUrl.addEventListener(
-    "change",
-    renderThumbnail
-);
-
-syncEmbedSettings();
-
-
-    // ====================================
-    // シリーズ選択
-    // ====================================
-
-    const seriesMode =
-        document.getElementById("native-series-mode");
-
-    const seriesExisting =
-        document.getElementById("native-series-existing");
-
-    const seriesNew =
-        document.getElementById("native-series-new");
-
-    const seriesSelect =
-        document.getElementById("native-series-select");
-
-    const seriesName =
-        document.getElementById("native-series-name");
-
-    const seriesMore =
-        document.getElementById("native-series-more");
-
-    const seriesStatus =
-        document.getElementById("native-series-status");
+    let customPreview = hasCustomImage
+        ? article.image
+        : defaultThumbnail;
+
+    let customMessage = "";
+    let customError = false;
+
+    let imageBusy = false;
+    let imageVersion = 0;
+    let submitting = false;
 
     let seriesOffset = 0;
-    let seriesLoaded = false;
     let seriesBusy = false;
+    let seriesLoaded = false;
     let seriesHasMore = true;
+
+
+    function updateSubmit() {
+
+        submit.disabled = imageBusy || submitting;
+
+    }
+
+
+    // ========================================
+    // Scratchサムネイル
+    // ========================================
+
+    function getEmbedThumbnail() {
+
+        try {
+
+            const url = new URL(embedUrl.value.trim());
+
+            if (
+                url.origin !== "https://scratch.mit.edu" ||
+                url.username ||
+                url.password
+            ) return null;
+
+            const match = url.pathname.match(
+                /^\/projects\/(\d+)\/?$/
+            );
+
+            if (!match) return null;
+
+            const id = Number(match[1]);
+
+            if (
+                !Number.isSafeInteger(id) ||
+                id <= 0 ||
+                id >= 8000000000000000
+            ) return null;
+
+            return "https://cdn2.scratch.mit.edu/get_image/project/" +
+                id + "_480x360.png";
+
+        } catch {
+
+            return null;
+
+        }
+    }
+
+
+    function renderThumbnail() {
+
+        imageActions.hidden = embedEnabled.checked;
+
+        imageFile.disabled = embedEnabled.checked;
+
+        clearImage.disabled =
+            !hasCustomImage && !imageBusy;
+
+        if (embedEnabled.checked) {
+
+            const thumbnail = getEmbedThumbnail();
+
+            preview.src = thumbnail || defaultThumbnail;
+
+            imageStatus.classList.remove("is-error");
+
+            imageStatus.textContent = thumbnail
+                ? "埋め込み先のサムネイルを使用します。"
+                : "ScratchプロジェクトのURLを入力してください。";
+
+        } else {
+
+            preview.src = customPreview;
+
+            imageStatus.textContent = customMessage;
+
+            imageStatus.classList.toggle(
+                "is-error",
+                customError
+            );
+        }
+    }
+
+
+    preview.onerror = () => {
+
+        if (preview.getAttribute("src") !== defaultThumbnail) {
+
+            preview.src = defaultThumbnail;
+
+        }
+    };
+
+
+    // ========================================
+    // 独自画像
+    // ========================================
+
+    imageSelect.addEventListener("click", () => {
+
+        imageFile.click();
+
+    });
+
+
+    imageFile.addEventListener("change", async () => {
+
+        const file = imageFile.files[0];
+
+        if (!file) return;
+
+        const version = ++imageVersion;
+
+        imageBusy = true;
+        customError = false;
+
+        customMessage = "画像を加工しています…";
+
+        renderThumbnail();
+
+        updateSubmit();
+
+        try {
+
+            const result =
+                await rrNativeCompressImage(file);
+
+            if (version !== imageVersion) return;
+
+            customPreview = result.preview;
+            imageBase64 = result.base64;
+            hasCustomImage = true;
+
+            customMessage =
+                Math.ceil(result.size / 1000) + " KB";
+
+        } catch (error) {
+
+            if (version !== imageVersion) return;
+
+            customError = true;
+            customMessage = rrNativeError(error);
+
+        } finally {
+
+            if (version === imageVersion) {
+
+                imageBusy = false;
+
+                imageFile.value = "";
+
+                renderThumbnail();
+
+                updateSubmit();
+            }
+        }
+    });
+
+
+    clearImage.addEventListener("click", () => {
+
+        imageVersion++;
+
+        imageBusy = false;
+        imageBase64 = null;
+        hasCustomImage = false;
+
+        customPreview = defaultThumbnail;
+        customError = false;
+        customMessage = "";
+
+        imageFile.value = "";
+
+        renderThumbnail();
+
+        updateSubmit();
+
+    });
+
+
+    function syncEmbedSettings() {
+
+        embedFields.hidden = !embedEnabled.checked;
+
+        embedUrl.disabled = !embedEnabled.checked;
+        embedUrl.required = embedEnabled.checked;
+
+        renderThumbnail();
+
+    }
+
+
+    embedEnabled.addEventListener(
+        "change", syncEmbedSettings
+    );
+
+    embedUrl.addEventListener(
+        "change", renderThumbnail
+    );
+
+
+    // ========================================
+    // シリーズ設定
+    // ========================================
+
+    function addSeries(name) {
+
+        if (typeof name !== "string" || !name) return;
+
+        // 同じシリーズを二重に追加しない
+        if (
+            Array.from(seriesSelect.options).some(
+                option => option.value === name
+            )
+        ) return;
+
+        const option = document.createElement("option");
+
+        option.value = name;
+        option.textContent = name;
+
+        seriesSelect.append(option);
+
+    }
 
 
     async function loadSeries() {
@@ -725,7 +725,6 @@ syncEmbedSettings();
         if (seriesBusy || !seriesHasMore) return;
 
         seriesBusy = true;
-
         seriesMore.disabled = true;
 
         seriesStatus.textContent =
@@ -733,46 +732,38 @@ syncEmbedSettings();
 
         try {
 
-            // 既存のページ分割されたシリーズAPIを使用
-            const data = await rrRequest(
-
+            const result = await rrRequest(
                 "/api/articles/series?offset=" +
                 seriesOffset
             );
 
-            if (!Array.isArray(data.series)) {
+            if (!Array.isArray(result.series)) {
 
                 throw new Error("invalid_response");
+
             }
 
-            for (const series of data.series) {
+            for (const series of result.series) {
 
-                const option =
-                    document.createElement("option");
+                addSeries(series.name);
 
-                option.value = series.name;
-
-                option.textContent = series.name;
-
-                seriesSelect.appendChild(option);
             }
 
-            seriesOffset += data.series.length;
+            seriesOffset += result.series.length;
 
-            seriesHasMore = data.has_more === true;
-
+            seriesHasMore = result.has_more === true;
             seriesLoaded = true;
 
             seriesMore.hidden = !seriesHasMore;
 
             seriesStatus.textContent = "";
 
-        } catch (error) {
+        } catch {
 
             seriesMore.hidden = false;
 
             seriesStatus.textContent =
-                "シリーズの取得に失敗しました。";
+                "シリーズを取得できませんでした。";
 
         } finally {
 
@@ -783,7 +774,7 @@ syncEmbedSettings();
     }
 
 
-    seriesMode.addEventListener("change", () => {
+    function syncSeries() {
 
         const existing =
             seriesMode.value === "existing";
@@ -792,33 +783,98 @@ syncEmbedSettings();
             seriesMode.value === "new";
 
         seriesExisting.hidden = !existing;
-
         seriesNew.hidden = !creating;
 
         seriesSelect.disabled = !existing;
-
         seriesName.disabled = !creating;
 
         seriesSelect.required = existing;
-
         seriesName.required = creating;
 
         if (existing && !seriesLoaded) {
 
             loadSeries();
+
         }
-    });
+    }
 
 
-    seriesMore.addEventListener(
-        "click",
-        loadSeries
-    );
+    seriesMode.addEventListener("change", syncSeries);
+
+    seriesMore.addEventListener("click", loadSeries);
 
 
-    // ====================================
-    // 記事投稿
-    // ====================================
+    // ========================================
+    // 編集時に現在の記事内容を復元
+    // ========================================
+
+    if (editing) {
+
+        title.value = article.title ?? "";
+        body.value = article.body ?? "";
+        credits.value = article.credits ?? "";
+
+        const embedId = article.embed_project_id;
+
+        if (
+            Number.isSafeInteger(embedId) &&
+            embedId > 0
+        ) {
+
+            embedEnabled.checked = true;
+
+            embedUrl.value =
+                "https://scratch.mit.edu/projects/" +
+                embedId;
+        }
+
+        if (article.series_name) {
+
+            addSeries(article.series_name);
+
+            seriesMode.value = "existing";
+
+            seriesSelect.value = article.series_name;
+
+        }
+
+        submit.textContent = "変更を保存";
+
+
+        // 編集キャンセル時はフォームを閉じる
+        form.querySelector(".native-submit-area a")
+            ?.addEventListener("click", event => {
+
+                event.preventDefault();
+
+                if (submitting) return;
+
+                const section =
+                    get("native-article-edit");
+
+                section.hidden = true;
+
+                section.replaceChildren();
+
+                document.querySelector(".detail-update")
+                    ?.focus();
+
+            });
+    }
+
+
+    fields.disabled = false;
+
+    syncEmbedSettings();
+
+    syncSeries();
+
+    updateSubmit();
+
+
+    // ========================================
+    // 投稿・更新処理
+    // ========================================
 
     form.addEventListener("submit", async event => {
 
@@ -826,62 +882,73 @@ syncEmbedSettings();
 
         if (submitting || imageBusy) return;
 
-        let selectedSeries = "";
-
-        if (seriesMode.value === "existing") {
-
-            selectedSeries = seriesSelect.value;
-
-        } else if (seriesMode.value === "new") {
-
-            selectedSeries = seriesName.value.trim();
-        }
-
-
         const data = {
 
-            title: document.getElementById(
-                "native-title"
-            ).value,
+            title: title.value,
 
-            body: document.getElementById(
-                "native-body"
-            ).value,
+            body: body.value,
 
-            credits: document.getElementById(
-                "native-credits"
-            ).value,
+            credits: credits.value,
 
-            series_name: selectedSeries,
+            series_name: seriesMode.value === "existing"
+                ? seriesSelect.value
+                : seriesMode.value === "new"
+                    ? seriesName.value.trim()
+                    : "",
 
             embed_url: embedEnabled.checked
                 ? embedUrl.value.trim()
-                : "",
+                : ""
 
-            image_base64: embedEnabled.checked
-                ? null
-                : imageBase64
         };
+
+
+        // 変更されていない画像は再送信しない
+        if (embedEnabled.checked) {
+
+            data.image_base64 = null;
+
+        } else if (imageBase64 !== undefined) {
+
+            data.image_base64 = imageBase64;
+
+        }
+
+
+        // 更新には記事IDと更新日時を追加
+        if (editing) {
+
+            data.id = article.id;
+
+            data.updated_at = article.updated_at;
+
+        }
+
 
         submitting = true;
 
         fields.disabled = true;
 
-        submit.textContent = "投稿中…";
-
-        status.classList.remove("is-error");
+        submit.textContent = editing
+            ? "保存中…"
+            : "投稿中…";
 
         status.textContent = "";
+
+        status.classList.remove("is-error");
 
         try {
 
             const result = await rrRequest(
 
-                "/api/articles/native/submit",
+                editing
+                    ? "/api/articles/native/update"
+                    : "/api/articles/native/submit",
 
                 data,
 
                 rrToken
+
             );
 
             if (
@@ -891,14 +958,18 @@ syncEmbedSettings();
             ) {
 
                 throw new Error("invalid_response");
+
             }
 
-            // 移動後に既存のトースト通知を表示
+
             try {
 
                 sessionStorage.setItem(
                     "rr-toast",
-                    "記事を投稿しました"
+
+                    editing
+                        ? "記事を更新しました"
+                        : "記事を投稿しました"
                 );
 
             } catch {}
@@ -908,12 +979,15 @@ syncEmbedSettings();
 
                 "/Re-Ratch-News/article/article.html?id=" +
                 encodeURIComponent(result.id)
+
             );
 
         } catch (error) {
 
             status.textContent =
-                rrNativeError(error);
+                error.message === "article_changed"
+                    ? "他の操作で記事が変更されました。入力内容を控えてから再読み込みしてください。"
+                    : rrNativeError(error);
 
             status.classList.add("is-error");
 
@@ -921,13 +995,129 @@ syncEmbedSettings();
                 block: "nearest"
             });
 
-            submitting = false;
-
             fields.disabled = false;
 
-            submit.textContent = "記事を投稿";
+            submitting = false;
+
+            submit.textContent = editing
+                ? "変更を保存"
+                : "記事を投稿";
 
             updateSubmit();
+
         }
     });
+}
+
+
+// ========================================
+// 記事詳細ページへの編集画面追加
+// ========================================
+
+async function openNativeArticleEditor(article, headerReady) {
+
+    const section =
+        document.getElementById("native-article-edit");
+
+    if (!section ||
+        section.dataset.loading === "true"
+    ) return;
+
+
+    // 既に編集画面がある場合は再生成しない
+    if (section.querySelector("#native-article-form")) {
+
+        section.hidden = false;
+
+        section.scrollIntoView({
+            block: "start"
+        });
+
+        return;
+    }
+
+
+    section.hidden = false;
+
+    section.dataset.loading = "true";
+
+    section.textContent =
+        "編集画面を読み込んでいます…";
+
+
+    try {
+
+        // 新規投稿ページから共通フォームを取得
+        const response = await fetch(
+            "/Re-Ratch-News/article/create.html"
+        );
+
+        if (!response.ok) {
+
+            throw new Error("editor_unavailable");
+
+        }
+
+
+        const source = new DOMParser().parseFromString(
+            await response.text(),
+            "text/html"
+        );
+
+        const ids = [
+            "native-editor-status",
+            "native-editor-login",
+            "native-article-form"
+        ];
+
+        const elements = ids.map(
+            id => source.getElementById(id)
+        );
+
+        if (elements.some(element => !element)) {
+
+            throw new Error("editor_unavailable");
+
+        }
+
+
+        const heading = document.createElement("h2");
+
+        heading.textContent = "記事を編集";
+
+        section.replaceChildren(
+
+            heading,
+
+            ...elements.map(
+                element => document.importNode(element, true)
+            )
+
+        );
+
+
+        // 同じフォームに現在の記事情報を渡す
+        await initNativeArticlePage(
+            headerReady,
+            article
+        );
+
+    } catch (error) {
+
+        console.error(
+            "記事編集画面の取得に失敗:",
+            error
+        );
+
+        section.textContent =
+            "編集画面の読み込みに失敗しました。もう一度お試しください。";
+
+    } finally {
+
+        delete section.dataset.loading;
+
+        section.scrollIntoView({
+            block: "start"
+        });
+    }
 }
