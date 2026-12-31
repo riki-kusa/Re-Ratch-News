@@ -952,7 +952,7 @@ if (
             AND status = 'public'
 
             -- 直接削除した記事のIDを返す
-            RETURNING id
+            RETURNING id, source_type, image
 
             `).bind(id, session.id).all();
 
@@ -960,6 +960,18 @@ if (
             if (deleted.results.length !== 1) {
                 return json({ error: "article_not_found" }, 404);
             }
+
+        const deletedArticle = deleted.results[0];
+
+// サイト内記事の独自画像を削除する
+if (deletedArticle.source_type === "native") {
+
+    await deleteNativeThumbnail(
+        env,
+        deletedArticle.id,
+        deletedArticle.image
+    );
+}
 
         return json({ ok: true, id });
     }
