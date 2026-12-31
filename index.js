@@ -2567,7 +2567,11 @@ getCurrentUser().then(function(viewer) {
 });
 
 // 記事と一緒に取得した投稿者情報を表示（追加のプロフィールAPI通信は不要）
-if (Number.isSafeInteger(foundArticle.author_id) && foundArticle.author_id > 0) {
+if (
+    foundArticle.author_has_avatar === 1 &&
+    Number.isSafeInteger(foundArticle.author_id) &&
+    foundArticle.author_id > 0
+) {
     document.querySelectorAll(".detail-author-icon")
         .forEach(function(avatar) {
 
