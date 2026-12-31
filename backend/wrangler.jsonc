@@ -46,10 +46,15 @@
 
     // D1との接続設定
     "d1_databases": [
-        {
-            "binding": "DB",
-            "database_name": "reratch-news-dev-db",
-            "database_id": "0aa7f060-273b-4ca4-b0bc-04ecbe882df5"
-        }
+    {
+        "binding": "DB",
+        "database_name": "reratch-news-dev-db",
+        "database_id": "0aa7f060-273b-4ca4-b0bc-04ecbe882df5"
+    },
+    {
+        "binding": "IMAGE_DB",
+        "database_name": "reratch-news-images",
+        "database_id": "新しく作成した画像DBのID"
+    }
     ]
 }
