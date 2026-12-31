@@ -697,7 +697,10 @@ function renderHomeTrending(result) {
 
     data.articles.slice(0, 10).forEach(function(item, index) {
         const card = template.content.firstElementChild.cloneNode(true);
-        card.querySelector(".popular-title").textContent = item.title;
+        rrSetPopularTitle(
+    card.querySelector(".popular-title"),
+    item.title
+);
         setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
         const date = new Date(item.published_at).toLocaleDateString(
@@ -3084,7 +3087,10 @@ function updateLatestScroll() {
 
       const card = originalPopularCard.cloneNode(true);
 
-      card.querySelector(".popular-title").textContent = item.title;
+      rrSetPopularTitle(
+    card.querySelector(".popular-title"),
+    item.title
+);
 
       setArticleImage(card.querySelector("img"), item.image, "kari.png");
 
