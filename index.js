@@ -4440,11 +4440,7 @@ if (widgetId !== null) {
             });
 
             // 発行されたトークンでログイン状態を確認
-            const session = await api(
-                "/api/session",
-                undefined,
-                data.token
-            );
+            const session = await rrRequestHeaderSession(data.token);
 
             if (!session.user) {
                 throw new Error("invalid_session");
