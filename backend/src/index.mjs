@@ -791,17 +791,9 @@ if (isSubmit) {
         return json({ error: "scratch_unavailable" }, 503);
     }
 
-    // クレジットからシリーズ名を探す
-    const seriesMatch = project.description.match(
-        /\[SERIES:\s*([^\]]+)\]/
-    );
-
-    let seriesName = null;
-
-    // シリーズの記載が存在する場合
-    if (seriesMatch !== null) {
-        seriesName = seriesMatch[1].trim() || null;
-    }
+const { seriesName } = parseArticleSettings(
+    project.description
+);
 
     // 現在時刻を取得する
     const now = Date.now();
@@ -976,6 +968,7 @@ if (restriction) {
         SELECT published_at, updated_at
         FROM articles
         WHERE id = ?
+        AND source_type = 'scratch'
         AND author_id = ?
         AND status = 'public'
     `).bind(id, session.id).first();
@@ -1048,6 +1041,7 @@ const updated = await env.DB.prepare(`
         updated_at = ?
 
     WHERE id = ?
+      AND source_type = 'scratch'
       AND author_id = ?
       AND status = 'public'
       AND published_at = ?
