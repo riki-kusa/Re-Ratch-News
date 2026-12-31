@@ -3077,6 +3077,60 @@ async function handleAdmin(
 }
 
 
+// 会員情報・運営権限・未読件数を一括取得する。
+async function readHeaderSession(request, env) {
+
+    requireMethod(request, "GET");
+
+    const session = await getSession(
+        env.DB,
+        getToken(request)
+    );
+
+    if (!session) {
+        return json({ user: null });
+    }
+
+    const [moderator, notifications] =
+        await Promise.allSettled([
+
+            env.MODERATION_ADMIN_ENABLED === "true"
+                ? isModerator(env.DB, session.id)
+                : Promise.resolve(false),
+
+            listNotifications(
+                env.DB,
+                session.id,
+                new URLSearchParams("count_only=1")
+            ).then(response => response.json())
+
+        ]);
+
+    return json({
+        user: {
+            id: session.id,
+            username: session.username,
+            display_name: session.display_name,
+            bio: session.bio
+        },
+
+        expires_at: session.expires_at,
+
+        header: {
+            moderator: moderator.status === "fulfilled"
+                ? moderator.value
+                : null,
+
+            unread_count: notifications.status === "fulfilled"
+                ? notifications.value.unread_count
+                : null
+        }
+    });
+}
+
+
+
+
 // ========================================
 // Workerの入口
 // ========================================
