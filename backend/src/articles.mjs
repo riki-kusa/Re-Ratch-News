@@ -1,3 +1,7 @@
+// サイト内投稿専用の記事IDの開始位置
+export const NATIVE_ARTICLE_ID_START =
+    8000000000000000;
+
 export function getProjectId(input) {
 
     // 文字列以外は拒否
