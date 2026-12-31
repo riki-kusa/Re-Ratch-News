@@ -607,8 +607,6 @@ function rrSetPopularTitle(element, title) {
 
 function setupCarousel(carousel) {
     const viewport = carousel.parentElement;
-
-    const viewport = carousel.parentElement;
     const shell = viewport.parentElement;
 
     const next = shell.querySelector(".carousel-next");
