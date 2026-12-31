@@ -3139,6 +3139,8 @@ export default {
 
     async fetch(request, env) {
 
+        const url = new URL(request.url);
+
         const headerRoute =
             url.pathname === "/api/session" &&
             url.searchParams.get("header") === "1";
@@ -3182,10 +3184,12 @@ export default {
 
         try {
 
+            validateOrigin(request);
+
             if (headerRoute) {
                 response = await readHeaderSession(request, env);
                 return withCors(request, response);
-            }
+        }
 
             const session = await getSession(
 
