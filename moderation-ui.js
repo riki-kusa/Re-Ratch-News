@@ -1154,6 +1154,9 @@ export function initNotifications({
     // 古い通知や通信結果を引き継がない
     resetNotifications = function() {
 
+        lastCountSyncAt = 0;
+        lastActivityAt = Date.now();
+
         ++countVersion;
 
         ++listVersion;
