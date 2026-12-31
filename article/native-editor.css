@@ -378,3 +378,22 @@
         flex: 1;
     }
 }
+
+/* 記事詳細ページ内の編集画面 */
+
+#native-article-edit {
+    max-width: none;
+    margin: 32px 0;
+    padding: 24px 0;
+
+    border-top: 1px solid #dddddd;
+}
+
+#native-article-edit[hidden] {
+    display: none !important;
+}
+
+#native-article-edit > h2 {
+    font-size: 22px;
+    margin-bottom: 24px;
+}
