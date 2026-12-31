@@ -1,0 +1,821 @@
+// ========================================
+// Markdownツールバー
+// ========================================
+
+function rrNativeSetupToolbar(root) {
+
+    const tools = [
+
+        {
+            label: "H1",
+            title: "大見出し",
+            insert: text => "\n# " + (text || "見出し") + "\n"
+        },
+
+        {
+            label: "H2",
+            title: "小見出し",
+            insert: text => "\n## " + (text || "見出し") + "\n"
+        },
+
+        {
+            label: "B",
+            title: "太字",
+            insert: text => "**" + (text || "太字") + "**"
+        },
+
+        {
+            label: "I",
+            title: "斜体",
+            insert: text => "*" + (text || "斜体") + "*"
+        },
+
+        {
+            label: "S",
+            title: "取り消し線",
+            insert: text => "~~" + (text || "文章") + "~~"
+        },
+
+        {
+            label: "•",
+            title: "箇条書き",
+            insert: text => "\n- " + (text || "項目") + "\n"
+        },
+
+        {
+            label: "1.",
+            title: "番号付きリスト",
+            insert: text => "\n1. " + (text || "項目") + "\n"
+        },
+
+        {
+            label: "引用",
+            title: "引用",
+            insert: text => "\n> " + (text || "引用文") + "\n"
+        },
+
+        {
+            label: "リンク",
+            title: "リンク",
+            insert: text =>
+                "[" + (text || "リンク名") + "](https://example.com)"
+        },
+
+        {
+            label: "コード",
+            title: "コードブロック",
+            insert: text =>
+                "\n```\n" + (text || "コード") + "\n```\n"
+        },
+
+        {
+            label: "―",
+            title: "区切り線",
+            insert: () => "\n\n---\n\n"
+        }
+    ];
+
+
+    root.querySelectorAll(".native-toolbar")
+        .forEach(toolbar => {
+
+            const textarea = document.getElementById(
+                toolbar.dataset.textarea
+            );
+
+            if (!textarea) return;
+
+            for (const tool of tools) {
+
+                const button =
+                    document.createElement("button");
+
+                button.type = "button";
+                button.textContent = tool.label;
+                button.title = tool.title;
+
+                button.setAttribute(
+                    "aria-label",
+                    tool.title
+                );
+
+                button.addEventListener("click", () => {
+
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+
+                    const selected = textarea.value.slice(
+                        start,
+                        end
+                    );
+
+                    const inserted = tool.insert(selected);
+
+                    textarea.setRangeText(
+                        inserted,
+                        start,
+                        end,
+                        "end"
+                    );
+
+                    textarea.focus();
+
+                    textarea.dispatchEvent(
+                        new Event("input", {
+                            bubbles: true
+                        })
+                    );
+                });
+
+                toolbar.appendChild(button);
+            }
+        });
+}
+
+
+// ========================================
+// 画像の読み込み
+// ========================================
+
+function rrNativeLoadImage(url) {
+
+    return new Promise((resolve, reject) => {
+
+        const image = new Image();
+
+        image.onload = () => resolve(image);
+
+        image.onerror = () => {
+
+            reject(new Error("invalid_image"));
+        };
+
+        image.src = url;
+    });
+}
+
+
+function rrNativeCanvasBlob(canvas, quality) {
+
+    return new Promise(resolve => {
+
+        canvas.toBlob(
+            resolve,
+            "image/jpeg",
+            quality
+        );
+    });
+}
+
+
+function rrNativeReadDataURL(blob) {
+
+    return new Promise((resolve, reject) => {
+
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+
+        reader.onerror = reject;
+
+        reader.readAsDataURL(blob);
+    });
+}
+
+
+// ========================================
+// サムネイル画像の圧縮
+// ========================================
+
+async function rrNativeCompressImage(file) {
+
+    const supportedTypes = new Set([
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ]);
+
+    if (!supportedTypes.has(file.type)) {
+
+        throw new Error("invalid_image");
+    }
+
+    // 加工前のファイルの上限
+    if (file.size > 12 * 1024 * 1024) {
+
+        throw new Error("image_too_large");
+    }
+
+    const url = URL.createObjectURL(file);
+
+    try {
+
+        const image = await rrNativeLoadImage(url);
+
+        if (
+            !image.naturalWidth ||
+            !image.naturalHeight ||
+            image.naturalWidth *
+                image.naturalHeight > 25000000
+        ) {
+
+            throw new Error("image_too_large");
+        }
+
+        const canvas =
+            document.createElement("canvas");
+
+        const context =
+            canvas.getContext("2d");
+
+        if (!context) {
+
+            throw new Error("image_processing_failed");
+        }
+
+        // 縦横比は変更しない
+        let scale = Math.min(
+            1,
+            1600 / Math.max(
+                image.naturalWidth,
+                image.naturalHeight
+            )
+        );
+
+        // 可能な限り高画質を維持しながら圧縮
+        for (let attempt = 0; attempt < 5; attempt++) {
+
+            canvas.width = Math.max(
+                1,
+                Math.round(image.naturalWidth * scale)
+            );
+
+            canvas.height = Math.max(
+                1,
+                Math.round(image.naturalHeight * scale)
+            );
+
+            // 透明部分は白背景にする
+            context.fillStyle = "#ffffff";
+
+            context.fillRect(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            context.drawImage(
+                image,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            for (const quality of [.92, .85, .78, .70]) {
+
+                const blob = await rrNativeCanvasBlob(
+                    canvas,
+                    quality
+                );
+
+                if (
+                    blob &&
+                    blob.type === "image/jpeg" &&
+                    blob.size <= 300000
+                ) {
+
+                    const dataURL =
+                        await rrNativeReadDataURL(blob);
+
+                    return {
+
+                        preview: dataURL,
+
+                        base64: dataURL.split(",")[1],
+
+                        size: blob.size
+                    };
+                }
+            }
+
+            // 容量が大きすぎる場合は解像度を下げる
+            scale *= .8;
+        }
+
+        throw new Error("image_processing_failed");
+
+    } finally {
+
+        URL.revokeObjectURL(url);
+    }
+}
+
+
+// ========================================
+// エラー表示
+// ========================================
+
+function rrNativeError(error) {
+
+    const messages = {
+
+        login_required:
+            "ログインが必要です。",
+
+        native_unavailable:
+            "現在、サイト内投稿は利用できません。",
+
+        submit_unavailable:
+            "現在、記事投稿は停止されています。",
+
+        posting_restricted:
+            "記事の投稿が制限されています。",
+
+        invalid_title:
+            "タイトルが入力されていないか、長すぎます。",
+
+        invalid_body:
+            "本文を確認してください。",
+
+        invalid_credits:
+            "クレジットを確認してください。",
+
+        invalid_series:
+            "シリーズ名を確認してください。",
+
+        invalid_embed_url:
+            "ScratchプロジェクトのURLを確認してください。",
+
+        invalid_embed_project:
+            "公開されているScratchプロジェクトを指定してください。",
+
+        reserved_credit_tag:
+            "シリーズや埋め込みは専用の設定欄を使用してください。",
+
+        invalid_image:
+            "対応していない画像形式です。",
+
+        image_too_large:
+            "画像が大きすぎます。",
+
+        image_capacity_exceeded:
+            "画像の保存容量が上限に達しました。画像なしで投稿できます。",
+
+        image_upload_failed:
+            "画像を保存できませんでした。",
+
+        image_unavailable:
+            "現在、画像保存機能は利用できません。",
+
+        image_processing_failed:
+            "画像を加工できませんでした。",
+
+        request_too_large:
+            "投稿内容の容量が上限を超えています。",
+
+        too_many_requests:
+            "投稿回数が制限されています。時間をおいてお試しください。"
+    };
+
+    if (error.name === "AbortError") {
+
+        return "通信結果を確認できませんでした。再投稿する前に記事一覧を確認してください。";
+    }
+
+    return messages[error.message] ||
+        "処理に失敗しました。";
+}
+
+
+// ========================================
+// 記事投稿ページの初期化
+// ========================================
+
+async function initNativeArticlePage(headerReady) {
+
+    await headerReady;
+
+    const form =
+        document.getElementById("native-article-form");
+
+    if (!form) return;
+
+    const fields =
+        document.getElementById("native-editor-fields");
+
+    const status =
+        document.getElementById("native-editor-status");
+
+    const submit =
+        document.getElementById("native-submit");
+
+    rrNativeSetupToolbar(form);
+
+
+    // ログインを確認
+    const user = await getCurrentUser();
+
+    if (!user) {
+
+        status.textContent =
+            "記事を投稿するにはログインが必要です。";
+
+        const login =
+            document.getElementById("native-editor-login");
+
+        login.hidden = false;
+
+        login.addEventListener("click", () => {
+
+            document.querySelector(".login-button")
+                ?.click();
+        });
+
+        return;
+    }
+
+    fields.disabled = false;
+
+
+    // ====================================
+    // 画像設定
+    // ====================================
+
+    const imageFile =
+        document.getElementById("native-image-file");
+
+    const preview =
+        document.getElementById("native-image-preview");
+
+    const imageStatus =
+        document.getElementById("native-image-status");
+
+    const clearImage =
+        document.getElementById("native-image-clear");
+
+    let imageBase64 = null;
+    let imageVersion = 0;
+    let imageBusy = false;
+    let submitting = false;
+
+
+    function updateSubmit() {
+
+        submit.disabled =
+            imageBusy || submitting;
+    }
+
+
+    document.getElementById("native-image-select")
+        .addEventListener("click", () => {
+
+            imageFile.click();
+        });
+
+
+    imageFile.addEventListener("change", async () => {
+
+        const file = imageFile.files[0];
+
+        if (!file) return;
+
+        const version = ++imageVersion;
+
+        imageBusy = true;
+
+        clearImage.disabled = false;
+
+        updateSubmit();
+
+        imageStatus.classList.remove("is-error");
+
+        imageStatus.textContent =
+            "画像を加工しています…";
+
+        try {
+
+            const result =
+                await rrNativeCompressImage(file);
+
+            // 別の画像が選択された場合などは結果を破棄
+            if (version !== imageVersion) return;
+
+            preview.src = result.preview;
+
+            imageBase64 = result.base64;
+
+            imageStatus.textContent =
+                Math.ceil(result.size / 1000) + " KB";
+
+        } catch (error) {
+
+            if (version !== imageVersion) return;
+
+            imageStatus.textContent =
+                rrNativeError(error);
+
+            imageStatus.classList.add("is-error");
+
+            clearImage.disabled =
+                imageBase64 === null;
+
+        } finally {
+
+            if (version === imageVersion) {
+
+                imageBusy = false;
+
+                imageFile.value = "";
+
+                updateSubmit();
+            }
+        }
+    });
+
+
+    clearImage.addEventListener("click", () => {
+
+        imageVersion++;
+
+        imageBusy = false;
+
+        imageBase64 = null;
+
+        preview.src = "default-thumbnail.webp";
+
+        imageFile.value = "";
+
+        imageStatus.textContent = "";
+
+        clearImage.disabled = true;
+
+        updateSubmit();
+    });
+
+
+    // ====================================
+    // Scratch埋め込み
+    // ====================================
+
+    const embedEnabled =
+        document.getElementById("native-embed-enabled");
+
+    const embedFields =
+        document.getElementById("native-embed-fields");
+
+    const embedUrl =
+        document.getElementById("native-embed-url");
+
+
+    embedEnabled.addEventListener("change", () => {
+
+        embedFields.hidden = !embedEnabled.checked;
+
+        embedUrl.disabled = !embedEnabled.checked;
+
+        embedUrl.required = embedEnabled.checked;
+    });
+
+
+    // ====================================
+    // シリーズ選択
+    // ====================================
+
+    const seriesMode =
+        document.getElementById("native-series-mode");
+
+    const seriesExisting =
+        document.getElementById("native-series-existing");
+
+    const seriesNew =
+        document.getElementById("native-series-new");
+
+    const seriesSelect =
+        document.getElementById("native-series-select");
+
+    const seriesName =
+        document.getElementById("native-series-name");
+
+    const seriesMore =
+        document.getElementById("native-series-more");
+
+    const seriesStatus =
+        document.getElementById("native-series-status");
+
+    let seriesOffset = 0;
+    let seriesLoaded = false;
+    let seriesBusy = false;
+    let seriesHasMore = true;
+
+
+    async function loadSeries() {
+
+        if (seriesBusy || !seriesHasMore) return;
+
+        seriesBusy = true;
+
+        seriesMore.disabled = true;
+
+        seriesStatus.textContent =
+            "シリーズを読み込んでいます…";
+
+        try {
+
+            // 既存のページ分割されたシリーズAPIを使用
+            const data = await rrRequest(
+
+                "/api/articles/series?offset=" +
+                seriesOffset
+            );
+
+            if (!Array.isArray(data.series)) {
+
+                throw new Error("invalid_response");
+            }
+
+            for (const series of data.series) {
+
+                const option =
+                    document.createElement("option");
+
+                option.value = series.name;
+
+                option.textContent = series.name;
+
+                seriesSelect.appendChild(option);
+            }
+
+            seriesOffset += data.series.length;
+
+            seriesHasMore = data.has_more === true;
+
+            seriesLoaded = true;
+
+            seriesMore.hidden = !seriesHasMore;
+
+            seriesStatus.textContent = "";
+
+        } catch (error) {
+
+            seriesMore.hidden = false;
+
+            seriesStatus.textContent =
+                "シリーズの取得に失敗しました。";
+
+        } finally {
+
+            seriesBusy = false;
+
+            seriesMore.disabled = false;
+        }
+    }
+
+
+    seriesMode.addEventListener("change", () => {
+
+        const existing =
+            seriesMode.value === "existing";
+
+        const creating =
+            seriesMode.value === "new";
+
+        seriesExisting.hidden = !existing;
+
+        seriesNew.hidden = !creating;
+
+        seriesSelect.disabled = !existing;
+
+        seriesName.disabled = !creating;
+
+        seriesSelect.required = existing;
+
+        seriesName.required = creating;
+
+        if (existing && !seriesLoaded) {
+
+            loadSeries();
+        }
+    });
+
+
+    seriesMore.addEventListener(
+        "click",
+        loadSeries
+    );
+
+
+    // ====================================
+    // 記事投稿
+    // ====================================
+
+    form.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        if (submitting || imageBusy) return;
+
+        let selectedSeries = "";
+
+        if (seriesMode.value === "existing") {
+
+            selectedSeries = seriesSelect.value;
+
+        } else if (seriesMode.value === "new") {
+
+            selectedSeries = seriesName.value.trim();
+        }
+
+
+        const data = {
+
+            title: document.getElementById(
+                "native-title"
+            ).value,
+
+            body: document.getElementById(
+                "native-body"
+            ).value,
+
+            credits: document.getElementById(
+                "native-credits"
+            ).value,
+
+            series_name: selectedSeries,
+
+            embed_url: embedEnabled.checked
+                ? embedUrl.value.trim()
+                : "",
+
+            image_base64: imageBase64
+        };
+
+        submitting = true;
+
+        fields.disabled = true;
+
+        submit.textContent = "投稿中…";
+
+        status.classList.remove("is-error");
+
+        status.textContent = "";
+
+        try {
+
+            const result = await rrRequest(
+
+                "/api/articles/native/submit",
+
+                data,
+
+                rrToken
+            );
+
+            if (
+                result.ok !== true ||
+                !Number.isSafeInteger(result.id) ||
+                result.id <= 0
+            ) {
+
+                throw new Error("invalid_response");
+            }
+
+            // 移動後に既存のトースト通知を表示
+            try {
+
+                sessionStorage.setItem(
+                    "rr-toast",
+                    "記事を投稿しました"
+                );
+
+            } catch {}
+
+
+            location.assign(
+
+                "/Re-Ratch-News/article/article.html?id=" +
+                encodeURIComponent(result.id)
+            );
+
+        } catch (error) {
+
+            status.textContent =
+                rrNativeError(error);
+
+            status.classList.add("is-error");
+
+            status.scrollIntoView({
+                block: "nearest"
+            });
+
+            submitting = false;
+
+            fields.disabled = false;
+
+            submit.textContent = "記事を投稿";
+
+            updateSubmit();
+        }
+    });
+}
