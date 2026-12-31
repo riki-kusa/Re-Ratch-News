@@ -30,7 +30,7 @@ const MAX_CREDITS = 5000;
 const MAX_SERIES = 100;
 
 // 画像を送信しない段階での通信サイズ上限
-const MAX_REQUEST_BYTES = 256 * 1024;
+const MAX_REQUEST_BYTES = 768 * 1024;
 
 
 // ========================================
@@ -210,6 +210,93 @@ function normalizeArticle(data) {
     };
 }
 
+// 投稿内容に応じたサムネイルを決定する
+async function resolveNativeThumbnail(
+    env,
+    id,
+    article,
+    data,
+    existing = null
+) {
+
+    // 最優先：Scratchの埋め込み画像
+    if (article.embedProjectId !== null) {
+
+        return {
+            image:
+                "https://cdn2.scratch.mit.edu/get_image/project/" +
+                article.embedProjectId +
+                "_480x360.png",
+
+            uploaded: false
+        };
+    }
+
+    // 画像の変更指定がない場合
+    if (!Object.hasOwn(data, "image_base64")) {
+
+        // 更新前の独自画像を維持する
+        if (
+            existing &&
+            existing.embed_project_id === null &&
+            existing.image?.startsWith(
+                "/Re-Ratch-News/native-thumbnails/" +
+                id + "/"
+            )
+        ) {
+
+            return {
+                image: existing.image,
+                uploaded: false
+            };
+        }
+
+        return {
+            image: DEFAULT_NATIVE_THUMBNAIL,
+            uploaded: false
+        };
+    }
+
+    // 画像なし、または画像の削除
+    if (data.image_base64 === null) {
+
+        return {
+            image: DEFAULT_NATIVE_THUMBNAIL,
+            uploaded: false
+        };
+    }
+
+    // 投稿者が設定した画像を変換
+    const bytes = decodeNativeThumbnail(
+        data.image_base64
+    );
+
+    if (!bytes) {
+
+        return {
+            error: "invalid_image",
+            status: 400
+        };
+    }
+
+    // 画像専用のD1に保存
+    const result = await saveNativeThumbnail(
+        env,
+        id,
+        bytes
+    );
+
+    if (result.error) {
+
+        return result;
+    }
+
+    return {
+        image: result.image,
+        uploaded: true
+    };
+}
+
 
 // ========================================
 // サイト内の記事投稿・更新
@@ -332,7 +419,7 @@ export async function handleNativeArticle(
         }
 
         existing = await env.DB.prepare(`
-            SELECT id, updated_at, embed_project_id
+            SELECT id, updated_at, embed_project_id, image
             FROM articles
             WHERE id = ?
               AND author_id = ?
@@ -387,7 +474,22 @@ export async function handleNativeArticle(
 
     if (isUpdate) {
 
-        const now = Math.max(
+    const thumbnail = await resolveNativeThumbnail(
+        env,
+        existing.id,
+        article,
+        data,
+        existing
+    );
+
+    if (thumbnail.error) {
+
+        return json({
+            error: thumbnail.error
+        }, thumbnail.status);
+    }
+
+    const now = Math.max(
             Date.now(),
             existing.updated_at + 1
         );
@@ -400,6 +502,7 @@ export async function handleNativeArticle(
                 credits = ?,
                 series_name = ?,
                 embed_project_id = ?,
+                image = ?,
                 updated_at = ?
 
             WHERE id = ?
@@ -409,12 +512,13 @@ export async function handleNativeArticle(
               AND updated_at = ?
               AND ${noActiveRestriction}
 
-        `).bind(
+        ).bind(
             article.title,
             article.body,
             article.credits,
             article.seriesName,
             article.embedProjectId,
+            thumbnail.image,
             now,
             existing.id,
             session.id,
