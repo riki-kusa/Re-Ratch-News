@@ -6360,3 +6360,9 @@ body[data-page="detail"] .detail-author-bio {
     outline: 2px solid #950101;
     outline-offset: 2px;
 }
+
+/* 投稿方式に応じた非表示 */
+.detail-source[hidden],
+.detail-category[hidden] {
+    display: none !important;
+}
