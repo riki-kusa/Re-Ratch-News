@@ -613,6 +613,28 @@ if (path === "/api/reports/submit") {
     }, 201);
 }
 
+// サイト内記事の投稿・更新
+if (
+    path === "/api/articles/native/submit" ||
+    path === "/api/articles/native/update"
+) {
+
+    return handleNativeArticle(
+        request,
+        env,
+        {
+            token: getRequestToken(request),
+
+            json,
+
+            restrictionResponse,
+
+            noActiveRestriction:
+                NO_ACTIVE_WRITE_RESTRICTION
+        }
+    );
+}
+
 // 記事情報の取得APIにアクセスした場合だけ実行する
 // プレビューまたは投稿確定の場合
 if (
