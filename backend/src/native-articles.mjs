@@ -527,6 +527,16 @@ export async function handleNativeArticle(
             "article_write"
         ).run();
 
+        // 更新に成功した後に以前の画像を削除する
+if (existing.image !== thumbnail.image) {
+
+    await deleteNativeThumbnail(
+        env,
+        existing.id,
+        existing.image
+    );
+}
+
         if (result.meta.changes !== 1) {
 
             const currentRestriction =
@@ -594,6 +604,20 @@ export async function handleNativeArticle(
     const id = sequence.id;
     const now = Date.now();
 
+    const thumbnail = await resolveNativeThumbnail(
+    env,
+    id,
+    article,
+    data
+);
+
+if (thumbnail.error) {
+
+    return json({
+        error: thumbnail.error
+    }, thumbnail.status);
+}
+
     const result = await env.DB.prepare(`
         INSERT INTO articles (
             id,
@@ -623,8 +647,7 @@ export async function handleNativeArticle(
         article.body,
         article.credits,
 
-        // 画像保存機能を接続するまでの仮画像
-        "/Re-Ratch-News/kari.png",
+        thumbnail.image,
 
         now,
         now,
@@ -650,9 +673,20 @@ export async function handleNativeArticle(
             );
         }
 
+        if (thumbnail.uploaded) {
+
+    await deleteNativeThumbnail(
+        env,
+        id,
+        thumbnail.image
+    );
+}
+
         return json({
             error: "article_submit_failed"
         }, 409);
+
+        
     }
 
     return json({
