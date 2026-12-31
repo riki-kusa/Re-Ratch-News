@@ -2554,6 +2554,23 @@ data = await rrRequest(
 // APIが返した記事情報を取り出す
 const foundArticle = data.article;
 
+// 投稿方式を判定
+const isNativeArticle =
+    foundArticle.source_type === "native";
+
+// 投稿方式を表示する
+const sourceLabel =
+    document.querySelector(".detail-category");
+
+if (sourceLabel) {
+
+    sourceLabel.textContent = isNativeArticle
+        ? "サイト内投稿"
+        : "Scratchリンク投稿";
+
+    sourceLabel.hidden = false;
+}
+
 // 高評価・保存機能を開始
 initArticleReactions(
     foundArticle,
