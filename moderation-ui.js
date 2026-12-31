@@ -1898,26 +1898,66 @@ menu.addEventListener(
 
     // 他のタブなどから戻ってきた場合にも
     // 未読件数を更新する
-    document.addEventListener(
 
-        "visibilitychange",
+// 通知を取得したばかりの場合は重複通信しない。
+function refreshWhenDue(interval = 60000) {
 
-        () => {
+    if (
+        !document.hidden &&
+        Date.now() - lastCountSyncAt >= interval
+    ) {
+        refreshCount();
+    }
+}
 
-            if (!document.hidden) {
+// 長時間操作していなかった人が戻った場合の更新
+function registerActivity() {
 
-                refreshCount();
-            }
-        }
+    const now = Date.now();
+
+    const wasIdle =
+        now - lastActivityAt >= 180000;
+
+    lastActivityAt = now;
+
+    if (wasIdle) refreshWhenDue();
+}
+
+document.addEventListener(
+    "pointerdown",
+    registerActivity,
+    { passive: true }
+);
+
+document.addEventListener(
+    "keydown",
+    registerActivity
+);
+
+document.addEventListener(
+    "scroll",
+    registerActivity,
+    { passive: true, capture: true }
+);
+
+document.addEventListener("visibilitychange", () => {
+
+    if (!document.hidden) {
+        lastActivityAt = Date.now();
+        refreshWhenDue();
+    }
+});
+
+// 10秒ごとに更新の必要性だけを判定する。
+// API通信自体は60秒または180秒間隔。
+setInterval(() => {
+
+    const idle =
+        Date.now() - lastActivityAt >= 180000;
+
+    refreshWhenDue(
+        idle ? 180000 : 60000
     );
 
-    // 過度な頻度で通信しないようにする
-    setInterval(() => {
+}, 10000);
 
-        if (!document.hidden) {
-
-            refreshCount();
-        }
-
-    }, 60000);
-}
