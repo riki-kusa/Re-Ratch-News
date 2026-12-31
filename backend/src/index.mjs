@@ -2202,13 +2202,69 @@ if (article.series_name) {
     related = result.results;
 }
 
-// 現在の記事と関連記事を一緒に返す
+
+// 記事詳細で必要なフォロー状態だけを取得する。
+let followState;
+
+if (
+    new URL(request.url).searchParams.get(
+        "include_follow"
+    ) === "1" &&
+    userId !== article.author_id
+) {
+
+    try {
+
+        const followRow = await env.DB.prepare(`
+            SELECT u.scratch_id AS user_id,
+
+                EXISTS (
+                    SELECT 1
+                    FROM user_follows AS f
+                    WHERE f.followed_id = u.scratch_id
+                      AND f.follower_id = ?
+                ) AS following
+
+            FROM users AS u
+            WHERE u.scratch_id = ?
+
+        `).bind(
+            userId,
+            article.author_id
+        ).first();
+
+        followState = followRow ? {
+
+            user_id: followRow.user_id,
+
+            following: userId === null
+                ? null
+                : followRow.following === 1
+
+        } : null;
+
+    } catch (error) {
+
+        // フォロー情報の取得失敗で
+        // 記事自体を表示できなくなることを防止。
+        console.error(
+            "Article follow state error:",
+            error
+        );
+    }
+}
+
 return json({
     article,
     related,
-    reactions
+    reactions,
+
+    ...(followState !== undefined ? {
+        follow_state: followState,
+        follow_viewer_id: userId
+    } : {})
 });
-}
+
 
 
 // ホームの4種類の公開情報を1回の通信で取得する。
