@@ -15,6 +15,11 @@ const MAX_IMAGES = 20;
 // 手動再加工が指定されている場合だけtrue
 const REBUILD = process.env.REBUILD_THUMBNAILS === "true";
 
+const FULL_SCAN =
+    process.env.FULL_SCAN_THUMBNAILS === "true";
+
+let recent = !REBUILD && !FULL_SCAN;
+
 // 画像の保存先を作成する
 await mkdir("./thumbnails", { recursive: true });
 
@@ -118,6 +123,9 @@ async function createThumbnail(article) {
 // 通常取得で使用する記事ID
 let after = 0;
 
+let afterTime =
+    Date.now() - 48 * 60 * 60 * 1000;
+
 // 手動再加工で使用する取得位置
 let offset = 0;
 
@@ -130,7 +138,8 @@ while (attempted < MAX_IMAGES) {
     // 通常実行では従来の画像加工用APIを使用する
     const endpoint = REBUILD
         ? "/api/articles/list?offset=" + offset
-        : "/api/articles/thumbnail-candidates?after=" + after;
+        : "/api/articles/thumbnail-candidates?after=" + after +
+            (recent ? "&after_time=" + afterTime : "");
 
     const response = await fetch(
         API + endpoint,
@@ -143,10 +152,26 @@ while (attempted < MAX_IMAGES) {
 
     const data = await response.json();
 
+    // 旧Workerとの互換性を維持する。
+if (recent && data.cursor_mode !== "recent") {
+    recent = false;
+    after = 0;
+    continue;
+}
+
     for (const article of data.articles) {
 
         // 次回の取得開始位置を記録
         after = article.id;
+
+        if (recent) {
+
+    if (!Number.isSafeInteger(article.updated_at)) {
+        throw new Error("不正な更新日時");
+    }
+
+    afterTime = article.updated_at;
+}
 
         const path = `./thumbnails/${article.id}.webp`;
 
