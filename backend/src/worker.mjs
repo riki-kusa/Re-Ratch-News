@@ -3182,7 +3182,10 @@ export default {
 
         try {
 
-            validateOrigin(request);
+            if (headerRoute) {
+                response = await readHeaderSession(request, env);
+                return withCors(request, response);
+            }
 
             const session = await getSession(
 
