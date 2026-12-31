@@ -554,6 +554,57 @@ function setArticleImage(img, url, fallback) {
 
 function setupCarousel(carousel) {
 
+   // 記事タイトルを表示幅に合わせて省略
+function rrSetPopularTitle(element, title) {
+    const fullTitle = String(title ?? "");
+    const characters = Array.from(fullTitle);
+
+    element.textContent = fullTitle;
+    element.title = fullTitle;
+    element.setAttribute("aria-label", fullTitle);
+
+    function fitTitle() {
+        if (element.clientWidth === 0) return;
+
+        element.textContent = fullTitle;
+
+        // 全文が収まる場合は省略しない
+        if (element.scrollWidth <= element.clientWidth) {
+            return;
+        }
+
+        let left = 0;
+        let right = characters.length - 1;
+        let result = "...";
+
+        while (left <= right) {
+            const middle = Math.floor((left + right) / 2);
+
+            const candidate =
+                characters.slice(0, middle)
+                    .join("")
+                    .trimEnd() + "...";
+
+            element.textContent = candidate;
+
+            if (element.scrollWidth <= element.clientWidth) {
+                result = candidate;
+                left = middle + 1;
+            } else {
+                right = middle - 1;
+            }
+        }
+
+        element.textContent = result;
+    }
+
+    // 画面幅の変化に対応
+    if (typeof ResizeObserver === "function") {
+        const observer = new ResizeObserver(fitTitle);
+        observer.observe(element);
+    }
+}
+
     const viewport = carousel.parentElement;
     const shell = viewport.parentElement;
 
