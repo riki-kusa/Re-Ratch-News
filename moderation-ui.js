@@ -1849,12 +1849,30 @@ export function initNotifications({
     }
 
 
-    menu.addEventListener(
 
-        "rr-notification-refresh",
+menu.addEventListener(
+    "rr-notification-refresh",
+    event => {
 
-        refreshCount
-    );
+        const count = event.detail?.unread_count;
+
+        if (
+            Number.isSafeInteger(count) &&
+            count >= 0 &&
+            integer(currentUserId) &&
+            !menu.hidden &&
+            !busy &&
+            !countBusy
+        ) {
+            ++countVersion;
+            showCount(count);
+            return;
+        }
+
+        refreshCount();
+    }
+);
+
 
     menu.addEventListener("toggle", () => {
 
