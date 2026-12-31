@@ -479,9 +479,13 @@ export async function setCurrentUser(
 
     try {
 
-        const result = await request(
-            "/api/admin/me"
-        );
+        const result =
+            typeof initialHeader?.moderator === "boolean"
+                ? {
+                    moderator: initialHeader.moderator,
+                    id
+                }
+                : await request("/api/admin/me");
 
         if (
             currentGeneration !== generation ||
