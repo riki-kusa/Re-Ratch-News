@@ -9,8 +9,10 @@ on:
         type: boolean
         default: false
 
-  schedule:
-    - cron: "13,43 * * * *"
+schedule:
+  - cron: "13 * * * *"
+  - cron: "43 0-14,16-23 * * *"
+  - cron: "43 15 * * *"
 
 permissions:
   contents: write
@@ -39,7 +41,8 @@ jobs:
 
       - name: Generate thumbnails
         env:
-          REBUILD_THUMBNAILS: ${{ github.event.inputs.rebuild }}
+            REBUILD_THUMBNAILS: ${{ github.event.inputs.rebuild }}
+            FULL_SCAN_THUMBNAILS: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '43 15 * * *' }}
         run: node scripts/update-thumbnails.mjs
 
       - name: Save thumbnails
