@@ -1193,6 +1193,7 @@ export function initNotifications({
         ) return;
 
         countBusy = true;
+        lastCountSyncAt = Date.now();
 
         const generation = currentGeneration;
 
@@ -1809,6 +1810,7 @@ export function initNotifications({
 
             before = data.next_before;
 
+            lastCountSyncAt = Date.now();
             showCount(data.unread_count);
 
             more.hidden = data.has_more !== true;
@@ -1871,6 +1873,7 @@ menu.addEventListener(
             !countBusy
         ) {
             ++countVersion;
+            lastCountSyncAt = Date.now();
             showCount(count);
             return;
         }
