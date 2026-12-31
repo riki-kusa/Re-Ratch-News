@@ -1093,6 +1093,9 @@ export function initNotifications({
 
     let listVersion = 0;
 
+    let lastCountSyncAt = 0;
+    let lastActivityAt = Date.now();
+
     const pendingReads = new Set();
 
 
