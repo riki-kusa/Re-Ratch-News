@@ -450,9 +450,10 @@ function installStyles() {
 
 export async function setCurrentUser(
     user,
-    request
+    request,
+    initialHeader = null
 ) {
-
+    
     const id = user?.id ?? null;
 
     if (currentUserId === id) return;
