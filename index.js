@@ -3672,11 +3672,9 @@ function getCurrentUser() {
     // 同じページ内で何度も通信しない
     if (!rrUserPromise) {
 
-        rrUserPromise = rrRequest(
-            "/api/session",
-            undefined,
+         rrUserPromise = rrRequestHeaderSession(
             rrToken
-        ).then(function(data) {
+         ).then(function(data) {
 
             // セッションが失効していた場合
             if (data.user === null) {
