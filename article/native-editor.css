@@ -1,0 +1,380 @@
+.native-editor-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+}
+
+.native-editor-page [hidden] {
+    display: none !important;
+}
+
+.native-editor-page h1 {
+    font-size: 28px;
+    margin-bottom: 32px;
+}
+
+.native-editor-page h2 {
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+.native-editor-page fieldset {
+    border: 0;
+    min-width: 0;
+}
+
+.native-editor-page label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.native-field {
+    margin: 24px 0;
+}
+
+.native-field > label {
+    margin-bottom: 9px;
+}
+
+
+/* 入力欄 */
+
+.native-editor-page input[type="text"],
+.native-editor-page input[type="url"],
+.native-editor-page select,
+.native-editor-page textarea {
+
+    width: 100%;
+    padding: 12px 14px;
+
+    border: 1px solid #d0d0d0;
+    border-radius: 5px;
+
+    background: #fff;
+    color: #222;
+
+    font-size: 16px;
+}
+
+.native-editor-page input:focus,
+.native-editor-page textarea:focus,
+.native-editor-page select:focus {
+
+    outline: 2px solid #950101;
+    outline-offset: 1px;
+}
+
+#native-title {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+
+/* サムネイル設定 */
+
+.native-image-section {
+
+    padding: 24px;
+
+    border: 1px solid #dedede;
+    border-radius: 8px;
+}
+
+.native-image-preview {
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    max-width: 440px;
+    aspect-ratio: 4 / 3;
+
+    margin: 0 auto 20px;
+
+    background: #f4f4f4;
+
+    overflow: hidden;
+    border-radius: 5px;
+}
+
+.native-image-preview img {
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
+.native-image-actions {
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    gap: 10px;
+}
+
+.native-help {
+
+    color: #757575;
+    font-size: 13px;
+
+    text-align: center;
+    margin-top: 12px;
+}
+
+
+/* Scratch埋め込み */
+
+.native-embed-section {
+
+    border-bottom: 1px solid #e0e0e0;
+
+    padding: 20px 0;
+}
+
+.native-editor-page .native-checkbox {
+
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    cursor: pointer;
+}
+
+.native-checkbox input {
+
+    width: 17px;
+    height: 17px;
+
+    accent-color: #950101;
+}
+
+#native-embed-fields {
+
+    margin-top: 16px;
+}
+
+#native-embed-fields label {
+
+    margin-bottom: 8px;
+}
+
+
+/* Markdown入力欄 */
+
+.native-text-editor {
+
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+
+    overflow: hidden;
+}
+
+.native-toolbar {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 3px;
+    padding: 7px;
+
+    background: #f8f8f8;
+
+    border-bottom: 1px solid #dedede;
+}
+
+.native-toolbar button {
+
+    min-width: 34px;
+    min-height: 34px;
+
+    padding: 4px 9px;
+
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+
+    color: #444;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.native-toolbar button:hover {
+
+    background: #e7e7e7;
+}
+
+.native-editor-page .native-text-editor textarea {
+
+    display: block;
+
+    border: 0;
+    border-radius: 0;
+
+    line-height: 1.8;
+
+    resize: vertical;
+}
+
+#native-body {
+
+    min-height: 350px;
+}
+
+#native-credits {
+
+    min-height: 140px;
+}
+
+
+/* シリーズ・その他設定 */
+
+.native-settings {
+
+    border-top: 1px solid #dedede;
+
+    margin-top: 36px;
+    padding-top: 24px;
+}
+
+.native-guide-link {
+
+    display: inline-block;
+
+    color: #666;
+
+    font-size: 13px;
+}
+
+.native-guide-link:hover {
+
+    color: #950101;
+}
+
+#native-series-more {
+
+    margin-top: 12px;
+}
+
+
+/* ボタン */
+
+.native-primary,
+.native-secondary {
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 10px 20px;
+
+    border-radius: 5px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.native-primary {
+
+    border: 1px solid #950101;
+
+    background: #950101;
+    color: #fff;
+}
+
+.native-primary:hover {
+
+    background: #780101;
+}
+
+.native-secondary {
+
+    border: 1px solid #d0d0d0;
+
+    background: #fff;
+    color: #444;
+}
+
+.native-secondary:hover {
+
+    background: #f5f5f5;
+}
+
+.native-editor-page button:disabled {
+
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.native-submit-area {
+
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 12px;
+
+    border-top: 1px solid #dedede;
+
+    margin-top: 30px;
+    padding-top: 24px;
+}
+
+
+/* エラー・状態表示 */
+
+.native-status {
+
+    margin: 12px 0;
+
+    font-size: 14px;
+    color: #666;
+}
+
+.native-status:empty {
+
+    display: none;
+}
+
+.native-status.is-error {
+
+    color: #950101;
+}
+
+
+/* スマートフォン */
+
+@media (max-width: 600px) {
+
+    .native-editor-page h1 {
+
+        font-size: 24px;
+        margin-bottom: 24px;
+    }
+
+    .native-image-section {
+
+        padding: 15px;
+    }
+
+    .native-image-actions {
+
+        flex-direction: column;
+    }
+
+    #native-body {
+
+        min-height: 280px;
+    }
+
+    .native-submit-area > * {
+
+        flex: 1;
+    }
+}
