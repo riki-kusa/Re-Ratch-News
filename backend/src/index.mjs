@@ -2210,6 +2210,73 @@ return json({
 });
 }
 
+
+// ホームの4種類の公開情報を1回の通信で取得する。
+if (path === "/api/articles/home") {
+
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+    }
+
+    // 呼び出せるAPIはここに固定する。
+    // 利用者が指定したURLや任意のAPIは受け付けない。
+    const routes = {
+        latest: "/api/articles/list?offset=0",
+        series: "/api/articles/series?offset=0",
+        popular: "/api/articles/popular?offset=0",
+        trending: "/api/articles/trending?offset=0"
+    };
+
+    const results = await Promise.all(
+        Object.entries(routes).map(async ([key, route]) => {
+
+            try {
+
+                // Worker内部の関数呼び出し。
+                // 外部へのHTTP通信は発生しない。
+                const subRequest = new Request(
+                    new URL(route, request.url),
+                    { method: "GET" }
+                );
+
+                const response = await handleRequest(
+                    subRequest,
+                    env,
+                    loadComments,
+                    checkHuman
+                );
+
+                if (!response.ok) {
+                    throw new Error("section_unavailable");
+                }
+
+                return [key, {
+                    status: "fulfilled",
+                    value: await response.json()
+                }];
+
+            } catch (error) {
+
+                console.error(
+                    "Home API section error:",
+                    key,
+                    error
+                );
+
+                // 一つの欄の失敗で、
+                // 他の欄まで失敗させない。
+                return [key, {
+                    status: "rejected"
+                }];
+            }
+        })
+    );
+
+    return json(Object.fromEntries(results));
+}
+
+
+
 // 公開記事・シリーズ・プロフィール収録情報の一覧API
 if ([
     "/api/articles/list",
