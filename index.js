@@ -2734,16 +2734,27 @@ getCurrentUser().then(function(viewer) {
     document.querySelector(".detail-owner-actions")
         .hidden = !isOwner;
 
-    if (isOwner) {
-      bindArticleManagement(
-          foundArticle,
-          document.querySelector(".detail-update"),
-          document.querySelector(".detail-delete"),
-          null,
-          authorProfileURL,
-          headerReady
-      );
+if (isOwner) {
+
+    bindArticleManagement(
+        foundArticle,
+        document.querySelector(".detail-update"),
+        document.querySelector(".detail-delete"),
+        null,
+        authorProfileURL,
+        headerReady
+    );
+
+    // プロフィールから編集目的で移動した場合
+    if (
+        isNativeArticle &&
+        params.get("edit") === "1"
+    ) {
+
+        document.querySelector(".detail-update").click();
+
     }
+}
 
     // 記事の報告機能
     const reportButton = document.querySelector(".detail-report");
@@ -3381,13 +3392,57 @@ function bindArticleManagement(
     deleteDestination = null,
     headerReady = null
 ) {
-    updateButton.disabled = false;
-    deleteButton.disabled = false;
+updateButton.disabled = false;
+deleteButton.disabled = false;
 
-    updateButton.addEventListener("click", async function() {
-        if (rrArticleBusy.has(article.id)) return;
+// サイト内投稿を判定する
+const native = article.source_type === "native" ||
+    (
+        article.source_type == null &&
+        Number.isSafeInteger(article.id) &&
+        article.id >= 8000000000000000
+    );
 
-        rrArticleBusy.add(article.id);
+if (native) {
+
+    updateButton.textContent = "記事を編集";
+
+}
+
+updateButton.addEventListener("click", async function() {
+
+    if (rrArticleBusy.has(article.id)) return;
+
+    // サイト内記事の編集
+    if (native) {
+
+        if (menu) menu.open = false;
+
+        if (document.body.dataset.page === "detail") {
+
+            await openNativeArticleEditor(
+                article,
+                headerReady
+            );
+
+        } else {
+
+            // プロフィールから記事詳細へ移動
+            location.assign(
+
+                "/Re-Ratch-News/article/article.html?id=" +
+                encodeURIComponent(article.id) +
+                "&edit=1"
+
+            );
+
+        }
+
+        return;
+    }
+
+    // Scratchリンク投稿の従来の更新処理
+    rrArticleBusy.add(article.id);
 
         const originalText = updateButton.textContent;
         updateButton.disabled = true;
