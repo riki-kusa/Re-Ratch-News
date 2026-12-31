@@ -2514,9 +2514,10 @@ let data;
 try {
 
     // 指定IDの記事をWorkersから取得する
-   data = await rrRequest(
+data = await rrRequest(
     "/api/articles/detail?id=" +
-    encodeURIComponent(articleId),
+    encodeURIComponent(articleId) +
+    "&include_follow=1",
     undefined,
     rrToken
 );
@@ -2668,8 +2669,19 @@ getCurrentUser().then(function(viewer) {
         }
     }
 
-    initRRFollow(foundArticle.author_id,viewer,
-        document.querySelectorAll(".detail-follow"),headerReady);
+    const initialFollow =
+    data.follow_viewer_id === (viewer?.id ?? null)
+        ? data.follow_state
+        : undefined;
+
+initRRFollow(
+    foundArticle.author_id,
+    viewer,
+    document.querySelectorAll(".detail-follow"),
+    headerReady,
+    undefined,
+    initialFollow
+);
 });
 
 // 記事と一緒に取得した投稿者情報を表示（追加のプロフィールAPI通信は不要）
@@ -3739,7 +3751,8 @@ async function initRRFollow(
     viewer,
     buttons,
     headerReady,
-    onState
+    onState,
+    initialState
 ) {
 
     const items = Array.from(buttons).filter(Boolean);
@@ -3751,17 +3764,24 @@ async function initRRFollow(
     let state = null;
     let busy = true;
 
-    const valid = data =>
-        data?.user_id === targetId &&
-        Number.isSafeInteger(data.follower_count) &&
-        data.follower_count >= 0 &&
-        Number.isSafeInteger(data.following_count) &&
-        data.following_count >= 0 &&
+    
+const valid = data =>
+    data?.user_id === targetId &&
+    (
+        !onState ||
         (
-            viewer
-                ? typeof data.following === "boolean"
-                : data.following === null
-        );
+            Number.isSafeInteger(data.follower_count) &&
+            data.follower_count >= 0 &&
+            Number.isSafeInteger(data.following_count) &&
+            data.following_count >= 0
+        )
+    ) &&
+    (
+        viewer
+            ? typeof data.following === "boolean"
+            : data.following === null
+    );
+
 
     function render() {
 
@@ -3857,11 +3877,17 @@ async function initRRFollow(
 
     try {
 
-        const data = await rrRequest(
-            "/api/follows/state?user_id=" + targetId,
-            undefined,
-            rrToken
-        );
+        if (initialState === null) {
+    throw Error("follow_target_not_found");
+}
+
+const data = valid(initialState)
+    ? initialState
+    : await rrRequest(
+        "/api/follows/state?user_id=" + targetId,
+        undefined,
+        rrToken
+    );
 
         if (!valid(data)) {
             throw Error("invalid_response");
