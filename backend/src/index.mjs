@@ -318,7 +318,8 @@ async function verifyHuman(env, turnstileToken) {
 
 // APIの実際の処理
 async function handleRequest(
-    request, env, loadComments, checkHuman
+    request, env, loadComments, checkHuman,
+    pageSizeOverride = 20
 ) {
 
     const path = new URL(request.url).pathname;
@@ -2283,6 +2284,13 @@ if (path === "/api/articles/home") {
         trending: "/api/articles/trending?offset=0"
     };
 
+    const homePageSizes = {
+    latest: 12,
+    series: 20,
+    popular: 10,
+    trending: 10
+};
+
     const results = await Promise.all(
         Object.entries(routes).map(async ([key, route]) => {
 
@@ -2299,7 +2307,8 @@ if (path === "/api/articles/home") {
                     subRequest,
                     env,
                     loadComments,
-                    checkHuman
+                    checkHuman,
+                    homePageSizes[key]
                 );
 
                 if (!response.ok) {
@@ -2354,8 +2363,9 @@ if ([
         return json({ error: "invalid_offset" }, 400);
     }
 
-    const pageSize = 20;
-    // SQLへ入れる並び順はこの固定値だけ。URLの値を直接埋め込まない。
+    const pageSize = pageSizeOverride;
+
+    // SQLへ入れる並び順はこの固定値だけ。
     const direction = params.get("sort") === "old" ? "ASC" : "DESC";
     const articleColumns = `id, author_id, author, ${articleDisplayName("articles")}, title, image, published_at,
         substr(trim(replace(body, '[RERATCH-EMBED]', '')), 1, 30) AS body_preview`;
