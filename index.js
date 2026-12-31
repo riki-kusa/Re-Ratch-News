@@ -2492,6 +2492,14 @@ async function rrLoadHomeArticles() {
 
 async function getArticles(headerReady) {
 
+       // サイト内記事の作成ページ
+    if (document.body.dataset.page === "create") {
+
+        await initNativeArticlePage(headerReady);
+
+        return;
+    }
+
     if (["guide", "topic"].includes(document.body.dataset.page)) {
         return;
     }
