@@ -217,6 +217,55 @@
 
 </dialog>
 
+
+<!-- 投稿方法の選択モーダル -->
+<dialog class="site-modal post-choice-modal"
+        aria-labelledby="post-choice-heading">
+
+    <button type="button"
+            class="modal-close"
+            aria-label="閉じる">
+    </button>
+
+    <h2 id="post-choice-heading">
+        記事を投稿する
+    </h2>
+
+    <div class="post-choice-list">
+
+        <!-- サイト内投稿 -->
+        <a href="/Re-Ratch-News/article/create.html"
+           class="post-choice-item post-choice-native">
+
+            <div class="post-choice-content">
+                <strong>サイト内投稿</strong>
+
+                <p>
+                    Re:Ratch News上で記事を作成する
+                </p>
+            </div>
+
+        </a>
+
+        <!-- 従来のScratchリンク投稿 -->
+        <button type="button"
+                class="post-choice-item post-choice-scratch">
+
+            <div class="post-choice-content">
+                <strong>Scratchリンク投稿</strong>
+
+                <p>
+                    Scratchで制作した記事を掲載する
+                </p>
+            </div>
+
+        </button>
+
+    </div>
+
+</dialog>
+
+
 <dialog class="site-modal post-modal">
 
     <button type="button" class="modal-close"
