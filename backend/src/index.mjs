@@ -1,3 +1,8 @@
+import {
+    serveNativeThumbnail,
+    deleteNativeThumbnail
+} from "./native-images.mjs";
+
 // セッション確認・ログアウト
 import { getSession, revokeSession } from "./session.mjs";
 
