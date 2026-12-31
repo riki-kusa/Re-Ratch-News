@@ -67,7 +67,7 @@ function renderProfileIdentity(user) {
         encodeURIComponent(scratchName) + "/";
 
     scratchLink.textContent =
-        "@" + scratchName + " ↗";
+        "@" + scratchName;
 
     scratchLink.title = "Scratchプロフィール";
 }
