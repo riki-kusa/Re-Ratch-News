@@ -190,7 +190,17 @@ if (!placeholder.isConnected) {
 
 placeholder.replaceWith(header);
 
+// 投稿方法の選択モーダルを取得
+const postChoiceModal =
+    template.content.querySelector(".post-choice-modal");
+
+// 従来のモーダルをページに追加
 document.body.append(loginModal, postModal);
+
+// 新しい投稿方法の選択モーダルも追加
+if (postChoiceModal) {
+    document.body.append(postChoiceModal);
+}
 
 const deleteTemplate =
     template.content.querySelector(
