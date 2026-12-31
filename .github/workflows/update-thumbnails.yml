@@ -8,11 +8,10 @@ on:
         description: "既存画像も再加工する"
         type: boolean
         default: false
-
-schedule:
-  - cron: "13 * * * *"
-  - cron: "43 0-14,16-23 * * *"
-  - cron: "43 15 * * *"
+  schedule:
+    - cron: "13 * * * *"
+    - cron: "43 0-14,16-23 * * *"
+    - cron: "43 15 * * *"
 
 permissions:
   contents: write
