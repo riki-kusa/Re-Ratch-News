@@ -2852,8 +2852,25 @@ copyButton.addEventListener("click", async function() {
 
 });
 
-        const linkElement = document.querySelector(".detail-original");
-        linkElement.href = "https://scratch.mit.edu/projects/" + foundArticle.id;
+        const sourceElement =
+    document.querySelector(".detail-source");
+
+const linkElement =
+    document.querySelector(".detail-original");
+
+// サイト内投稿では原本リンクを表示しない
+sourceElement.hidden = isNativeArticle;
+
+if (isNativeArticle) {
+
+    linkElement.removeAttribute("href");
+
+} else {
+
+    linkElement.href =
+        "https://scratch.mit.edu/projects/" +
+        foundArticle.id;
+}
 
 // 実際のコメント機能を開始
 await initArticleComments(foundArticle, headerReady);
