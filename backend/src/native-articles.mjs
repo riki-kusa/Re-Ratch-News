@@ -536,6 +536,19 @@ export async function handleNativeArticle(
                     "article_write"
                 );
 
+                if (result.meta.changes !== 1) {
+
+    if (thumbnail.uploaded) {
+
+        await deleteNativeThumbnail(
+            env,
+            existing.id,
+            thumbnail.image
+        );
+    }
+
+    // この下の既存の処分確認処理などは残す
+
             if (currentRestriction) {
 
                 return restrictionResponse(
