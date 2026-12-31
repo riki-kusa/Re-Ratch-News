@@ -1,3 +1,11 @@
+import {
+    DEFAULT_NATIVE_THUMBNAIL,
+    decodeNativeThumbnail,
+    saveNativeThumbnail,
+    deleteNativeThumbnail
+} from "./native-images.mjs";
+
+
 import { getSession } from "./session.mjs";
 
 import {
