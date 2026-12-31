@@ -1,3 +1,9 @@
+// Scratchによる本人照合
+import {
+    verifyWithComments,
+    loadScratchComments
+} from "./scratch-auth.mjs";
+
 import {
     serveNativeThumbnail,
     deleteNativeThumbnail
