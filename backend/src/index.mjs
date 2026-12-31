@@ -12,9 +12,14 @@ import { issueChallenge } from "./auth.mjs";
 
 // 本人照合
 import {
-    verifyWithComments,
-    loadScratchComments
-} from "./scratch-auth.mjs";
+    getProjectId,
+    loadProject,
+    parseArticleSettings
+} from "./articles.mjs";
+
+import {
+    handleNativeArticle
+} from "./native-articles.mjs";
 
 import {
     getProjectId,
