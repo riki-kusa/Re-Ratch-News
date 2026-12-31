@@ -34,7 +34,11 @@ export function getProjectId(input) {
         const id = Number(result[1]);
 
         // 正の安全な整数か確認
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (
+            !Number.isSafeInteger(id) ||
+            id <= 0 ||
+            id >= NATIVE_ARTICLE_ID_START
+        ) {
             return null;
         }
 
