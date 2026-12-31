@@ -5434,7 +5434,7 @@ function initSharedHeader() {
 
 /* メンテナンスモード */
 
-const maintenanceMode = false;
+const maintenanceMode = true;
 
 const params = new URLSearchParams(location.search);
 
