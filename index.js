@@ -552,7 +552,7 @@ function setArticleImage(img, url, fallback) {
     img.src = url || fallback;
 }
 
-function setupCarousel(carousel) {
+
 
    // 記事タイトルを表示幅に合わせて省略
 function rrSetPopularTitle(element, title) {
