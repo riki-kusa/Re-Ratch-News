@@ -3552,7 +3552,10 @@ async function rrRequest(path, body, token = null) {
 
     const timer = setTimeout(
         () => controller.abort(),
-        path === "/api/session" ? 5000 : 20000
+        (
+          path === "/api/session" ||
+          path === "/api/session?header=1"
+        ) ? 5000 : 20000
     );
 
     try {
