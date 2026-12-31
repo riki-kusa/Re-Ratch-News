@@ -434,38 +434,61 @@ if (
 
 
 // サムネイル加工対象の記事情報を返す
+
+// サムネイル加工対象の記事情報を返す
 if (path === "/api/articles/thumbnail-candidates") {
 
-    // 読み取り専用のAPI
     if (request.method !== "GET") {
-        return json({ error: "method_not_allowed" }, 405);
+        return json({
+            error: "method_not_allowed"
+        }, 405);
     }
 
-    // どの記事IDより後を取得するか指定する
-    const after = Number(
-        new URL(request.url).searchParams.get("after") ?? 0
-    );
+    const params = new URL(request.url).searchParams;
 
-    // 不正な数値を拒否する
-    if (!Number.isSafeInteger(after) || after < 0) {
-        return json({ error: "invalid_after" }, 400);
+    const after = Number(params.get("after") ?? 0);
+    const recent = params.has("after_time");
+    const afterTime = Number(params.get("after_time") ?? 0);
+
+    if (
+        !Number.isSafeInteger(after) ||
+        after < 0 ||
+        !Number.isSafeInteger(afterTime) ||
+        afterTime < 0
+    ) {
+        return json({ error: "invalid_cursor" }, 400);
     }
 
-    // 公開中の対象記事を最大100件取得する
-    const result = await env.DB.prepare(`
-        SELECT id, author_id
-        FROM articles
-        WHERE status = 'public'
-        AND id > ?
-        AND image =
-            '/Re-Ratch-News/thumbnails/' || id || '.webp'
-        ORDER BY id ASC
-        LIMIT 100
-    `).bind(after).all();
+    const result = recent
+
+        // 通常実行：最近更新された記事
+        ? await env.DB.prepare(`
+            SELECT id, author_id, updated_at
+            FROM articles
+            WHERE status = 'public'
+              AND image =
+                  '/Re-Ratch-News/thumbnails/' || id || '.webp'
+              AND (updated_at, id) > (?, ?)
+            ORDER BY updated_at ASC, id ASC
+            LIMIT 100
+        `).bind(afterTime, after).all()
+
+        // 全件確認：従来どおり
+        : await env.DB.prepare(`
+            SELECT id, author_id
+            FROM articles
+            WHERE status = 'public'
+              AND id > ?
+              AND image =
+                  '/Re-Ratch-News/thumbnails/' || id || '.webp'
+            ORDER BY id ASC
+            LIMIT 100
+        `).bind(after).all();
 
     return json({
         articles: result.results,
-        has_more: result.results.length === 100
+        has_more: result.results.length === 100,
+        cursor_mode: recent ? "recent" : "id"
     });
 }
 
