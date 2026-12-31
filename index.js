@@ -3900,6 +3900,9 @@ function rrRenderHeader(user) {
 
     login.querySelector(".post-button").hidden = !user;
 
+const notificationMenu =
+    login.querySelector(".notification-menu");
+
 
 const initialHeader = user
     ? rrHeaderData.get(user)
