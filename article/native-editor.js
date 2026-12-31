@@ -439,144 +439,254 @@ async function initNativeArticlePage(headerReady) {
     fields.disabled = false;
 
 
-    // ====================================
-    // 画像設定
-    // ====================================
+// ========================================
+// 画像・Scratch埋め込み設定
+// ========================================
 
-    const imageFile =
-        document.getElementById("native-image-file");
+const imageFile =
+    document.getElementById("native-image-file");
 
-    const preview =
-        document.getElementById("native-image-preview");
+const imageSelect =
+    document.getElementById("native-image-select");
 
-    const imageStatus =
-        document.getElementById("native-image-status");
+const preview =
+    document.getElementById("native-image-preview");
 
-    const clearImage =
-        document.getElementById("native-image-clear");
+const imageStatus =
+    document.getElementById("native-image-status");
 
-    let imageBase64 = null;
-    let imageVersion = 0;
-    let imageBusy = false;
-    let submitting = false;
+const clearImage =
+    document.getElementById("native-image-clear");
+
+const imageActions =
+    document.querySelector(".native-image-actions");
+
+const embedEnabled =
+    document.getElementById("native-embed-enabled");
+
+const embedFields =
+    document.getElementById("native-embed-fields");
+
+const embedUrl =
+    document.getElementById("native-embed-url");
+
+const defaultThumbnail =
+    "/Re-Ratch-News/article/default-thumbnail.webp";
+
+let imageBase64 = null;
+let imageVersion = 0;
+let imageBusy = false;
+let submitting = false;
+
+let customPreview = defaultThumbnail;
+let customMessage = "";
+let customError = false;
 
 
-    function updateSubmit() {
+// ScratchプロジェクトのサムネイルURLを生成
+function getEmbedThumbnail() {
 
-        submit.disabled =
-            imageBusy || submitting;
+    try {
+
+        const url = new URL(embedUrl.value.trim());
+
+        if (
+            url.origin !== "https://scratch.mit.edu" ||
+            url.username ||
+            url.password
+        ) {
+            return null;
+        }
+
+        const match = url.pathname.match(
+            /^\/projects\/(\d+)\/?$/
+        );
+
+        if (!match) return null;
+
+        const id = Number(match[1]);
+
+        if (
+            !Number.isSafeInteger(id) ||
+            id <= 0 ||
+            id >= 8000000000000000
+        ) {
+            return null;
+        }
+
+        return "https://cdn2.scratch.mit.edu/get_image/project/" +
+            id + "_480x360.png";
+
+    } catch {
+
+        return null;
+
     }
+}
 
 
-    document.getElementById("native-image-select")
-        .addEventListener("click", () => {
+// 画像プレビューの表示を切り替える
+function renderThumbnail() {
 
-            imageFile.click();
-        });
+    const hasEmbed = embedEnabled.checked;
 
+    imageActions.hidden = hasEmbed;
+    imageFile.disabled = hasEmbed;
 
-    imageFile.addEventListener("change", async () => {
+    clearImage.disabled =
+        imageBase64 === null && !imageBusy;
 
-        const file = imageFile.files[0];
+    if (hasEmbed) {
 
-        if (!file) return;
+        const thumbnail = getEmbedThumbnail();
 
-        const version = ++imageVersion;
-
-        imageBusy = true;
-
-        clearImage.disabled = false;
-
-        updateSubmit();
+        preview.src = thumbnail || defaultThumbnail;
 
         imageStatus.classList.remove("is-error");
 
-        imageStatus.textContent =
-            "画像を加工しています…";
+        imageStatus.textContent = thumbnail
+            ? "埋め込み先のサムネイルを使用します。"
+            : "ScratchプロジェクトのURLを入力してください。";
 
-        try {
+    } else {
 
-            const result =
-                await rrNativeCompressImage(file);
+        preview.src = customPreview;
 
-            // 別の画像が選択された場合などは結果を破棄
-            if (version !== imageVersion) return;
+        imageStatus.textContent = customMessage;
 
-            preview.src = result.preview;
+        imageStatus.classList.toggle(
+            "is-error",
+            customError
+        );
+    }
+}
 
-            imageBase64 = result.base64;
 
-            imageStatus.textContent =
-                Math.ceil(result.size / 1000) + " KB";
+// 画像の取得に失敗した場合
+preview.onerror = function() {
 
-        } catch (error) {
+    if (preview.getAttribute("src") !== defaultThumbnail) {
 
-            if (version !== imageVersion) return;
+        preview.src = defaultThumbnail;
 
-            imageStatus.textContent =
-                rrNativeError(error);
+    }
+};
 
-            imageStatus.classList.add("is-error");
 
-            clearImage.disabled =
-                imageBase64 === null;
+function updateSubmit() {
 
-        } finally {
+    submit.disabled = imageBusy || submitting;
 
-            if (version === imageVersion) {
+}
 
-                imageBusy = false;
 
-                imageFile.value = "";
+// 画像の選択
+imageSelect.addEventListener("click", () => {
 
-                updateSubmit();
-            }
+    imageFile.click();
+
+});
+
+
+imageFile.addEventListener("change", async () => {
+
+    const file = imageFile.files[0];
+
+    if (!file) return;
+
+    const version = ++imageVersion;
+
+    imageBusy = true;
+    customError = false;
+
+    customMessage = "画像を加工しています…";
+
+    renderThumbnail();
+    updateSubmit();
+
+    try {
+
+        const result =
+            await rrNativeCompressImage(file);
+
+        // 古い画像の加工結果は破棄する
+        if (version !== imageVersion) return;
+
+        customPreview = result.preview;
+
+        imageBase64 = result.base64;
+
+        customMessage =
+            Math.ceil(result.size / 1000) + " KB";
+
+    } catch (error) {
+
+        if (version !== imageVersion) return;
+
+        customError = true;
+
+        customMessage = rrNativeError(error);
+
+    } finally {
+
+        if (version === imageVersion) {
+
+            imageBusy = false;
+
+            imageFile.value = "";
+
+            renderThumbnail();
+            updateSubmit();
+
         }
-    });
+    }
+});
 
 
-    clearImage.addEventListener("click", () => {
+// 画像を取り除く
+clearImage.addEventListener("click", () => {
 
-        imageVersion++;
+    imageVersion++;
 
-        imageBusy = false;
+    imageBusy = false;
+    imageBase64 = null;
+    customError = false;
+    customMessage = "";
 
-        imageBase64 = null;
+    customPreview = defaultThumbnail;
 
-        preview.src = "default-thumbnail.webp";
+    imageFile.value = "";
 
-        imageFile.value = "";
+    renderThumbnail();
+    updateSubmit();
 
-        imageStatus.textContent = "";
-
-        clearImage.disabled = true;
-
-        updateSubmit();
-    });
-
-
-    // ====================================
-    // Scratch埋め込み
-    // ====================================
-
-    const embedEnabled =
-        document.getElementById("native-embed-enabled");
-
-    const embedFields =
-        document.getElementById("native-embed-fields");
-
-    const embedUrl =
-        document.getElementById("native-embed-url");
+});
 
 
-    embedEnabled.addEventListener("change", () => {
+// Scratch埋め込みの切り替え
+function syncEmbedSettings() {
 
-        embedFields.hidden = !embedEnabled.checked;
+    embedFields.hidden = !embedEnabled.checked;
 
-        embedUrl.disabled = !embedEnabled.checked;
+    embedUrl.disabled = !embedEnabled.checked;
+    embedUrl.required = embedEnabled.checked;
 
-        embedUrl.required = embedEnabled.checked;
-    });
+    renderThumbnail();
+
+}
+
+
+embedEnabled.addEventListener(
+    "change",
+    syncEmbedSettings
+);
+
+embedUrl.addEventListener(
+    "change",
+    renderThumbnail
+);
+
+syncEmbedSettings();
 
 
     // ====================================
