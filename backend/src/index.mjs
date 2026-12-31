@@ -81,11 +81,11 @@ function articleDisplayName(table) {
 
 // 記事の高評価数と本人の操作状態を取得するSQL
 const ARTICLE_REACTION_FIELDS = `
-    (
-        SELECT COUNT(*)
-        FROM article_likes AS l
-        WHERE l.article_id = a.id
-    ) AS like_count,
+    COALESCE((
+        SELECT t.like_count
+        FROM article_like_totals AS t
+        WHERE t.article_id = a.id
+    ), 0) AS like_count,
 
     EXISTS (
         SELECT 1
