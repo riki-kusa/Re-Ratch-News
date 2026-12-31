@@ -2693,10 +2693,6 @@ detailcredits.innerHTML = md.render(
         : creditsText.replace(/\[SERIES:\s*([^\]]+)\]/g, "")
 );
 
-        const detailcredits = document.querySelector(".detail-credits");
-        detailcredits.innerHTML = md.render(
-          foundArticle.credits.replace(/\[SERIES:\s*([^\]]+)\]/g, "")
-        );
 
 const metaElement = document.querySelector(".detail-meta");
 
