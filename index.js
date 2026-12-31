@@ -2439,6 +2439,57 @@ function scheduleNext() {
 }
 
 
+// ホームの公開情報をまとめて取得する。
+async function rrLoadHomeArticles() {
+
+    try {
+
+        const data = await rrRequest("/api/articles/home");
+
+        // 既存の表示処理が期待する形式に変換する。
+        function section(key, field) {
+
+            const result = data?.[key];
+
+            if (
+                result?.status !== "fulfilled" ||
+                !Array.isArray(result.value?.[field]) ||
+                (key === "trending" &&
+                    typeof result.value.ready !== "boolean")
+            ) {
+                return { status: "rejected" };
+            }
+
+            return result;
+        }
+
+        return [
+            section("latest", "articles"),
+            section("series", "series"),
+            section("popular", "articles"),
+            section("trending", "articles")
+        ];
+
+    } catch (error) {
+
+        // 更新前のWorkerと組み合わせた場合だけ、
+        // 旧APIを使って表示を継続する。
+        if (error.message === "not_found") {
+
+            return Promise.allSettled([
+                rrRequest("/api/articles/list?offset=0"),
+                rrRequest("/api/articles/series?offset=0"),
+                rrRequest("/api/articles/popular?offset=0"),
+                rrRequest("/api/articles/trending?offset=0")
+            ]);
+        }
+
+        throw error;
+    }
+}
+
+
+
 async function getArticles(headerReady) {
 
     if (["guide", "topic"].includes(document.body.dataset.page)) {
