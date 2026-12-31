@@ -3624,6 +3624,44 @@ function rrSaveSession(token, user) {
 }
 
 
+
+
+// 初期ヘッダー情報は利用後に破棄する。
+const rrHeaderData = new WeakMap();
+
+async function rrRequestHeaderSession(token) {
+
+    let data;
+
+    try {
+
+        data = await rrRequest(
+            "/api/session?header=1",
+            undefined,
+            token
+        );
+
+    } catch (error) {
+
+        // タイムアウト時は従来のログイン確認を行う。
+        if (error.name !== "AbortError") throw error;
+
+        data = await rrRequest(
+            "/api/session",
+            undefined,
+            token
+        );
+    }
+
+    if (data.user && data.header) {
+        rrHeaderData.set(data.user, data.header);
+    }
+
+    return data;
+}
+
+
+
 // 現在ログインしている利用者を取得
 function getCurrentUser() {
 
