@@ -2602,34 +2602,96 @@ initArticleReactions(
         const detailTitle = document.querySelector(".detail-title");
         detailTitle.textContent = foundArticle.title;
 
-        const imageElement = document.querySelector(".detail-image");
-        setArticleImage(imageElement, foundArticle.image, "../kari.png");
+const imageElement =
+    document.querySelector(".detail-image");
 
-        const embedElement = document.querySelector(".detail-embed");
+const embedElement =
+    document.querySelector(".detail-embed");
 
-        if (foundArticle.body.startsWith("[RERATCH-EMBED]")) {
+const bodyText =
+    String(foundArticle.body ?? "");
 
-          imageElement.hidden = true;
+const creditsText =
+    String(foundArticle.credits ?? "");
 
-          embedElement.src = "https://turbowarp.org/" + foundArticle.id + "/embed";
 
-          embedElement.hidden = false;
+let embedProjectId = null;
 
-        }
+// サイト内投稿の場合
+if (isNativeArticle) {
 
-        const detailBody = document.querySelector(".detail-body");
+    embedProjectId = foundArticle.embed_project_id;
 
-        const md = window.markdownit({
-           html: false,
-           linkify: false,
-           breaks: true
-        });
+} else if (bodyText.startsWith("[RERATCH-EMBED]")) {
 
-        md.disable("image");
+    // Scratchリンク投稿の従来の埋め込み方式
+    embedProjectId = foundArticle.id;
+}
 
-        detailBody.innerHTML = md.render(
-          foundArticle.body.replaceAll("[RERATCH-EMBED]", "")
-        );
+
+// 埋め込み先が有効か確認
+const hasEmbed =
+    Number.isSafeInteger(embedProjectId) &&
+    embedProjectId > 0 &&
+    embedProjectId < 8000000000000000;
+
+
+imageElement.hidden = hasEmbed;
+embedElement.hidden = !hasEmbed;
+
+
+// 埋め込み、または画像を表示
+if (hasEmbed) {
+
+    embedElement.src =
+        "https://turbowarp.org/" +
+        embedProjectId +
+        "/embed";
+
+} else {
+
+    setArticleImage(
+        imageElement,
+        foundArticle.image,
+
+        isNativeArticle
+            ? "/Re-Ratch-News/article/default-thumbnail.webp"
+            : "../kari.png"
+    );
+
+}
+
+
+// Markdownの設定
+const md = window.markdownit({
+    html: false,
+    linkify: false,
+    breaks: true
+});
+
+md.disable("image");
+
+
+// 本文を表示
+const detailBody =
+    document.querySelector(".detail-body");
+
+detailBody.innerHTML = md.render(
+    isNativeArticle
+        ? bodyText
+        : bodyText.replaceAll("[RERATCH-EMBED]", "")
+);
+
+
+// クレジットを表示
+const detailcredits =
+    document.querySelector(".detail-credits");
+
+detailcredits.innerHTML = md.render(
+    isNativeArticle
+        ? creditsText
+        : creditsText.replace(/\[SERIES:\s*([^\]]+)\]/g, "")
+);
 
         const detailcredits = document.querySelector(".detail-credits");
         detailcredits.innerHTML = md.render(
