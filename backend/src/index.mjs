@@ -405,6 +405,18 @@ const thumbnailMatch = path.match(
     /^\/Re-Ratch-News\/thumbnails\/(\d+)\.webp$/
 );
 
+if (
+    path.startsWith(
+        "/Re-Ratch-News/native-thumbnails/"
+    )
+) {
+
+    return serveNativeThumbnail(
+        request,
+        env
+    );
+}
+
 // 加工済み画像がまだ存在しない場合に実行する
 if (
     thumbnailMatch !== null &&
