@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>記事を作成 | Re:Ratch News</title>
+
+    <link rel="icon"
+          type="image/png"
+          href="/Re-Ratch-News/Re.rogo.png?v=4">
+
+    <link rel="stylesheet" href="../index.css">
+
+    <link rel="stylesheet" href="native-editor.css">
+
+    <script src="native-editor.js" defer></script>
+    <script src="../index.js" defer></script>
+
+</head>
+
+<body data-page="create">
+
+    <div id="site-header"></div>
+
+    <main class="native-editor-page">
+
+        <h1>記事を作成</h1>
+
+        <p id="native-editor-status"
+           class="native-status"
+           role="status"></p>
+
+        <button type="button"
+                id="native-editor-login"
+                class="native-primary"
+                hidden>
+            ログイン
+        </button>
+
+        <form id="native-article-form">
+
+            <fieldset id="native-editor-fields" disabled>
+
+                <!-- サムネイル画像 -->
+
+                <section class="native-image-section">
+
+                    <div class="native-image-preview">
+
+                        <img id="native-image-preview"
+                             src="default-thumbnail.webp"
+                             alt="サムネイルのプレビュー">
+
+                    </div>
+
+                    <div class="native-image-actions">
+
+                        <input id="native-image-file"
+                               type="file"
+                               accept="image/jpeg,image/png,image/webp"
+                               hidden>
+
+                        <button type="button"
+                                id="native-image-select"
+                                class="native-secondary">
+                            サムネイル画像を追加
+                        </button>
+
+                        <button type="button"
+                                id="native-image-clear"
+                                class="native-secondary"
+                                disabled>
+                            画像を取り除く
+                        </button>
+
+                    </div>
+
+                    <p class="native-help">
+                        画像の設定は任意です。
+                    </p>
+
+                    <p id="native-image-status"
+                       class="native-status"
+                       role="status"></p>
+
+                </section>
+
+
+                <!-- Scratch埋め込み -->
+
+                <section class="native-embed-section">
+
+                    <label class="native-checkbox">
+
+                        <input type="checkbox"
+                               id="native-embed-enabled">
+
+                        Scratchプロジェクトを埋め込む
+
+                    </label>
+
+                    <div id="native-embed-fields" hidden>
+
+                        <label for="native-embed-url">
+                            ScratchプロジェクトのURL
+                        </label>
+
+                        <input type="url"
+                               id="native-embed-url"
+                               maxlength="300"
+                               placeholder="https://scratch.mit.edu/projects/..."
+                               disabled>
+
+                    </div>
+
+                </section>
+
+
+                <!-- タイトル -->
+
+                <section class="native-field">
+
+                    <label for="native-title">
+                        タイトル
+                    </label>
+
+                    <input type="text"
+                           id="native-title"
+                           placeholder="記事のタイトル"
+                           maxlength="150"
+                           required>
+
+                </section>
+
+
+                <!-- 本文 -->
+
+                <section class="native-field">
+
+                    <label for="native-body">
+                        本文
+                    </label>
+
+                    <div class="native-text-editor">
+
+                        <div class="native-toolbar"
+                             data-textarea="native-body"
+                             role="toolbar"
+                             aria-label="本文のMarkdownツールバー">
+                        </div>
+
+                        <textarea id="native-body"
+                                  maxlength="50000"
+                                  placeholder="記事の本文を入力"
+                                  required></textarea>
+
+                    </div>
+
+                </section>
+
+
+                <!-- クレジット -->
+
+                <section class="native-field">
+
+                    <label for="native-credits">
+                        クレジット
+                    </label>
+
+                    <div class="native-text-editor">
+
+                        <div class="native-toolbar"
+                             data-textarea="native-credits"
+                             role="toolbar"
+                             aria-label="クレジットのMarkdownツールバー">
+                        </div>
+
+                        <textarea id="native-credits"
+                                  maxlength="5000"
+                                  placeholder="参考資料・出典・協力者など"></textarea>
+
+                    </div>
+
+                </section>
+
+
+                <!-- 記事設定 -->
+
+                <section class="native-settings">
+
+                    <h2>記事の設定</h2>
+
+                    <div class="native-field">
+
+                        <label for="native-series-mode">
+                            シリーズ
+                        </label>
+
+                        <select id="native-series-mode">
+
+                            <option value="none">
+                                シリーズなし
+                            </option>
+
+                            <option value="existing">
+                                既存のシリーズを選択
+                            </option>
+
+                            <option value="new">
+                                新しいシリーズを作成
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div id="native-series-existing"
+                         class="native-field"
+                         hidden>
+
+                        <select id="native-series-select"
+                                disabled>
+
+                            <option value="">
+                                シリーズを選択
+                            </option>
+
+                        </select>
+
+                        <button type="button"
+                                id="native-series-more"
+                                class="native-secondary"
+                                hidden>
+                            さらに表示
+                        </button>
+
+                        <p id="native-series-status"
+                           class="native-status"
+                           role="status"></p>
+
+                    </div>
+
+                    <div id="native-series-new"
+                         class="native-field"
+                         hidden>
+
+                        <label for="native-series-name">
+                            新しいシリーズ名
+                        </label>
+
+                        <input type="text"
+                               id="native-series-name"
+                               maxlength="100"
+                               disabled>
+
+                    </div>
+
+                    <a class="native-guide-link"
+                       href="../guide/tools.html"
+                       target="_blank"
+                       rel="noopener">
+                        記事作成ツールについて
+                    </a>
+
+                </section>
+
+
+                <!-- 投稿ボタン -->
+
+                <div class="native-submit-area">
+
+                    <a href="/Re-Ratch-News/"
+                       class="native-secondary">
+                        キャンセル
+                    </a>
+
+                    <button type="submit"
+                            id="native-submit"
+                            class="native-primary">
+                        記事を投稿
+                    </button>
+
+                </div>
+
+            </fieldset>
+
+        </form>
+
+    </main>
+
+</body>
+
+</html>
