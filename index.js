@@ -3042,15 +3042,26 @@ await initArticleComments(foundArticle, headerReady);
     }
 
 
-// 一部の通信が失敗しても他の欄は表示する。
-const [latestResult, seriesResult, popularResult, trendingResult, topicsResult] =
+
+// 記事データと静的トピックは並行取得する。
+const [homeResult, topicsResult] =
     await Promise.allSettled([
-        rrRequest("/api/articles/list?offset=0"),
-        rrRequest("/api/articles/series?offset=0"),
-        rrRequest("/api/articles/popular?offset=0"),
-        rrRequest("/api/articles/trending?offset=0"),
+        rrLoadHomeArticles(),
         rrLoadTopics()
     ]);
+
+const [
+    latestResult,
+    seriesResult,
+    popularResult,
+    trendingResult
+] =
+    homeResult.status === "fulfilled"
+        ? homeResult.value
+        : Array.from({ length: 4 }, () => ({
+            status: "rejected"
+        }));
+
 
 renderHomeTrending(trendingResult);
 rrRenderTopics(topicsResult);
