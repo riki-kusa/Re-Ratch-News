@@ -5408,9 +5408,66 @@ function initSharedHeader() {
 
     /* モーダルの設定 */
 
-    setupModal(".login-button", ".login-modal");
+setupModal(".login-button", ".login-modal");
 
+// 投稿方法の選択画面を取得
+const postChoiceModal =
+    document.querySelector(".post-choice-modal");
+
+// Scratchリンク投稿の選択肢
+const scratchChoice =
+    document.querySelector(".post-choice-scratch");
+
+// サイト内投稿の選択肢
+const nativeChoice =
+    document.querySelector(".post-choice-native");
+
+if (postChoiceModal && scratchChoice) {
+
+    // 投稿ボタンから選択モーダルを開く
+    setupModal(".post-button", ".post-choice-modal");
+
+    scratchChoice.addEventListener("click", function(event) {
+
+        // モーダルを閉じている途中の操作を防止
+        if (
+            !postChoiceModal.open ||
+            postChoiceModal.classList.contains("is-closing")
+        ) {
+            event.stopImmediatePropagation();
+            return;
+        }
+
+        // 選択モーダルを閉じる
+        postChoiceModal.close();
+
+    });
+
+    // 従来のScratch投稿モーダルを開く
+    setupModal(".post-choice-scratch", ".post-modal");
+
+    nativeChoice?.addEventListener("click", function(event) {
+
+        // 既に記事作成ページにいる場合は
+        // 再読み込みによる入力内容の消失を防止する
+        if (document.body.dataset.page === "create") {
+
+            event.preventDefault();
+
+            postChoiceModal.close();
+
+            document.querySelector("#native-title")?.focus();
+
+        }
+
+    });
+
+} else {
+
+    // ヘッダーが旧版の場合も従来の投稿機能を維持
     setupModal(".post-button", ".post-modal");
+
+}
 
 
     /* ログイン画面 */
