@@ -3900,23 +3900,36 @@ function rrRenderHeader(user) {
 
     login.querySelector(".post-button").hidden = !user;
 
-    const notificationMenu =
-        login.querySelector(".notification-menu");
+
+const initialHeader = user
+    ? rrHeaderData.get(user)
+    : null;
+
+// 古い初期情報を再利用しない。
+if (user) rrHeaderData.delete(user);
 
 if (rrModerationUI) {
+
     rrModerationUI.setCurrentUser(
         user,
-        (path, body) => rrRequest(path, body, rrToken)
+        (path, body) => rrRequest(path, body, rrToken),
+        initialHeader
     );
 }
 
 notificationMenu.hidden = !user;
 
 if (user) {
+
     notificationMenu.dispatchEvent(
-        new Event("rr-notification-refresh")
+        new CustomEvent("rr-notification-refresh", {
+            detail: {
+                unread_count: initialHeader?.unread_count
+            }
+        })
     );
 }
+
 
     // 未実装の機能は利用不可
     login.querySelector(".settings-link").disabled = true;
