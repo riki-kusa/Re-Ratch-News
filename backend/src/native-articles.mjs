@@ -468,35 +468,29 @@ export async function handleNativeArticle(
         }
     }
 
-    // ========================================
+     // ========================================
     // 記事更新
     // ========================================
 
     if (isUpdate) {
 
-    const thumbnail = await resolveNativeThumbnail(
-        env,
-        existing.id,
-        article,
-        data,
-        existing
-    );
+        const thumbnail = await resolveNativeThumbnail(
+            env, existing.id, article, data, existing
+        );
 
-    if (thumbnail.error) {
+        if (thumbnail.error) {
+            return json({
+                error: thumbnail.error
+            }, thumbnail.status);
+        }
 
-        return json({
-            error: thumbnail.error
-        }, thumbnail.status);
-    }
-
-    const now = Math.max(
+        const now = Math.max(
             Date.now(),
             existing.updated_at + 1
         );
 
         const result = await env.DB.prepare(`
             UPDATE articles
-
             SET title = ?,
                 body = ?,
                 credits = ?,
@@ -504,15 +498,13 @@ export async function handleNativeArticle(
                 embed_project_id = ?,
                 image = ?,
                 updated_at = ?
-
             WHERE id = ?
               AND author_id = ?
               AND source_type = 'native'
               AND status = 'public'
               AND updated_at = ?
               AND ${noActiveRestriction}
-
-        ).bind(
+        `).bind(
             article.title,
             article.body,
             article.credits,
@@ -527,48 +519,35 @@ export async function handleNativeArticle(
             "article_write"
         ).run();
 
-        // 更新に成功した後に以前の画像を削除する
-if (existing.image !== thumbnail.image) {
-
-    await deleteNativeThumbnail(
-        env,
-        existing.id,
-        existing.image
-    );
-}
-
+        // 更新失敗：今回追加した画像のみ削除
         if (result.meta.changes !== 1) {
+
+            if (thumbnail.uploaded) {
+                await deleteNativeThumbnail(
+                    env, existing.id, thumbnail.image
+                );
+            }
 
             const currentRestriction =
                 await findActiveRestriction(
-                    env.DB,
-                    session.id,
-                    "article_write"
+                    env.DB, session.id, "article_write"
                 );
-
-                if (result.meta.changes !== 1) {
-
-    if (thumbnail.uploaded) {
-
-        await deleteNativeThumbnail(
-            env,
-            existing.id,
-            thumbnail.image
-        );
-    }
-
-    // この下の既存の処分確認処理などは残す
 
             if (currentRestriction) {
-
-                return restrictionResponse(
-                    currentRestriction
-                );
+                return restrictionResponse(currentRestriction);
             }
 
             return json({
                 error: "article_changed"
             }, 409);
+        }
+
+        // 更新成功：旧画像を削除
+        if (existing.image !== thumbnail.image) {
+
+            await deleteNativeThumbnail(
+                env, existing.id, existing.image
+            );
         }
 
         return json({
@@ -578,11 +557,11 @@ if (existing.image !== thumbnail.image) {
         });
     }
 
+
     // ========================================
     // 新規記事投稿
     // ========================================
 
-    // 重複しないサイト内記事IDを発行
     const sequence = await env.DB.prepare(`
         UPDATE article_native_sequence
 
@@ -605,18 +584,15 @@ if (existing.image !== thumbnail.image) {
     const now = Date.now();
 
     const thumbnail = await resolveNativeThumbnail(
-    env,
-    id,
-    article,
-    data
-);
+        env, id, article, data
+    );
 
-if (thumbnail.error) {
+    if (thumbnail.error) {
 
-    return json({
-        error: thumbnail.error
-    }, thumbnail.status);
-}
+        return json({
+            error: thumbnail.error
+        }, thumbnail.status);
+    }
 
     const result = await env.DB.prepare(`
         INSERT INTO articles (
@@ -646,9 +622,7 @@ if (thumbnail.error) {
         article.title,
         article.body,
         article.credits,
-
         thumbnail.image,
-
         now,
         now,
         article.seriesName,
@@ -657,36 +631,27 @@ if (thumbnail.error) {
         "article_write"
     ).run();
 
+    // 投稿失敗時：今回保存した画像のみ削除
     if (result.meta.changes !== 1) {
 
-        const currentRestriction =
-            await findActiveRestriction(
-                env.DB,
-                session.id,
-                "article_write"
-            );
-
-        if (currentRestriction) {
-
-            return restrictionResponse(
-                currentRestriction
+        if (thumbnail.uploaded) {
+            await deleteNativeThumbnail(
+                env, id, thumbnail.image
             );
         }
 
-        if (thumbnail.uploaded) {
+        const currentRestriction =
+            await findActiveRestriction(
+                env.DB, session.id, "article_write"
+            );
 
-    await deleteNativeThumbnail(
-        env,
-        id,
-        thumbnail.image
-    );
-}
+        if (currentRestriction) {
+            return restrictionResponse(currentRestriction);
+        }
 
         return json({
             error: "article_submit_failed"
         }, 409);
-
-        
     }
 
     return json({
