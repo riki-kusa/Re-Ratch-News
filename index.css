@@ -6278,3 +6278,85 @@ body[data-page="detail"] .detail-author-bio {
     }
 
 }
+
+/* ========================================
+   投稿方法の選択モーダル
+======================================== */
+
+.post-choice-modal h2 {
+    margin-bottom: 24px;
+}
+
+.post-choice-list {
+    display: grid;
+    gap: 12px;
+}
+
+.post-choice-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    width: 100%;
+    padding: 18px;
+
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+
+    background: white;
+    color: #222222;
+
+    font-family: inherit;
+    text-decoration: none;
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.15s,
+        border-color 0.15s;
+}
+
+/* 選択肢のタイトル */
+.post-choice-content strong {
+    display: block;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    margin-bottom: 6px;
+}
+
+/* 選択肢の説明 */
+.post-choice-content p {
+    color: #777777;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* 右側の矢印 */
+.post-choice-item::after {
+    content: "";
+
+    width: 8px;
+    height: 8px;
+
+    flex-shrink: 0;
+    margin-left: 16px;
+
+    border-top: 1.5px solid #888888;
+    border-right: 1.5px solid #888888;
+
+    transform: rotate(45deg);
+}
+
+.post-choice-item:hover {
+    background: #faf6f6;
+    border-color: #950101;
+}
+
+.post-choice-item:focus-visible {
+    outline: 2px solid #950101;
+    outline-offset: 2px;
+}
