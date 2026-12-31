@@ -858,7 +858,9 @@ syncEmbedSettings();
                 ? embedUrl.value.trim()
                 : "",
 
-            image_base64: imageBase64
+            image_base64: embedEnabled.checked
+                ? null
+                : imageBase64
         };
 
         submitting = true;
