@@ -2078,6 +2078,16 @@ body[data-page="series"] .archive-desc {
     color: #777777;
 }
 
+.modal-footer a {
+    color: inherit;
+    transition: color 0.15s ease;
+}
+
+.modal-footer a:hover,
+.modal-footer a:focus-visible {
+    color: #950101;
+}
+
 .modal-primary {
     font-size: 15px;
     font-weight: 500;
