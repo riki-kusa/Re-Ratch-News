@@ -42,6 +42,11 @@
             "binding": "DB",
             "database_name": "reratch-news-dev-db",
             "database_id": "0aa7f060-273b-4ca4-b0bc-04ecbe882df5"
+        },
+        {
+            "binding": "IMAGE_DB",
+            "database_name": "reratch-news-images",
+            "database_id": "e6a8255b-c9b1-420a-a714-ec82e5ca3b8f"
         }
     ]
 }
