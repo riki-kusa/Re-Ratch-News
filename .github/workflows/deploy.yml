@@ -47,6 +47,9 @@ jobs:
         run: |
           node --check index.js
 
+          node --check article/native-editor.js
+          node --check profile/profile.js
+
           node --input-type=module --check < moderation-ui.js
 
           for file in backend/src/*.mjs; do
