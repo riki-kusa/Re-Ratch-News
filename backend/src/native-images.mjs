@@ -103,98 +103,358 @@ export function decodeNativeThumbnail(value) {
 // 画像形式・寸法の確認
 // ========================================
 
-function validThumbnail(bytes) {
+function cleanNativeThumbnail(bytes) {
 
     if (
         !(bytes instanceof Uint8Array) ||
         bytes.length < 4 ||
-        bytes.length > MAX_THUMBNAIL_BYTES
-    ) {
-
-        return false;
-    }
-
-    // JPEGの開始・終了を確認
-    if (
+        bytes.length > MAX_THUMBNAIL_BYTES ||
         bytes[0] !== 0xff ||
-        bytes[1] !== 0xd8 ||
-        bytes[bytes.length - 2] !== 0xff ||
-        bytes[bytes.length - 1] !== 0xd9
-    ) {
+        bytes[1] !== 0xd8
+    ) return null;
 
-        return false;
+    const out = new Uint8Array(bytes.length);
+
+    out.set(bytes.subarray(0, 2));
+
+    let i = 2;
+    let written = 2;
+    let frame = null;
+    let scans = 0;
+    let restart = 0;
+
+    const qt = new Set();
+    const ht = new Set();
+    const scanned = new Set();
+
+    function add(start, end) {
+
+        out.set(bytes.subarray(start, end), written);
+
+        written += end - start;
     }
 
-    let position = 2;
+    while (i < bytes.length) {
 
-    while (position + 3 < bytes.length) {
+        const start = i;
 
-        if (bytes[position++] !== 0xff) {
+        if (bytes[i++] !== 0xff) return null;
 
-            return false;
+        while (bytes[i] === 0xff) i++;
+
+        const marker = bytes[i++];
+
+        // JPEG終了位置の確認
+        if (marker === 0xd9) {
+
+            if (
+                i !== bytes.length ||
+                !frame ||
+                !scans ||
+                scanned.size !== frame.ids.size
+            ) return null;
+
+            add(start, i);
+
+            return out.slice(0, written);
         }
 
-        while (bytes[position] === 0xff) {
+        if (i + 1 >= bytes.length) return null;
 
-            position++;
-        }
+        const len = (bytes[i] << 8) | bytes[i + 1];
 
-        const marker = bytes[position++];
+        const p = i + 2;
+        const end = i + len;
 
         if (
-            marker === 0xda ||
-            marker === 0xd9
-        ) {
+            len < 2 ||
+            end > bytes.length - 2
+        ) return null;
 
-            return false;
-        }
-
-        if (position + 1 >= bytes.length) {
-
-            return false;
-        }
-
-        const length =
-            (bytes[position] << 8) |
-            bytes[position + 1];
-
+        // EXIF・位置情報・コメント等の除去
         if (
-            length < 2 ||
-            position + length > bytes.length
+            (marker >= 0xe0 && marker <= 0xef) ||
+            marker === 0xfe
         ) {
 
-            return false;
-        }
+            // サムネイルなしの標準JFIFヘッダーのみ維持
+            if (
+                marker === 0xe0 &&
+                len === 16 &&
+                bytes[p] === 74 &&
+                bytes[p + 1] === 70 &&
+                bytes[p + 2] === 73 &&
+                bytes[p + 3] === 70 &&
+                bytes[p + 4] === 0 &&
+                bytes[p + 12] === 0 &&
+                bytes[p + 13] === 0
+            ) {
 
-        // JPEGの寸法情報
-        if (marker === 0xc0 || marker === 0xc2) {
-
-            if (length < 8) {
-
-                return false;
+                add(start, end);
             }
 
-            const height =
-                (bytes[position + 3] << 8) |
-                bytes[position + 4];
+            i = end;
 
-            const width =
-                (bytes[position + 5] << 8) |
-                bytes[position + 6];
-
-            return (
-                bytes[position + 2] === 8 &&
-                width > 0 &&
-                height > 0 &&
-                width <= 1600 &&
-                height <= 1600
-            );
+            continue;
         }
 
-        position += length;
+        if (marker === 0xdb) {
+
+            // 量子化テーブルの検証
+            let j = p;
+
+            while (j < end) {
+
+                const info = bytes[j++];
+
+                const precision = info >> 4;
+                const id = info & 15;
+
+                if (
+                    precision > 1 ||
+                    id > 3 ||
+                    j + 64 * (precision + 1) > end
+                ) return null;
+
+                qt.add(id);
+
+                j += 64 * (precision + 1);
+            }
+
+            if (p === end || j !== end) return null;
+
+        } else if (marker === 0xc4) {
+
+            // ハフマンテーブルの検証
+            let j = p;
+
+            while (j < end) {
+
+                const info = bytes[j++];
+
+                const kind = info >> 4;
+                const id = info & 15;
+
+                if (
+                    kind > 1 ||
+                    id > 3 ||
+                    j + 16 > end
+                ) return null;
+
+                let n = 0;
+                let slots = 1;
+
+                for (let k = 0; k < 16; k++) {
+
+                    slots = slots * 2 - bytes[j + k];
+
+                    if (slots < 0) return null;
+
+                    n += bytes[j + k];
+                }
+
+                j += 16;
+
+                if (
+                    !n ||
+                    n > 256 ||
+                    j + n > end
+                ) return null;
+
+                ht.add(info);
+
+                j += n;
+            }
+
+            if (p === end || j !== end) return null;
+
+        } else if (marker === 0xc0 || marker === 0xc2) {
+
+            // JPEGの寸法・構成を検証
+            if (frame || len < 8) return null;
+
+            const h =
+                (bytes[p + 1] << 8) | bytes[p + 2];
+
+            const w =
+                (bytes[p + 3] << 8) | bytes[p + 4];
+
+            const n = bytes[p + 5];
+
+            if (
+                bytes[p] !== 8 ||
+                !h ||
+                !w ||
+                h > 1600 ||
+                w > 1600 ||
+                (n !== 1 && n !== 3) ||
+                len !== 8 + 3 * n
+            ) return null;
+
+            frame = {
+                progressive: marker === 0xc2,
+                ids: new Map()
+            };
+
+            for (let j = p + 6; j < end; j += 3) {
+
+                const id = bytes[j];
+                const sampling = bytes[j + 1];
+                const q = bytes[j + 2];
+
+                const s1 = sampling >> 4;
+                const s2 = sampling & 15;
+
+                if (
+                    frame.ids.has(id) ||
+                    !s1 ||
+                    !s2 ||
+                    s1 > 4 ||
+                    s2 > 4 ||
+                    q > 3
+                ) return null;
+
+                frame.ids.set(id, q);
+            }
+
+        } else if (marker === 0xdd) {
+
+            if (len !== 4) return null;
+
+            restart = (bytes[p] << 8) | bytes[p + 1];
+
+        } else if (marker === 0xda) {
+
+            // 実際の画像スキャンデータを検証
+            if (!frame || len < 6) return null;
+
+            const n = bytes[p];
+
+            const ss = bytes[end - 3];
+            const se = bytes[end - 2];
+
+            const ah = bytes[end - 1] >> 4;
+            const al = bytes[end - 1] & 15;
+
+            if (
+                !n ||
+                n > frame.ids.size ||
+                len !== 6 + 2 * n
+            ) return null;
+
+            if (!frame.progressive) {
+
+                if (
+                    ss !== 0 ||
+                    se !== 63 ||
+                    ah !== 0 ||
+                    al !== 0
+                ) return null;
+
+            } else if (
+                ss > se ||
+                se > 63 ||
+                (ss === 0 && se !== 0) ||
+                (ss > 0 && n !== 1) ||
+                ah > 13 ||
+                al > 13 ||
+                (ah && ah !== al + 1)
+            ) return null;
+
+            const ids = new Set();
+
+            for (let j = p + 1; j < end - 3; j += 2) {
+
+                const id = bytes[j];
+                const sel = bytes[j + 1];
+
+                const dc = sel >> 4;
+                const ac = sel & 15;
+
+                if (
+                    !frame.ids.has(id) ||
+                    ids.has(id) ||
+                    dc > 3 ||
+                    ac > 3 ||
+                    !qt.has(frame.ids.get(id))
+                ) return null;
+
+                if (
+                    (!frame.progressive || (ss === 0 && !ah)) &&
+                    !ht.has(dc)
+                ) return null;
+
+                if (
+                    (!frame.progressive || ss > 0) &&
+                    !ht.has(0x10 | ac)
+                ) return null;
+
+                if (ss === 0 && !ah) scanned.add(id);
+
+                ids.add(id);
+            }
+
+            i = end;
+
+            let entropy = 0;
+
+            while (i < bytes.length) {
+
+                if (bytes[i] !== 0xff) {
+
+                    i++;
+                    entropy++;
+
+                    continue;
+                }
+
+                const next = i;
+
+                while (bytes[i] === 0xff) i++;
+
+                const m = bytes[i];
+
+                if (m === 0) {
+
+                    i++;
+                    entropy++;
+
+                    continue;
+                }
+
+                if (m >= 0xd0 && m <= 0xd7) {
+
+                    if (!restart) return null;
+
+                    i++;
+
+                    continue;
+                }
+
+                i = next;
+
+                break;
+            }
+
+            if (!entropy || i >= bytes.length) return null;
+
+            scans++;
+
+            add(start, i);
+
+            continue;
+
+        } else {
+
+            return null;
+        }
+
+        add(start, end);
+
+        i = end;
     }
 
-    return false;
+    return null;
 }
 
 
@@ -230,7 +490,9 @@ export async function saveNativeThumbnail(
         };
     }
 
-    if (!validThumbnail(bytes)) {
+    const cleaned = cleanNativeThumbnail(bytes);
+
+    if (!cleaned) {
 
         return {
             error: "invalid_image",
@@ -254,10 +516,10 @@ export async function saveNativeThumbnail(
 
             VALUES (?, ?, ?, ?)
 
-        `).bind(
+        .bind(
             articleId,
             version,
-            bytes,
+            cleaned,
             Date.now()
         ).run();
 
