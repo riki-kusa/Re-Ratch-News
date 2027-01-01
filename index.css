@@ -875,10 +875,11 @@ header {
 }
 
 .latest-card img {
-  width: 110px;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 5px;
+    width: 125px;
+    flex-shrink: 0;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 5px;
 }
 
 .latest-info {
