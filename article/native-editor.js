@@ -594,9 +594,8 @@ async function initNativeArticlePage(headerReady, article = null) {
     const seriesMore = get("native-series-more");
     const seriesStatus = get("native-series-status");
 
-    const defaultThumbnail =
-        "/Re-Ratch-News/article/default-thumbnail.webp";
-
+    const editorPlaceholder =
+    "/Re-Ratch-News/Lucide-icon/image-up.svg";
 
     // undefined：既存画像を維持
     // null：画像なし
