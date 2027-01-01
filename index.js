@@ -1,3 +1,25 @@
+// 記事本文・クレジット共通のMarkdownレンダラー
+let rrArticleMarkdownParser = null;
+
+function rrRenderArticleMarkdown(text) {
+
+    if (!rrArticleMarkdownParser) {
+
+        rrArticleMarkdownParser = window.markdownit({
+            html: false,
+            linkify: false,
+            breaks: true
+        });
+
+        // Markdownによる画像の直接埋め込みを禁止
+        rrArticleMarkdownParser.disable("image");
+    }
+
+    return rrArticleMarkdownParser.render(
+        String(text ?? "")
+    );
+}
+
 /* =========================
    トースト通知
 ========================= */
@@ -2662,21 +2684,11 @@ if (hasEmbed) {
 }
 
 
-// Markdownの設定
-const md = window.markdownit({
-    html: false,
-    linkify: false,
-    breaks: true
-});
-
-md.disable("image");
-
-
 // 本文を表示
 const detailBody =
     document.querySelector(".detail-body");
 
-detailBody.innerHTML = md.render(
+detailBody.innerHTML = rrRenderArticleMarkdown(
     isNativeArticle
         ? bodyText
         : bodyText.replaceAll("[RERATCH-EMBED]", "")
@@ -2687,7 +2699,7 @@ detailBody.innerHTML = md.render(
 const detailcredits =
     document.querySelector(".detail-credits");
 
-detailcredits.innerHTML = md.render(
+detailcredits.innerHTML = rrRenderArticleMarkdown(
     isNativeArticle
         ? creditsText
         : creditsText.replace(/\[SERIES:\s*([^\]]+)\]/g, "")
