@@ -718,3 +718,182 @@ export async function serveNativeThumbnail(
         }
     );
 }
+
+// ========================================
+// 不要になった画像の定期削除
+// ========================================
+
+export async function cleanupNativeThumbnails(
+    env,
+    dryRun = true
+) {
+
+    if (!env.DB || !env.IMAGE_DB) {
+
+        throw new Error("image_database_unavailable");
+    }
+
+    // 1回の処理件数と削除までの猶予期間
+    const limit = 40;
+
+    const cutoff =
+        Date.now() - 48 * 60 * 60 * 1000;
+
+    // 前回の確認位置
+    const cursor = await env.IMAGE_DB.prepare(`
+        SELECT last_article_id, last_version
+        FROM native_image_cleanup_state
+        WHERE id = 1
+    `).first();
+
+    if (!cursor) {
+
+        throw new Error("cleanup_state_missing");
+    }
+
+    // 画像本体を取得せず、識別情報だけを取得
+    const result = await env.IMAGE_DB.prepare(`
+        SELECT article_id, version, created_at
+        FROM native_images
+        WHERE (article_id, version) > (?, ?)
+        ORDER BY article_id, version
+        LIMIT ?
+    `).bind(
+        cursor.last_article_id,
+        cursor.last_version,
+        limit
+    ).all();
+
+    if (
+        !result.success ||
+        !Array.isArray(result.results)
+    ) {
+
+        throw new Error("cleanup_image_query_failed");
+    }
+
+    const rows = result.results;
+
+    // 新しく保存したばかりの画像は除外
+    const candidates = rows.filter(row =>
+        Number.isSafeInteger(row.created_at) &&
+        row.created_at < cutoff
+    );
+
+    const stale = [];
+
+    if (candidates.length) {
+
+        const ids = [
+            ...new Set(
+                candidates.map(row => row.article_id)
+            )
+        ];
+
+        // 最新の情報を保持するD1のプライマリに問い合わせる
+        const db = env.DB.withSession("first-primary");
+
+        const existing = await db.prepare(`
+            SELECT id, image
+            FROM articles
+            WHERE id IN (${ids.map(() => "?").join(",")})
+        `).bind(...ids).all();
+
+        if (
+            !existing.success ||
+            !Array.isArray(existing.results)
+        ) {
+
+            throw new Error("cleanup_article_query_failed");
+        }
+
+        const images = new Map(
+            existing.results.map(row => [
+                row.id,
+                row.image
+            ])
+        );
+
+        // 現在の記事に使用されていない画像を判定
+        for (const row of candidates) {
+
+            const path = nativeImagePath(
+                row.article_id,
+                row.version
+            );
+
+            if (!parseNativeImagePath(path)) continue;
+
+            if (images.get(row.article_id) !== path) {
+
+                stale.push(row);
+            }
+        }
+    }
+
+    // 最後まで確認したら次回は先頭から再確認
+    const next = rows.length === limit
+        ? rows[rows.length - 1]
+        : { article_id: 0, version: "" };
+
+    // 実際の削除処理
+    if (!dryRun) {
+
+        const statements = stale.map(row =>
+            env.IMAGE_DB.prepare(`
+                DELETE FROM native_images
+                WHERE article_id = ?
+                  AND version = ?
+                  AND created_at < ?
+            `).bind(
+                row.article_id,
+                row.version,
+                cutoff
+            )
+        );
+
+        // 次回の確認位置を保存
+        statements.push(
+            env.IMAGE_DB.prepare(`
+                UPDATE native_image_cleanup_state
+                SET last_article_id = ?,
+                    last_version = ?
+                WHERE id = 1
+                  AND last_article_id = ?
+                  AND last_version = ?
+            `).bind(
+                next.article_id,
+                next.version,
+                cursor.last_article_id,
+                cursor.last_version
+            )
+        );
+
+        const results =
+            await env.IMAGE_DB.batch(statements);
+
+        if (!results.every(result => result.success)) {
+
+            throw new Error("cleanup_batch_failed");
+        }
+
+        return {
+            dryRun,
+            scanned: rows.length,
+            candidates: stale.length,
+            deleted: results.slice(0, -1).reduce(
+                (sum, result) =>
+                    sum + (result.meta?.changes || 0),
+                0
+            )
+        };
+    }
+
+    // 試験モードでは削除しない
+    return {
+        dryRun,
+        scanned: rows.length,
+        candidates: stale.length,
+        deleted: 0
+    };
+}
