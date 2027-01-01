@@ -575,7 +575,7 @@ async function initNativeArticlePage(headerReady, article = null) {
 
     const imageFile = get("native-image-file");
     const imageSelect = get("native-image-select");
-    const preview = get("native-image-preview");
+    const previewButton = get("native-image-preview-button");
     const imageStatus = get("native-image-status");
     const clearImage = get("native-image-clear");
 
@@ -611,7 +611,7 @@ async function initNativeArticlePage(headerReady, article = null) {
 
     let customPreview = hasCustomImage
         ? article.image
-        : defaultThumbnail;
+        : editorPlaceholder;
 
     let customMessage = "";
     let customError = false;
@@ -674,49 +674,62 @@ async function initNativeArticlePage(headerReady, article = null) {
     }
 
 
-    function renderThumbnail() {
+function renderThumbnail() {
 
-        imageActions.hidden = embedEnabled.checked;
+    const embedded = embedEnabled.checked;
 
-        imageFile.disabled = embedEnabled.checked;
+    imageActions.hidden = embedded;
+    imageFile.disabled = embedded;
+    previewButton.disabled = embedded;
 
-        clearImage.disabled =
-            !hasCustomImage && !imageBusy;
+    clearImage.disabled =
+        !hasCustomImage && !imageBusy;
 
-        if (embedEnabled.checked) {
+    if (embedded) {
 
-            const thumbnail = getEmbedThumbnail();
+        const thumbnail = getEmbedThumbnail();
 
-            preview.src = thumbnail || defaultThumbnail;
+        preview.src = thumbnail || editorPlaceholder;
 
-            imageStatus.classList.remove("is-error");
+        preview.classList.toggle(
+            "is-placeholder",
+            !thumbnail
+        );
 
-            imageStatus.textContent = thumbnail
-                ? "埋め込み先のサムネイルを使用します。"
-                : "ScratchプロジェクトのURLを入力してください。";
+        imageStatus.classList.remove("is-error");
 
-        } else {
+        imageStatus.textContent = thumbnail
+            ? "埋め込み先のサムネイルを使用します。"
+            : "ScratchプロジェクトのURLを入力してください。";
 
-            preview.src = customPreview;
+    } else {
 
-            imageStatus.textContent = customMessage;
+        preview.src = customPreview;
 
-            imageStatus.classList.toggle(
-                "is-error",
-                customError
-            );
-        }
+        preview.classList.toggle(
+            "is-placeholder",
+            !hasCustomImage
+        );
+
+        imageStatus.textContent = customMessage;
+
+        imageStatus.classList.toggle(
+            "is-error",
+            customError
+        );
     }
+}
 
+preview.onerror = () => {
 
-    preview.onerror = () => {
+    if (preview.getAttribute("src") !== editorPlaceholder) {
 
-        if (preview.getAttribute("src") !== defaultThumbnail) {
+        preview.src = editorPlaceholder;
 
-            preview.src = defaultThumbnail;
+        preview.classList.add("is-placeholder");
 
-        }
-    };
+    }
+};
 
 
     // ========================================
@@ -728,6 +741,16 @@ async function initNativeArticlePage(headerReady, article = null) {
         imageFile.click();
 
     });
+
+    previewButton.addEventListener("click", () => {
+
+    if (!embedEnabled.checked && !submitting) {
+
+        imageFile.click();
+
+    }
+
+});
 
 
     imageFile.addEventListener("change", async () => {
@@ -792,7 +815,7 @@ async function initNativeArticlePage(headerReady, article = null) {
         imageBase64 = null;
         hasCustomImage = false;
 
-        customPreview = defaultThumbnail;
+        customPreview = editorPlaceholder;
         customError = false;
         customMessage = "";
 
