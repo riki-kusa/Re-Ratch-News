@@ -3536,6 +3536,22 @@ const modal = source.cloneNode(true);
     modal.querySelector(".article-delete-title")
         .textContent = article.title;
 
+    // サイト内投稿の場合は削除時の説明を変更
+const native = article.source_type === "native" ||
+    (
+        article.source_type == null &&
+        Number.isSafeInteger(article.id) &&
+        article.id >= 8000000000000000
+    );
+
+if (native) {
+
+    modal.querySelector(".modal-description")
+        .textContent =
+            "サイト内で作成した記事の内容が削除されます。" +
+            "この操作はサイト上から取り消せません。";
+}
+
     const confirm = modal.querySelector(".modal-primary");
     const status = modal.querySelector(".article-delete-status");
     const buttons = modal.querySelectorAll("button");
@@ -4692,7 +4708,7 @@ if (widgetId !== null) {
             status.textContent = "";
 
             // プロフィール閲覧中なら閉じた後に更新
-            if (["profile", "detail"].includes(document.body.dataset.page)) {
+            if (["profile", "detail", "create"].includes(document.body.dataset.page)) {
 
                 if (modal.open) {
 
