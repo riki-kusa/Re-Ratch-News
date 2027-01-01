@@ -575,6 +575,7 @@ async function initNativeArticlePage(headerReady, article = null) {
 
     const imageFile = get("native-image-file");
     const imageSelect = get("native-image-select");
+    const preview = get("native-image-preview");
     const previewButton = get("native-image-preview-button");
     const imageStatus = get("native-image-status");
     const clearImage = get("native-image-clear");
