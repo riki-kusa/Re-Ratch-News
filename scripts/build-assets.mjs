@@ -71,3 +71,17 @@ await writeFile(
 );
 
 console.log("静的ファイルの生成が完了しました。");
+
+// 独自画像の古いブラウザキャッシュを残さない
+await writeFile(
+    join(dist, "_headers"),
+
+    "/Re-Ratch-News/native-thumbnails/*\n" +
+    "  Cache-Control: no-store\n" +
+    "  X-Content-Type-Options: nosniff\n\n" +
+
+    "/Re-Ratch-News/native-thumbnail-manifest.json\n" +
+    "  Cache-Control: no-store\n",
+
+    "utf8"
+);
