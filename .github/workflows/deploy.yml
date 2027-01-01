@@ -1,6 +1,8 @@
 name: Deploy Re-Ratch News
 
 on:
+  schedule:
+    - cron: "40 * * * *"
   push:
     branches:
       - main
@@ -64,6 +66,16 @@ jobs:
       - name: Build assets
         run: node scripts/build-assets.mjs
 
+      # サイト内投稿の独自画像を静的化
+      - name: Sync native thumbnails
+        id: native-thumbnails
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          export GIT_REVISION=$(git rev-parse HEAD)
+          node scripts/sync-native-thumbnails.mjs      
+
       # Cloudflare本番環境にデプロイ
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@v4
@@ -72,3 +84,6 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: backend
           command: deploy --config wrangler.production.jsonc
+      - name: Deploy to Cloudflare
+        if: steps.native-thumbnails.outputs.deploy == 'true'
+        uses: cloudflare/wrangler-action@v4          
