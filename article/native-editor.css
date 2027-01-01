@@ -466,3 +466,26 @@
 
     object-fit: contain;
 }
+
+button.native-image-preview {
+
+    width: 100%;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+
+}
+
+button.native-image-preview:not(:disabled):hover {
+
+    background-color: #eaeaea;
+
+}
+
+button.native-image-preview:disabled {
+
+    cursor: default;
+
+}
