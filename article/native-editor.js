@@ -1,4 +1,136 @@
 // ========================================
+// リアルタイムMarkdownプレビュー
+// ========================================
+
+function rrNativeSetupMarkdownPreview(root) {
+
+    root.querySelectorAll(".native-text-editor")
+        .forEach(editor => {
+
+            const textarea =
+                editor.querySelector("textarea");
+
+            const toolbar =
+                editor.querySelector(".native-toolbar");
+
+            if (
+                !textarea ||
+                !toolbar ||
+                editor.querySelector(".native-preview-layout")
+            ) return;
+
+            const isCredits =
+                textarea.id === "native-credits";
+
+            // 入力欄とプレビューを並べる領域
+            const layout = document.createElement("div");
+
+            layout.className = "native-preview-layout";
+
+            const panel = document.createElement("div");
+
+            panel.className = "native-preview-panel";
+
+            const heading = document.createElement("div");
+
+            heading.className = "native-preview-heading";
+            heading.textContent = "プレビュー";
+
+            // 実際の記事と同じ表示スタイル
+            const content = document.createElement("div");
+
+            content.className =
+                "native-preview-content " +
+                (isCredits ? "detail-credits" : "detail-body");
+
+            panel.append(heading, content);
+
+            textarea.after(layout);
+
+            layout.append(textarea, panel);
+
+            // プレビューの表示切り替え
+            const toggle = document.createElement("button");
+
+            toggle.type = "button";
+            toggle.textContent = "プレビューを隠す";
+            toggle.setAttribute("aria-expanded", "true");
+
+            toolbar.append(toggle);
+
+            let timer;
+
+            function render() {
+
+                if (
+                    !panel.isConnected ||
+                    panel.hidden
+                ) return;
+
+                if (!textarea.value.trim()) {
+
+                    content.textContent = "";
+
+                    const empty =
+                        document.createElement("p");
+
+                    empty.className = "native-preview-empty";
+
+                    empty.textContent =
+                        "入力した文章がここに表示されます。";
+
+                    content.append(empty);
+
+                    return;
+                }
+
+                content.innerHTML =
+                    rrRenderArticleMarkdown(textarea.value);
+
+                // リンクを押しても編集中のページから離れない
+                content.querySelectorAll("a")
+                    .forEach(link => {
+
+                        link.target = "_blank";
+
+                        link.rel = "noopener noreferrer";
+                    });
+            }
+
+            // 連続入力時の処理負荷を抑える
+            textarea.addEventListener("input", () => {
+
+                clearTimeout(timer);
+
+                if (!panel.hidden) {
+
+                    timer = setTimeout(render, 120);
+                }
+            });
+
+            toggle.addEventListener("click", () => {
+
+                panel.hidden = !panel.hidden;
+
+                toggle.textContent = panel.hidden
+                    ? "プレビューを表示"
+                    : "プレビューを隠す";
+
+                toggle.setAttribute(
+                    "aria-expanded",
+                    String(!panel.hidden)
+                );
+
+                clearTimeout(timer);
+
+                if (!panel.hidden) render();
+            });
+
+            render();
+        });
+}
+
+// ========================================
 // Markdownツールバー
 // ========================================
 
