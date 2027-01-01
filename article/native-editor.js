@@ -995,13 +995,15 @@ async function initNativeArticlePage(headerReady, article = null) {
     }
 
 
-    fields.disabled = false;
+    rrNativeSetupMarkdownPreview(form);
 
-    syncEmbedSettings();
+fields.disabled = false;
 
-    syncSeries();
+syncEmbedSettings();
 
-    updateSubmit();
+syncSeries();
+
+updateSubmit();
 
 
     // ========================================
