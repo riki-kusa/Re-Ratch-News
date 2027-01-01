@@ -5,6 +5,9 @@ import { getSession } from "./session.mjs";
 import { readSessionCookie } from "./cookie.mjs";
 import { isModerator } from "./moderation.mjs";
 
+import {
+    cleanupNativeThumbnails
+} from "./native-images.mjs";
 
 // ========================================
 // 設定
@@ -3136,6 +3139,22 @@ async function readHeaderSession(request, env) {
 // ========================================
 
 export default {
+
+    async scheduled(controller, env) {
+
+        const dryRun =
+            env.NATIVE_IMAGE_CLEANUP_ENABLED !== "true";
+
+        const result = await cleanupNativeThumbnails(
+            env,
+            dryRun
+        );
+
+        console.log(
+            "Native image cleanup:",
+            JSON.stringify(result)
+        );
+    },
 
     async fetch(request, env) {
 
