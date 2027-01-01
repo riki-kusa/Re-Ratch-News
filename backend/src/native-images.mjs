@@ -514,15 +514,14 @@ export async function saveNativeThumbnail(
                 created_at
             )
 
-            VALUES (?, ?, ?, ?)
+                VALUES (?, ?, ?, ?)
 
-        .bind(
+        `).bind(
             articleId,
             version,
             cleaned,
             Date.now()
         ).run();
-
         if (result.meta.changes !== 1) {
 
             return {
