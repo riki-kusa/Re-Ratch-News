@@ -45,6 +45,23 @@
 
         <form id="native-article-form">
 
+            <!-- タイトル -->
+
+<section class="native-field native-title-field">
+
+    <label for="native-title"
+           class="native-title-label">
+        記事のタイトル
+    </label>
+
+    <textarea id="native-title"
+              rows="1"
+              maxlength="150"
+              placeholder="記事のタイトル"
+              required></textarea>
+
+</section>
+
             <fieldset id="native-editor-fields" disabled>
 
                 <!-- サムネイル画像 -->
@@ -53,13 +70,17 @@
 
 <button type="button"
         id="native-image-preview-button"
-        class="native-image-preview"
+        class="native-image-preview is-empty"
         aria-label="サムネイル画像を選択">
 
     <img id="native-image-preview"
          class="is-placeholder"
          src="/Re-Ratch-News/Lucide-icon/image-up.svg"
-         alt="サムネイルのプレビュー">
+         alt="">
+
+    <span class="native-image-placeholder-text">
+        サムネイル画像を追加
+    </span>
 
 </button>
 
@@ -77,11 +98,18 @@
                         </button>
 
                         <button type="button"
-                                id="native-image-clear"
-                                class="native-secondary"
-                                disabled>
-                            画像を取り除く
-                        </button>
+        id="native-image-clear"
+        class="native-secondary"
+        disabled>
+
+    <img src="/Re-Ratch-News/Lucide-icon/trash-2.svg"
+         alt=""
+         width="18"
+         height="18">
+
+    画像を削除
+
+</button>
 
                     </div>
 
@@ -125,22 +153,6 @@
 
                 </section>
 
-
-                <!-- タイトル -->
-
-                <section class="native-field">
-
-                    <label for="native-title">
-                        タイトル
-                    </label>
-
-                    <input type="text"
-                           id="native-title"
-                           placeholder="記事のタイトル"
-                           maxlength="150"
-                           required>
-
-                </section>
 
 
                 <!-- 本文 -->
