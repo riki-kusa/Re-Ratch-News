@@ -222,79 +222,114 @@ function rrNativeSetupMarkdownPreview(root) {
 // Markdownツールバー
 // ========================================
 
+// ========================================
+// Markdownツールバー
+// ========================================
+
 function rrNativeSetupToolbar(root) {
+
+    const iconPath = "/Re-Ratch-News/Lucide-icon/";
 
     const tools = [
 
         {
-            label: "H1",
+            icon: "heading-1.svg",
             title: "大見出し",
-            insert: text => "\n# " + (text || "見出し") + "\n"
+            before: "\n# ",
+            after: "\n",
+            placeholder: "見出し"
         },
 
         {
-            label: "H2",
+            icon: "heading-2.svg",
+            title: "中見出し",
+            before: "\n## ",
+            after: "\n",
+            placeholder: "見出し"
+        },
+
+        {
+            icon: "heading-3.svg",
             title: "小見出し",
-            insert: text => "\n## " + (text || "見出し") + "\n"
+            before: "\n### ",
+            after: "\n",
+            placeholder: "見出し"
         },
 
         {
-            label: "B",
+            icon: "bold.svg",
             title: "太字",
-            insert: text => "**" + (text || "太字") + "**"
+            before: "**",
+            after: "**",
+            placeholder: "太字"
         },
 
         {
-            label: "I",
+            icon: "italic.svg",
             title: "斜体",
-            insert: text => "*" + (text || "斜体") + "*"
+            before: "*",
+            after: "*",
+            placeholder: "斜体"
         },
 
         {
-            label: "S",
+            icon: "strikethrough.svg",
             title: "取り消し線",
-            insert: text => "~~" + (text || "文章") + "~~"
+            before: "~~",
+            after: "~~",
+            placeholder: "文章"
         },
 
         {
-            label: "•",
+            icon: "list.svg",
             title: "箇条書き",
-            insert: text => "\n- " + (text || "項目") + "\n"
+            before: "\n- ",
+            after: "\n",
+            placeholder: "項目"
         },
 
         {
-            label: "1.",
+            icon: "list-ordered.svg",
             title: "番号付きリスト",
-            insert: text => "\n1. " + (text || "項目") + "\n"
+            before: "\n1. ",
+            after: "\n",
+            placeholder: "項目"
         },
 
         {
-            label: "引用",
+            icon: "quote.svg",
             title: "引用",
-            insert: text => "\n> " + (text || "引用文") + "\n"
+            before: "\n> ",
+            after: "\n",
+            placeholder: "引用文"
         },
 
         {
-            label: "リンク",
+            icon: "link.svg",
             title: "リンク",
-            insert: text =>
-                "[" + (text || "リンク名") + "](https://example.com)"
+            before: "[",
+            after: "](https://example.com)",
+            placeholder: "リンク名",
+            isLink: true
         },
 
         {
-            label: "コード",
+            icon: "code.svg",
             title: "コードブロック",
-            insert: text =>
-                "\n```\n" + (text || "コード") + "\n```\n"
+            before: "\n```\n",
+            after: "\n```\n",
+            placeholder: "コード"
         },
 
         {
-            label: "―",
-            title: "区切り線",
-            insert: () => "\n\n---\n\n"
+            icon: "minus.svg",
+            title: "水平線",
+            before: "\n\n---\n\n",
+            after: "",
+            placeholder: "",
+            horizontalRule: true
         }
     ];
-
 
     root.querySelectorAll(".native-toolbar")
         .forEach(toolbar => {
@@ -305,13 +340,18 @@ function rrNativeSetupToolbar(root) {
 
             if (!textarea) return;
 
+            if (toolbar.dataset.initialized === "true") {
+                return;
+            }
+
+            toolbar.dataset.initialized = "true";
+
             for (const tool of tools) {
 
                 const button =
                     document.createElement("button");
 
                 button.type = "button";
-                button.textContent = tool.label;
                 button.title = tool.title;
 
                 button.setAttribute(
@@ -319,17 +359,55 @@ function rrNativeSetupToolbar(root) {
                     tool.title
                 );
 
+                // Lucideアイコンを使用
+                const icon =
+                    document.createElement("img");
+
+                icon.src = iconPath + tool.icon;
+                icon.alt = "";
+
+                icon.draggable = false;
+
+                // 読み込み失敗時の予備表示
+                icon.onerror = () => {
+
+                    button.textContent = tool.title;
+                };
+
+                button.append(icon);
+
+                button.addEventListener("mousedown", event => {
+
+                    // 選択している文章を維持
+                    event.preventDefault();
+                });
+
                 button.addEventListener("click", () => {
 
-                    const start = textarea.selectionStart;
-                    const end = textarea.selectionEnd;
+                    const start =
+                        textarea.selectionStart;
 
-                    const selected = textarea.value.slice(
-                        start,
-                        end
-                    );
+                    const end =
+                        textarea.selectionEnd;
 
-                    const inserted = tool.insert(selected);
+                    const selected =
+                        textarea.value.slice(start, end);
+
+                    const content =
+                        selected || tool.placeholder;
+
+                    const inserted = tool.horizontalRule
+                        ? tool.before
+                        : tool.before + content + tool.after;
+
+                    // 文字数上限を超える挿入を防止
+                    if (
+                        textarea.maxLength >= 0 &&
+                        textarea.value.length -
+                            (end - start) +
+                            inserted.length >
+                            textarea.maxLength
+                    ) return;
 
                     textarea.setRangeText(
                         inserted,
@@ -340,6 +418,34 @@ function rrNativeSetupToolbar(root) {
 
                     textarea.focus();
 
+                    if (tool.isLink) {
+
+                        // URL部分を選択
+                        const urlStart =
+                            start + tool.before.length +
+                            content.length + 2;
+
+                        textarea.setSelectionRange(
+                            urlStart,
+                            urlStart +
+                                "https://example.com".length
+                        );
+
+                    } else if (
+                        !selected &&
+                        !tool.horizontalRule
+                    ) {
+
+                        // 仮の文章を選択しておく
+                        const textStart =
+                            start + tool.before.length;
+
+                        textarea.setSelectionRange(
+                            textStart,
+                            textStart + content.length
+                        );
+                    }
+
                     textarea.dispatchEvent(
                         new Event("input", {
                             bubbles: true
@@ -347,7 +453,7 @@ function rrNativeSetupToolbar(root) {
                     );
                 });
 
-                toolbar.appendChild(button);
+                toolbar.append(button);
             }
         });
 }
