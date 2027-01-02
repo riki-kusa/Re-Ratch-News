@@ -807,16 +807,59 @@ function renderThumbnail() {
             customError
         );
     }
+
+       // 画像設定の有無に応じて表示領域を変更
+
+    const empty =
+        preview.classList.contains("is-placeholder");
+
+    previewButton.classList.toggle(
+        "is-empty",
+        empty
+    );
+
+    const placeholderText =
+        previewButton.querySelector(
+            ".native-image-placeholder-text"
+        );
+
+    if (placeholderText) {
+
+        placeholderText.textContent = embedded
+            ? "ScratchプロジェクトのURLを入力"
+            : "サムネイル画像を追加";
+    }
+
+    previewButton.setAttribute(
+        "aria-label",
+        embedded
+            ? "Scratch作品のサムネイル"
+            : empty
+                ? "サムネイル画像を追加"
+                : "サムネイル画像を変更"
+    );
+
+    // 設定前は画像の追加領域だけを表示する
+    imageSelect.hidden = !hasCustomImage;
+
+    imageSelect.textContent = "画像を変更";
+
+    clearImage.hidden =
+        !hasCustomImage && !imageBusy;
+    
 }
 
 preview.onerror = () => {
 
-    if (preview.getAttribute("src") !== editorPlaceholder) {
+    if (
+        preview.getAttribute("src") !== editorPlaceholder
+    ) {
 
         preview.src = editorPlaceholder;
 
         preview.classList.add("is-placeholder");
 
+        previewButton.classList.add("is-empty");
     }
 };
 
@@ -1109,6 +1152,8 @@ preview.onerror = () => {
     rrNativeSetupMarkdownPreview(form);
 
 fields.disabled = false;
+
+rrNativeSetupTitle(title);
 
 syncEmbedSettings();
 
