@@ -1,4 +1,92 @@
 // ========================================
+// タイトル入力欄の自動伸長
+// ========================================
+
+function rrNativeSetupTitle(title) {
+
+    function resize() {
+
+        title.style.height = "auto";
+
+        title.style.height =
+            title.scrollHeight + 1 + "px";
+    }
+
+    function update(event) {
+
+        // 日本語の変換中は入力内容を書き換えない
+        if (!event?.isComposing) {
+
+            const start = title.selectionStart;
+            const end = title.selectionEnd;
+
+            const value = title.value.replace(
+                /\r?\n/g,
+                " "
+            );
+
+            if (value !== title.value) {
+
+                title.value = value;
+
+                title.setSelectionRange(start, end);
+            }
+        }
+
+        resize();
+    }
+
+    title.addEventListener("input", update);
+
+    title.addEventListener(
+        "compositionend",
+        update
+    );
+
+    title.addEventListener("keydown", event => {
+
+        // 改行による複数段落のタイトルは作らない
+        // ただし日本語の変換確定は妨げない
+
+        if (
+            event.key === "Enter" &&
+            !event.isComposing &&
+            event.keyCode !== 229
+        ) {
+            event.preventDefault();
+        }
+    });
+
+    // 横幅が変更された場合にも高さを再計算
+    if (typeof ResizeObserver !== "undefined") {
+
+        let previousWidth = -1;
+
+        const observer = new ResizeObserver(entries => {
+
+            if (!title.isConnected) {
+
+                observer.disconnect();
+                return;
+            }
+
+            const width =
+                entries[0].contentRect.width;
+
+            if (width !== previousWidth) {
+
+                previousWidth = width;
+                resize();
+            }
+        });
+
+        observer.observe(title);
+    }
+
+    update();
+}
+
+// ========================================
 // リアルタイムMarkdownプレビュー
 // ========================================
 
