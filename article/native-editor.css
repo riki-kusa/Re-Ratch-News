@@ -632,3 +632,48 @@ button.native-image-preview.is-empty {
         height: 120px;
     }
 }
+/* ========================================
+   Markdownツールバーのアイコン
+======================================== */
+
+.native-toolbar {
+    align-items: center;
+    gap: 3px;
+    padding: 8px;
+}
+
+.native-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 36px;
+    min-height: 36px;
+
+    padding: 7px;
+
+    border-radius: 5px;
+}
+
+.native-toolbar button img {
+    display: block;
+
+    width: 19px;
+    height: 19px;
+
+    pointer-events: none;
+}
+
+.native-toolbar button:hover {
+    background: #e9e9e9;
+}
+
+.native-toolbar button:active {
+    background: #dddddd;
+}
+
+.native-toolbar button:focus-visible {
+    outline: 2px solid #950101;
+    outline-offset: 1px;
+}
+
