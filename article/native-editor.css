@@ -489,3 +489,146 @@ button.native-image-preview:disabled {
     cursor: default;
 
 }
+
+/* ========================================
+   タイトル入力欄
+======================================== */
+
+.native-title-field {
+    margin: 8px 0 28px;
+}
+
+/* ラベルは読み上げ用に残す */
+.native-title-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.native-editor-page #native-title {
+    display: block;
+    width: 100%;
+
+    box-sizing: border-box;
+
+    padding: 8px 0 12px;
+
+    border: none;
+    border-bottom: 1px solid #dedede;
+    border-radius: 0;
+
+    font-family: inherit;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 700;
+    line-height: 1.5;
+
+    resize: none;
+    overflow: hidden;
+
+    background: transparent;
+}
+
+.native-editor-page #native-title::placeholder {
+    color: #a0a0a0;
+}
+
+.native-editor-page #native-title:focus {
+    border-bottom-color: #950101;
+    outline: none;
+}
+
+
+/* ========================================
+   サムネイル画像
+======================================== */
+
+.native-image-section {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+}
+
+button.native-image-preview {
+    width: 100%;
+    max-width: 640px;
+    aspect-ratio: 4 / 3;
+
+    margin: 0 auto 16px;
+
+    background: #f5f5f5;
+    border-radius: 8px;
+}
+
+/* 設定済みの画像全体を確認可能にする */
+
+.native-image-preview img:not(.is-placeholder) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+
+/* 画像未設定時 */
+
+button.native-image-preview.is-empty {
+    aspect-ratio: auto;
+    height: 150px;
+
+    flex-direction: column;
+    gap: 10px;
+
+    border: 1px dashed #cccccc;
+}
+
+.native-image-preview img.is-placeholder {
+    width: 36px;
+    height: 36px;
+
+    opacity: 0.55;
+}
+
+.native-image-placeholder-text {
+    display: none;
+
+    font-size: 14px;
+    color: #777777;
+}
+
+.native-image-preview.is-empty
+.native-image-placeholder-text {
+    display: block;
+}
+
+
+/* 画像操作ボタン */
+
+.native-image-actions {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+}
+
+.native-image-actions button {
+    gap: 7px;
+}
+
+.native-image-actions button img {
+    width: 18px;
+    height: 18px;
+}
+
+
+/* スマートフォン */
+
+@media (max-width: 600px) {
+
+    .native-editor-page #native-title {
+        font-size: 25px;
+    }
+
+    button.native-image-preview.is-empty {
+        height: 120px;
+    }
+}
